@@ -4,12 +4,18 @@
 #undef main
 #include "diff_routing_v2_runtime.hpp"
 
-#if defined(DIFF_ROUTING_V4)
+#if defined(DIFF_ROUTING_V5)
+using Candidate = diff_routing_v2::CandidateImpl<diff_routing_v5::kind>;
+#elif defined(DIFF_ROUTING_V4)
 using Candidate = diff_routing_v2::CandidateImpl<diff_routing_v4::kind>;
 #elif defined(DIFF_ROUTING_V3)
 using Candidate = diff_routing_v2::CandidateImpl<diff_routing_v2::bounded_kind>;
 #else
 using diff_routing_v2::Candidate;
+#endif
+
+#if defined(DIFF_ROUTING_V3) || defined(DIFF_ROUTING_V4) || defined(DIFF_ROUTING_V5)
+#define DIFF_ROUTING_AUDIT_BOUNDS
 #endif
 
 Candidate load_candidate(const fs::path& path) {
@@ -196,7 +202,7 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
     for (int visit = 0; visit < groups; ++visit) {
         const int regime = order[visit], n = 6175 + schedule.next() % 900;
         Metric early, late, full;
-#if defined(DIFF_ROUTING_V3) || defined(DIFF_ROUTING_V4)
+#ifdef DIFF_ROUTING_AUDIT_BOUNDS
         std::array<Metric, 2> routing_split{};
         std::array<float, 2> state_max{}, feature_max{}, feature_rms_max{}, tracking_max{};
 #endif
@@ -211,7 +217,7 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
             if (t < n / 5) {
                 early.add(y, o);
                 wrong += !right;
-#if defined(DIFF_ROUTING_V3) || defined(DIFF_ROUTING_V4)
+#ifdef DIFF_ROUTING_AUDIT_BOUNDS
                 routing_split[right].add(y, o);
                 const auto& slot = model.slot[model.chosen];
                 for (const int id : model.last_route.ids)
@@ -236,7 +242,7 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
         late.print(std::cout);
         std::cout << ",\"full\":";
         full.print(std::cout);
-#if defined(DIFF_ROUTING_V3) || defined(DIFF_ROUTING_V4)
+#ifdef DIFF_ROUTING_AUDIT_BOUNDS
         std::cout << ",\"early_by_group\":{";
         for (int right = 0; right < 2; ++right) {
             std::cout << (right ? ",\"correct\":" : "\"wrong\":");
@@ -287,7 +293,7 @@ void diff_trace(const fs::path& weights, const fs::path& fixture, const fs::path
     }
     std::ifstream in(fixture, std::ios::binary);
     std::ofstream out(result, std::ios::binary);
-#if defined(DIFF_ROUTING_V3) || defined(DIFF_ROUTING_V4)
+#ifdef DIFF_ROUTING_AUDIT_BOUNDS
     float max_abs_state = 0.f, max_abs_feature = 0.f;
 #endif
     for (;;) {
@@ -298,7 +304,7 @@ void diff_trace(const fs::path& weights, const fs::path& fixture, const fs::path
         read(in, o.target); read(in, o.label); read(in, learn);
         if (!in) throw std::runtime_error("bad fixture");
         const auto y = learn ? model.step_and_learn(o.frame, {o.target, o.label}) : model.step(o.frame);
-#if defined(DIFF_ROUTING_V3) || defined(DIFF_ROUTING_V4)
+#ifdef DIFF_ROUTING_AUDIT_BOUNDS
         for (const int id : model.last_route.ids)
             if (id >= 0)
                 for (const float v : model.slot[model.chosen].states[id]) {
@@ -323,7 +329,7 @@ void diff_trace(const fs::path& weights, const fs::path& fixture, const fs::path
     }
     if (!out) throw std::runtime_error("trace write failed");
     std::cout << "{\"inactive_state_checks\":" << model.zero_checks;
-#if defined(DIFF_ROUTING_V3) || defined(DIFF_ROUTING_V4)
+#ifdef DIFF_ROUTING_AUDIT_BOUNDS
     std::cout << ",\"max_abs_state\":" << max_abs_state << ",\"max_abs_feature\":" << max_abs_feature;
 #endif
     std::cout << "}\n";

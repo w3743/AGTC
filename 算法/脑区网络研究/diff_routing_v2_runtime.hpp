@@ -2,6 +2,7 @@
 
 #include "edge_scale_v1_runtime.hpp"
 #include "diff_routing_v4_runtime.hpp"
+#include "diff_routing_v5_runtime.hpp"
 
 namespace diff_routing_v2 {
 using edge_scale::Context;
@@ -142,7 +143,8 @@ struct RoutingAudit {
 
 template<int BoundedKind>
 struct CandidateImpl {
-    static constexpr bool centered = BoundedKind == diff_routing_v4::kind;
+    static constexpr bool convex_mgu = BoundedKind == diff_routing_v5::kind;
+    static constexpr bool centered = BoundedKind == diff_routing_v4::kind || convex_mgu;
     const int kind;
     std::array<Slot, groups> slot;
     Linear<width, outputs> head;
@@ -187,7 +189,9 @@ struct CandidateImpl {
         uint32_t value = 3;
         in.read(magic, sizeof(magic));
         in.read(reinterpret_cast<char*>(&value), sizeof(value));
-        if constexpr (centered)
+        if constexpr (convex_mgu)
+            if (!std::memcmp(magic, "DFROUT05", 8) && value == diff_routing_v5::kind) return value;
+        if constexpr (BoundedKind == diff_routing_v4::kind)
             if (!std::memcmp(magic, "DFROUT04", 8) && value == diff_routing_v4::kind) return value;
         if constexpr (BoundedKind == bounded_kind)
             if (!std::memcmp(magic, "DFROUT03", 8) && value == bounded_kind) return bounded_kind;
@@ -330,14 +334,18 @@ struct CandidateImpl {
             const auto& input = slow ? x : *fast_input;
             auto drive = c.drive(input);
             auto& state = s.states[index];
-            for (float& v : drive) v /= 1.f + (1.f / limit) * std::abs(v);
+            if constexpr (!convex_mgu)
+                for (float& v : drive) v /= 1.f + (1.f / limit) * std::abs(v);
             for (const auto& e : c.edges) drive[e.target] += e.weight * state[e.source];
             const float remainder = 1.f - w;
             const float exposure = slow ? 1.f : w * (2.f - w) * (1.f + remainder * remainder);
-            const float gate = exposure * sigmoid(m.gate(input)[0]);
+            const float gate = (convex_mgu ? std::min(exposure, 1.f) : exposure) * sigmoid(m.gate(input)[0]);
             for (int j = 0; j < width; ++j) {
                 const float gain = m.rate[j] * gate;
-                state[j] += gain * (drive[j] - state[j]);
+                if constexpr (convex_mgu)
+                    state[j] = diff_routing_v5::update(state[j], drive[j], gain);
+                else
+                    state[j] += gain * (drive[j] - state[j]);
             }
             if (!slow && lesion != Lesion::fast)
                 for (int j = 0; j < width; ++j) fast[j] += w * state[j];

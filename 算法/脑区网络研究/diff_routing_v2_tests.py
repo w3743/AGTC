@@ -40,6 +40,9 @@ class Mirror(scale.Mirror):
     def bound_drive(self, drive):
         return drive
 
+    def gated_update(self, state, drive, gain):
+        state[:] = (F(1) - gain) * state + gain * drive
+
     def combine(self, z, state, p, slow):
         z += p * state
 
@@ -102,7 +105,7 @@ class Mirror(scale.Mirror):
             if self.variant == 2:
                 gate = exposure * scale.sig(self.weights["gate.weight"][col] @ local + self.weights["gate.bias"][col])
                 gain = gate * scale.sig(self.weights["rate_logit"][col])
-                state[:] = (F(1) - gain) * state + gain * drive
+                self.gated_update(state, drive, gain)
                 self.combine(z, state, p, slow)
             else:
                 tau = scale.sig(self.weights["tau"][col])
