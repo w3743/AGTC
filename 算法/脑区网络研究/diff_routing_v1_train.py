@@ -174,7 +174,7 @@ def smoke():
         checks[NAMES[kind]] = {
             "p99_and_max_at_most_3": all(row["activity"]["p99"] <= 3 and row["activity"]["max"] <= 3 for row in cell),
             "nominal_recall_ge_90pct_rmse_le_0_065": cell[0]["full"]["recall"] >= .90 and cell[0]["full"]["rmse"] <= .065,
-            "ood_macro_recall_ge_65pct_rmse_le_0_085": (
+            "ood_macro_recall_ge_65pct_rmse_le_0_085": bool(
                 np.mean([row["full"]["recall"] for row in cell[1:]]) >= .65 and
                 np.mean([row["full"]["rmse"] for row in cell[1:]]) <= .085),
         }
