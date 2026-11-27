@@ -86,7 +86,7 @@ Main exports and curves come from v2 results commit `0dafb11c20b57d817160c8fe6b1
 
 Training uses Python/PyTorch/CUDA offline. Inference and online learning use C++20. These are **offline local N1X WSL2 ARM64 research benchmarks**. **RK3588 real-board validation is pending.** Vehicle workloads, control deadlines, sustained power and thermal behavior, and worst-case latency remain pending.
 
-Run from the N1X research directory on the experiment branch with the local v2 Main files available. This run used isolated Git metadata at `runs/diff_routing_v5/raw/n1x-git/.git` on the N1X worktree. The linked checkout's Git ref is stored outside N1X, so the experiment commits are in the isolated ref.
+Run from the N1X research directory on the experiment branch with the local v2 Main files available. The original measurement used local isolated Git metadata at `runs/diff_routing_v5/raw/n1x-git/.git`. This report and the compact evidence are tracked on `brain/exp-diff-routing` in the normal N1X worktree.
 
     PY=/opt/agtc-brain-cuda/bin/python
     $PY diff_routing_v5_tests.py

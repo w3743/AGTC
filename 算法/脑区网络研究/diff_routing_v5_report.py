@@ -85,12 +85,15 @@ def decisions(paired, train, parity, topology, transition, timings, *, names=NAM
     }
 
 
-def figure(models, rows, timings, decision, *, run=RUN, version="v5", subtitle="Convex bounded Entmax MGU"):
-    fig, axes = plt.subplots(2, 3, figsize=(13.8, 7.7), layout="constrained")
+def figure(models, rows, timings, decision, *, run=RUN, version="v5", subtitle="Convex bounded Entmax MGU",
+           gate_labels=None):
+    fig = plt.figure(figsize=(13.8, 9.0 if gate_labels else 7.7), layout="constrained")
+    grid = fig.add_gridspec(3, 3, height_ratios=(1, 1, .31)) if gate_labels else fig.add_gridspec(2, 3)
+    axes = [fig.add_subplot(grid[i, j]) for i in range(2) for j in range(3)]
     gate_count = sum(decision["gates"].values())
     fig.suptitle(f"diff_routing_{version}  |  {subtitle}  |  {gate_count}/10 gates",
                  fontsize=18, weight="bold", x=.02, ha="left")
-    nominal, ood, returns, r4, step, learn = axes.flat
+    nominal, ood, returns, r4, step, learn = axes
     labels = ("Main Top-K STE", f"RouteAB {version}")
     for i, model in enumerate(models):
         kind, color = model["model"], COLORS[i]
@@ -127,12 +130,20 @@ def figure(models, rows, timings, decision, *, run=RUN, version="v5", subtitle="
     for op, ax in zip(OPS, (step, learn)):
         ax.axhline(11.5, color="#7c8997", ls=":", lw=1)
         ax.set(title=f"{op} · p99 and dashed p50", xlabel="Resident columns", ylabel="µs", xticks=CAPACITIES)
-    for ax in axes.flat:
+    for ax in axes:
         ax.spines[["top", "right"]].set_visible(False)
         ax.grid(axis="y", color="#e2e7eb", lw=.7)
         ax.set_axisbelow(True)
         ax.title.set_fontsize(11)
         ax.title.set_fontweight("bold")
+    if gate_labels:
+        gates = fig.add_subplot(grid[2, :])
+        gates.set_axis_off()
+        for i, (label, passed) in enumerate(zip(gate_labels, decision["gates"].values(), strict=True)):
+            x, y = (i % 5 + .5) / 5, .76 - .50 * (i // 5)
+            color = "#087b72" if passed else "#a23832"
+            gates.text(x, y, f"{mark(passed)} · {label}", transform=gates.transAxes,
+                       ha="center", va="center", color=color, fontsize=10, weight="bold")
     fig.savefig(run / f"diff_routing_{version}_results.png", dpi=155, facecolor="white")
     plt.close(fig)
 
@@ -234,8 +245,8 @@ def report(models, train, parity, rows, timing, timings, decision):
         "Vehicle workloads, control deadlines, sustained power and thermal behavior, and worst-case latency "
         "remain pending.", "",
         "Run from the N1X research directory on the experiment branch with the local v2 Main files available. "
-        "This run used isolated Git metadata at `runs/diff_routing_v5/raw/n1x-git/.git` on the N1X worktree. "
-        "The linked checkout's Git ref is stored outside N1X, so the experiment commits are in the isolated ref.", "",
+        "The original measurement used local isolated Git metadata at `runs/diff_routing_v5/raw/n1x-git/.git`. "
+        "This report and the compact evidence are tracked on `brain/exp-diff-routing` in the normal N1X worktree.", "",
         "    PY=/opt/agtc-brain-cuda/bin/python",
         "    $PY diff_routing_v5_tests.py",
         "    $PY diff_routing_v5_train.py --resume",
