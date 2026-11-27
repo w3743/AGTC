@@ -139,13 +139,13 @@ class Modular(Sparse):
         return (y, p) if with_route else y
 
 
-def make(kind, seed, initialization=None):
+def make(kind, seed, initialization=None, *, model_type=Modular):
     torch.manual_seed(235900 + seed)
     if kind and initialization is None:
         base = Sparse(seed, dynamic=True)
         initialization = (base.routing[:FAST], base.route_bias[:FAST], .3)
         torch.manual_seed(235900 + seed)
-    return Modular(seed, kind, initialization)
+    return model_type(seed, kind, initialization)
 
 
 def export(path, model, *, magic=b"DFROUT02", checkpoint_kind=None):

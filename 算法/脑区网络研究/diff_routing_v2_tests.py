@@ -43,6 +43,9 @@ class Mirror(scale.Mirror):
     def combine(self, z, state, p, slow):
         z += p * state
 
+    def local_input(self, x, group, slow):
+        return x
+
     def features(self, raw):
         pieces = (raw[:6], raw[6:12], raw[12:15], raw[15:18])
         useful = [p[(p != 0) & (abs(p) <= 3)] for p in pieces]
@@ -86,17 +89,18 @@ class Mirror(scale.Mirror):
                 slots[lane] = -1
                 continue
             col = columns[slot]
-            v = self.weights["proj.weight"].reshape(16, W, X)[col] @ x + self.weights["proj.bias"].reshape(16, W)[col]
+            slow, write = lane == 2, x[47] > F(.5)
+            local = self.local_input(x, group, slow)
+            v = self.weights["proj.weight"].reshape(16, W, X)[col] @ local + self.weights["proj.bias"].reshape(16, W)[col]
             drive = self.bound_drive(v.copy())
             edges = self.weights["connect"][col, :self.model.count]
-            slow, write = lane == 2, x[47] > F(.5)
             remainder = F(1) - p
             exposure = p * (F(2) - p) * (F(1) + remainder * remainder) if ent and not slow else F(1)
             state = self.sparse_states[group, slot]
             source = state if self.variant == 2 else v
             np.add.at(drive, edges % W, self.weights["edge"][col, :self.model.count] * source[edges // W])
             if self.variant == 2:
-                gate = exposure * scale.sig(self.weights["gate.weight"][col] @ x + self.weights["gate.bias"][col])
+                gate = exposure * scale.sig(self.weights["gate.weight"][col] @ local + self.weights["gate.bias"][col])
                 gain = gate * scale.sig(self.weights["rate_logit"][col])
                 state[:] = (F(1) - gain) * state + gain * drive
                 self.combine(z, state, p, slow)

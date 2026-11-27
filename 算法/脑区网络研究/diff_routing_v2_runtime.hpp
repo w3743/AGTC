@@ -1,6 +1,7 @@
 #pragma once
 
 #include "edge_scale_v1_runtime.hpp"
+#include "diff_routing_v4_runtime.hpp"
 
 namespace diff_routing_v2 {
 using edge_scale::Context;
@@ -139,8 +140,9 @@ struct RoutingAudit {
     }
 };
 
-template<bool EnableBounded>
+template<int BoundedKind>
 struct CandidateImpl {
+    static constexpr bool centered = BoundedKind == diff_routing_v4::kind;
     const int kind;
     std::array<Slot, groups> slot;
     Linear<width, outputs> head;
@@ -185,7 +187,9 @@ struct CandidateImpl {
         uint32_t value = 3;
         in.read(magic, sizeof(magic));
         in.read(reinterpret_cast<char*>(&value), sizeof(value));
-        if constexpr (EnableBounded)
+        if constexpr (centered)
+            if (!std::memcmp(magic, "DFROUT04", 8) && value == diff_routing_v4::kind) return value;
+        if constexpr (BoundedKind == bounded_kind)
             if (!std::memcmp(magic, "DFROUT03", 8) && value == bounded_kind) return bounded_kind;
         if (std::memcmp(magic, "DFROUT02", 8) || value >= 3)
             throw std::runtime_error("invalid routing checkpoint");
@@ -194,7 +198,8 @@ struct CandidateImpl {
 
     bool entmax() const { return kind != 0; }
     bool gated() const { return kind == 2 || bounded(); }
-    bool bounded() const { return EnableBounded && kind == bounded_kind; }
+    bool bounded() const { return BoundedKind != 0 && kind == BoundedKind; }
+    bool normalized_readout() const { return BoundedKind == bounded_kind && bounded(); }
     unsigned columns() const { return 16 + 4 * (allocated - 1); }
 
     size_t bytes() const {
@@ -306,6 +311,15 @@ struct CandidateImpl {
 
     Feature bounded_sparse(const Frame& x, Slot& s) {
         Feature fast{};
+        Frame local;
+        const Frame* fast_input = &x;
+        if constexpr (centered) {
+            if (chosen) {
+                local = diff_routing_v4::centered_input(x, s.prototype, slot[0].prototype);
+                fast_input = &local;
+            }
+        }
+        constexpr float limit = centered ? diff_routing_v4::drive_limit : drive_limit;
         for (int lane = 0; lane < active; ++lane) {
             const int index = last_route.ids[lane];
             if (index < 0) continue;
@@ -313,20 +327,23 @@ struct CandidateImpl {
             const float w = last_route.weights[lane];
             const auto& c = s.columns[index];
             const auto& m = s.modulation[index];
-            auto drive = c.drive(x);
+            const auto& input = slow ? x : *fast_input;
+            auto drive = c.drive(input);
             auto& state = s.states[index];
-            for (float& v : drive) v /= 1.f + (1.f / drive_limit) * std::abs(v);
+            for (float& v : drive) v /= 1.f + (1.f / limit) * std::abs(v);
             for (const auto& e : c.edges) drive[e.target] += e.weight * state[e.source];
             const float remainder = 1.f - w;
             const float exposure = slow ? 1.f : w * (2.f - w) * (1.f + remainder * remainder);
-            const float gate = exposure * sigmoid(m.gate(x)[0]);
+            const float gate = exposure * sigmoid(m.gate(input)[0]);
             for (int j = 0; j < width; ++j) {
                 const float gain = m.rate[j] * gate;
                 state[j] += gain * (drive[j] - state[j]);
             }
             if (!slow && lesion != Lesion::fast)
                 for (int j = 0; j < width; ++j) fast[j] += w * state[j];
-            if (slow) {
+            if (slow && lesion != Lesion::slow && centered)
+                for (int j = 0; j < width; ++j) fast[j] += state[j];
+            if (slow && !centered) {
                 const float inv = 1.f / std::sqrt(1.f + dot(fast, fast) / (width * fast_rms_limit * fast_rms_limit));
                 for (int j = 0; j < width; ++j)
                     fast[j] = fast[j] * inv + (lesion == Lesion::slow ? 0.f : state[j]);
@@ -338,7 +355,7 @@ struct CandidateImpl {
     Feature sparse(const Frame& x, const Context& sample) {
         auto& s = slot[chosen];
         last_route = route(s, sample);
-        if constexpr (EnableBounded)
+        if constexpr (BoundedKind != 0)
             if (bounded()) return bounded_sparse(x, s);
         const bool writing = x[47] > .5f, ent = entmax();
         Feature z{};
@@ -424,6 +441,6 @@ struct CandidateImpl {
     }
 };
 
-using Candidate = CandidateImpl<false>;
+using Candidate = CandidateImpl<0>;
 
 }  // namespace diff_routing
