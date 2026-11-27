@@ -184,11 +184,12 @@ struct Slot {
     size_t dynamic_bytes() const { return size * (sizeof(Column) + sizeof(Feature)); }
 };
 
-struct Mamba {
+template <int StateSize>
+struct MambaCore {
     Linear<inputs, rank> stem;
-    Linear<rank, ssm> drive, time, gate;
-    Linear<ssm, width> mix;
-    Vec<ssm> decay{}, state{};
+    Linear<rank, StateSize> drive, time, gate;
+    Linear<StateSize, width> mix;
+    Vec<StateSize> decay{}, state{};
 
     void load(std::istream& in) {
         stem.load(in); drive.load(in); time.load(in); gate.load(in); mix.load(in);
@@ -199,8 +200,8 @@ struct Mamba {
         auto u = stem(x);
         for (auto& v : u) v = std::tanh(v);
         const auto input = drive(u), delta = time(u), read = gate(u);
-        Vec<ssm> z;
-        for (int j = 0; j < ssm; ++j) {
+        Vec<StateSize> z;
+        for (int j = 0; j < StateSize; ++j) {
             const float d = sigmoid(delta[j]);
             const float retention = 1.f - (1.f - sigmoid(decay[j])) * d;
             state[j] = retention * state[j] + d * std::tanh(input[j]);
@@ -210,12 +211,13 @@ struct Mamba {
     }
 };
 
-struct Transformer {
+template <int HiddenSize>
+struct TransformerCore {
     Linear<inputs, width> stem;
     Linear<width, attention> query, key, value;
     Linear<attention, width> mix;
-    Linear<width, hidden> up;
-    Linear<hidden, width> down;
+    Linear<width, HiddenSize> up;
+    Linear<HiddenSize, width> down;
     std::array<Vec<attention>, window> keys{}, values{};
     unsigned next = 0, length = 0;
 
@@ -263,13 +265,16 @@ struct Transformer {
     }
 };
 
+using Mamba = MambaCore<ssm>;
+using Transformer = TransformerCore<hidden>;
 enum class Lesion { none, fast, slow, rewire };
 
-struct Runtime {
+template <int StateSize, int HiddenSize>
+struct RuntimeCore {
     const int kind;
     std::array<Slot, groups> slot;
-    std::unique_ptr<Mamba> mamba;
-    std::unique_ptr<Transformer> transformer;
+    std::unique_ptr<MambaCore<StateSize>> mamba;
+    std::unique_ptr<TransformerCore<HiddenSize>> transformer;
     Linear<width, outputs> head;
     PredictiveCoding predictor;
     Context context{}, last_context{};
@@ -281,16 +286,16 @@ struct Runtime {
     std::array<int, active> last_columns{};
     Feature last_feature{};
 
-    explicit Runtime(std::istream& in) : kind(read_kind(in)) {
+    explicit RuntimeCore(std::istream& in) : kind(read_kind(in)) {
         head.load(in);
         if (kind < 3) {
             slot[0].allocate(16);
             for (size_t n = 0; n < 16; ++n) slot[0].columns[n].load(in);
         } else if (kind == 3) {
-            mamba = std::make_unique<Mamba>();
+            mamba = std::make_unique<MambaCore<StateSize>>();
             mamba->load(in);
         } else {
-            transformer = std::make_unique<Transformer>();
+            transformer = std::make_unique<TransformerCore<HiddenSize>>();
             transformer->load(in);
         }
         if (!in) throw std::runtime_error("truncated checkpoint");
@@ -310,10 +315,10 @@ struct Runtime {
     bool dynamic() const { return kind < 2; }
     unsigned columns() const { return kind < 3 ? 16 + 4 * (allocated - 1) : 0; }
     size_t bytes() const {
-        size_t result = sizeof(Runtime);
+        size_t result = sizeof(RuntimeCore);
         for (const auto& s : slot) result += s.dynamic_bytes();
-        if (mamba) result += sizeof(Mamba);
-        if (transformer) result += sizeof(Transformer);
+        if (mamba) result += sizeof(*mamba);
+        if (transformer) result += sizeof(*transformer);
         return result;
     }
 
@@ -444,4 +449,5 @@ struct Runtime {
     }
 };
 
+using Runtime = RuntimeCore<ssm, hidden>;
 }  // namespace edge_scale
