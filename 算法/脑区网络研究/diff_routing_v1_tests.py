@@ -90,7 +90,9 @@ class Mirror(scale.Mirror):
         options = columns[:-1]
         ent = self.variant in (1, 3)
         if ent:
-            position = F(-.5 * SPACING) + F(2) * np.tanh(self.weights["route_axis"] @ sample + self.weights["route_offset"])
+            local = sample - self.centers[group] if group else sample
+            radius = F(1.08 if group else 2.)
+            position = F(-.5 * SPACING) + radius * np.tanh(self.weights["route_axis"] @ local + self.weights["route_offset"])
             d = position - self.weights["keys"][options]
             score = -np.sqrt(d * d + F(SMOOTH * SMOOTH))
         else:

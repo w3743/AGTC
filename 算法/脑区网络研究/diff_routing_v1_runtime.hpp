@@ -222,7 +222,18 @@ struct Candidate {
     Route route(const Slot& s, const Context& sample) const {
         const int n = static_cast<int>(s.size) - 1;
         const bool ent = entmax();
-        const float position = ent ? -.5f * spacing + 2.f * std::tanh(dot(route_axis, sample) + route_offset) : 0.f;
+        float position = 0.f;
+        if (ent) {
+            Context local = sample;
+            const bool recruited = s.size != 16;
+            if (recruited) {
+                for (size_t j = 0; j < local.size(); ++j) local[j] -= s.prototype[j];
+            }
+            // A recruited bank's three successive keys need a local origin.
+            // Novel equilibrium biases otherwise push the two-support window off the bank.
+            const float radius = recruited ? 1.08f : 2.f;
+            position = -.5f * spacing + radius * std::tanh(dot(route_axis, local) + route_offset);
+        }
         Route r;
         Vec<2> best;
         best.fill(-std::numeric_limits<float>::infinity());

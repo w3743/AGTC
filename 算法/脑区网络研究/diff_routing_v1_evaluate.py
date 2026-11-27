@@ -77,7 +77,7 @@ def causal(seed, kind, weights, ood):
 
 
 def evaluate(training):
-    output = {name: [] for name in ("ood", "lifetime", "uncalibrated", "no_mi")}
+    output = {name: [] for name in ("ood", "lifetime", "fresh_lifetime", "uncalibrated", "no_mi")}
     tests, lesions, rewires = [], [], []
     for fit in training["fits"]:
         seed, kind = fit["seed"], fit["model"]
@@ -92,6 +92,7 @@ def evaluate(training):
         output["uncalibrated"].extend(native("ood", weights, seed, fault, 0, 0, 0) for fault in range(4))
         lifetime = native("lifetime", weights, seed)
         output["lifetime"].append(lifetime)
+        output["fresh_lifetime"].append(native("lifetime", weights, seed + 10))
         if kind < 4:
             tests.extend(degree_null(seed, kind))
             l, r = causal(seed, kind, weights, calibrated)
@@ -208,7 +209,48 @@ def paired_statistics(evidence):
         relative = {m: [x[m] - y[m] for x, y in zip(seeds, models[0]["seeds"])]
                     for m in metrics} if kind else {}
         models.append({"model": kind, "name": name, "seeds": seeds, "aggregate": aggregate, "paired_delta_vs_main": relative})
-    save(RUN / "paired_summary.json", {"nominal_mean_mac_spread_per_seed": nominal_spreads, "models": models})
+    def spread(counts):
+        return (max(counts) - min(counts)) / min(counts)
+
+    by_fresh = {(r["seed"], r["model"]): r for r in evidence["fresh_lifetime"]}
+    by_live = {(r["seed"], r["model"]): r for r in evidence["lifetime"]}
+    workloads = {
+        "nominal": nominal_spreads,
+        "ood_by_fault": {
+            f: [spread([active_macs(by_fit[s, k][f], k) for k in range(5)]) for s in range(3)]
+            for f in (1, 2, 3)
+        },
+        "lifetime": [spread([active_macs(by_live[s, k], k) for k in range(5)]) for s in range(3)],
+        "fresh_lifetime": [spread([active_macs(by_fresh[s, k], k) for k in range(5)]) for s in range(10, 13)],
+    }
+    save(RUN / "paired_summary.json", {"nominal_mean_mac_spread_per_seed": nominal_spreads,
+                                      "mean_mac_spreads": workloads, "models": models})
+    return workloads
+
+
+def matching_audit(evidence, final, training):
+    archived = RAW / "first_pass"
+    if not (archived / "native_summary.json").exists():
+        return
+    old = json.loads((archived / "native_summary.json").read_text())
+    old_pair = json.loads((archived / "paired_summary.json").read_text())
+    gate = json.loads((archived / "pretraining_gate.json").read_text())
+    assert gate["pass_gate"] and gate["source_commit"] == training["source_commit"]
+    identical = {key: old[key] == evidence[key] for key in ("ood", "uncalibrated", "no_mi")}
+    assert all(identical.values()), identical
+    first = [[m["seeds"][s]["lifetime_mean_forward_macs"] for m in old_pair["models"]] for s in range(3)]
+    save(RUN / "matching_audit.json", {
+        "initial_source_commit": gate["source_commit"],
+        "initial_gate_sha256": digest(archived / "pretraining_gate.json"),
+        "initial_lifetime_mac_by_seed_model": first,
+        "initial_lifetime_mac_spread_by_seed": [(max(xs) - min(xs)) / min(xs) for xs in first],
+        "initial_lifetime_summaries": old_pair["models"],
+        "final_native_source_commit": git("rev-parse", "HEAD"),
+        "final_mean_mac_spreads": final,
+        "frozen_stage0_checkpoint_sha256": [f["weight_sha256"] for f in training["fits"]],
+        "native_stage0_cohort_records_identical": identical,
+        "fresh_lifetime_stream_seeds": [10, 11, 12],
+    })
 
 
 def main():
@@ -223,7 +265,7 @@ def main():
     smoke = json.loads((RUN / "seed0_smoke_gate.json").read_text())
     assert smoke["pass_gate"] and train["baseline_sha"] == BASE
     output = json.loads((RUN / "native_summary.json").read_text()) if args.reuse_quality else evaluate(train)
-    paired_statistics(output)
+    matching_audit(output, paired_statistics(output), train)
     timing(args.core, train)
 
 

@@ -160,6 +160,17 @@ def render():
               "and both worst observed p99 values within the reference and the 12 µs ceiling. Three seeds provide descriptive evidence.", ""]
     table(lines, ["Candidate", "Smoothness", "Nominal", "Strict OOD", "Retention", "Latency"],
           [[NAMES[k], *["Pass" if v else "Miss" for v in decisions[k][1]]] for k in (1, 2, 3)])
+    delta_rows = []
+    for k in (1, 2, 3):
+        delta_rows.append([
+            NAMES[k],
+            *[f"{100 * (value(k, f'{g}_recall') - value(0, f'{g}_recall')):+.2f} pp / "
+              f"{value(k, f'{g}_rmse') - value(0, f'{g}_rmse'):+.4f}" for g in metrics],
+            f"{(stat(k, 'loss_last_half_adjacent_step_rms') / stat(0, 'loss_last_half_adjacent_step_rms') - 1):+.1%}",
+            f"{us(worst(k, APIS[1]) - worst(0, APIS[1]))}",
+        ])
+    table(lines, ["Candidate", "Δ nominal recall / RMSE", "Δ OOD recall / RMSE", "Δ return recall / RMSE",
+                  "Δ late loss roughness", "Δ worst learn p99 (µs)"], delta_rows)
     lines += ["The paired reference shares Scale's world, PredCode, DevGrow and native learner. The historical Scale source "
               "uses fixed random routing buffers. This experiment trains the same initialized linear scores with a softmax "
               "STE while preserving hard Top-K inference. The historical strict-OOD report gave 88.53% recall and 0.0511 RMSE. "
@@ -168,7 +179,8 @@ def render():
               "unrounded score is at least 2.03 below the maximum and cannot enter positive Entmax-1.5 support at T=1. The solver "
               "computes the exact two-support threshold. The third active slot is a dedicated slow column. Fast-state exposure p(2−p) "
               "is differentiable, vanishes at p=0 and preserves exact identity dynamics there. Score geometry and route reachability "
-              "differ from the linear Top-K reference. [Entmax-1.5](https://aclanthology.org/P19-1146/)", "",
+              "differ from the linear Top-K reference. The bounded location can reach at most four of the 15 fast keys "
+              "in the initial group. [Entmax-1.5](https://aclanthology.org/P19-1146/)", "",
               "Selective columns use scalar input-dependent Δ, B gain and C gain, with a learned diagonal A per state channel. "
               "The exact ZOH integral simplifies to −expm1(ΔA) times the learned B gate because B carries a factor −A. "
               "The modular slow-state write prior is shared. Dense uses raw input, rank-24 and 50 states with a shared learner. "
@@ -181,7 +193,7 @@ def render():
               "The seed-0 ablation sets the .003 MI and .002 EMA load coefficients to zero.", "",
               "Variance is across pre-clip gradient L2 norms over 640 steps and averaged across seeds. Router parametrization "
               "and units differ. Loss roughness is the RMS successive change in task loss from steps 321–640. Thresholds use "
-              "a trailing 64-step mean, with steps shown in seed order and dashes for thresholds never reached.", ""]
+              "a trailing 64-step mean of batch recall and batch RMSE. Steps appear in seed order. A dash marks an unreached threshold.", ""]
     train_rows = []
     for k, fits in enumerate(regular):
         keys = ("converge_recall_step", "converge_rmse_step", "converge_joint_step")
@@ -191,6 +203,9 @@ def render():
                            f"{stat(k, 'backbone_gradient_variance'):.3e}", *steps])
     table(lines, ["Model", "Late loss roughness", "Router grad variance", "Backbone grad variance",
                   "95% recall steps", "0.04 RMSE steps", "Joint steps"], train_rows)
+    table(lines, ["Model", "Last 64 training batches recall (%)", "Last 64 training batches RMSE"],
+          [[NAMES[k], mean_sd([r["last64_recall"] for r in fits], 100., 2),
+            mean_sd([r["last64_rmse"] for r in fits], 1., 5)] for k, fits in enumerate(regular)])
     ablation = []
     for k in (0, 1):
         for reg in (True, False):
@@ -236,6 +251,22 @@ def render():
             h, mean, q = pooled(items)
             activity_rows.append([NAMES[k], name, f"{mean:.5f}", *q, f"{h[2]:,} / {h[3]:,}"])
     table(lines, ["Model", "Cohort", "Mean", "p95", "p99", "Max", "Ticks with 2 / 3 active"], activity_rows)
+    if "mean_mac_spreads" in paired:
+        all_spreads = paired["mean_mac_spreads"]
+        fmt = lambda xs: " / ".join(f"{x:.2%}" for x in xs)
+        lines += [f"Mean-work spread in the original lifetime streams is **{fmt(all_spreads['lifetime'])}**. "
+                  f"Independent lifetime streams 10–12 give **{fmt(all_spreads['fresh_lifetime'])}**. "
+                  f"The largest per-fault OOD mean-work spread is "
+                  f"**{max(max(v) for v in all_spreads['ood_by_fault'].values()):.2%}**.", ""]
+        if (RUN / "matching_audit.json").is_file():
+            match = read("matching_audit")
+            lines += [f"The initial lifetime pass had {fmt(match['initial_lifetime_mac_spread_by_seed'])} spreads. "
+                      "Global route coordinates saturated in recruited groups, dropping a fast column for many ticks. "
+                      "The final runtime centers the four causal inputs on each recruited prototype and limits the location swing "
+                      "to 1.08 score units. It preserves the fixed key spacing and exact support proof. The change was made after "
+                      "examining the original lifetime streams. Fresh stream results provide a separate check. All calibrated, "
+                      "uncalibrated and ablation Stage-0 OOD records remained identical with the same frozen checkpoints. "
+                      "[Matching audit](matching_audit.json)", ""]
     lines += ["## Five-regime lifetime with bounded consolidation", "",
               "A group may freeze after 4,100 feedback updates with coverage of all eight classes. The cap is 5,900 "
               "updates. A cap freeze with missing coverage is marked exhausted. Sensor-statistic novelty and dwell drive "
@@ -250,10 +281,21 @@ def render():
           [[NAMES[k], " / ".join("→".join(map(str, s["resident_trajectory"])) for s in m["seeds"]),
             " / ".join(",".join(str(g["samples"]) for g in r["groups"] if g["frozen_at"]) or "—"
                        for r in quality["lifetime"] if r["model"] == k)] for k, m in enumerate(models)])
+    if "fresh_lifetime" in quality:
+        fresh_rows = []
+        for k in range(5):
+            cells = [r for r in quality["fresh_lifetime"] if r["model"] == k]
+            recall = [np.mean([v["early"]["recall"] for v in r["tour"]]) for r in cells]
+            rmse = [np.mean([v["early"]["rmse"] for v in r["tour"]]) for r in cells]
+            counts = [sum(g["frozen_bytes_equal"] and not g["exhausted"] and min(g["coverage"]) > 0
+                          for g in r["groups"]) for r in cells]
+            fresh_rows.append([NAMES[k], pair(recall, rmse), "/".join(map(str, counts))])
+        table(lines, ["Model, independent streams 10–12", "Early return recall / RMSE",
+                      "Covered bit-exact groups by stream"], fresh_rows)
     lines += ["## ARM64 latency", "",
               f"WSL2 N1X, GCC {gate['compiler']}, pinned CPU {timing['pin']}. Each capacity and API has 49,152 timed "
               "ticks per seed per sweep, collected in three groups of 16,384 after 4,096 warmup ticks each. Two shuffled sweeps "
-              "measure API calls with world generation outside the timed interval and active, unfrozen learning during the learn "
+              "measure the nominal route at every resident size with world generation outside the timed interval and unfrozen learning during the learn "
               "measurement. Dense retains fixed size. Cells show the median of six p50/p95/p99 values and the observed maximum in µs.", ""]
     latency = []
     for k in range(5):
@@ -265,6 +307,18 @@ def render():
                 cells.append(" / ".join(us(v) for v in vals))
             latency.append([NAMES[k], api, *cells])
     table(lines, ["Model", "API", *[f"{n} columns" for n in CAPS]], latency)
+    cost = []
+    for k in range(5):
+        cells = [t[k, APIS[1], cap] for cap in CAPS]
+        footprint = [group[0]["bytes"] for group in cells]
+        p50 = np.array([np.median([r["p50_ns"] for r in group]) for group in cells])
+        p99 = np.array([np.median([r["p99_ns"] for r in group]) for group in cells])
+        ceiling = sum(r["p99_ns"] <= 12000 for group in cells for r in group)
+        cost.append([NAMES[k], f"{footprint[0]:,} / {footprint[-1]:,}",
+                     f"{max(abs(p50 / p50[0] - 1)):.1%}", f"{max(abs(p99 / p99[0] - 1)):.1%}",
+                     f"{ceiling}/30"])
+    table(lines, ["Model", "Resident bytes at 16 / 32 labels", "Learn p50 variation vs 16",
+                  "Learn p99 variation vs 16", "Learn p99 ≤12 µs"], cost)
     lines += ["The fixed five-group bound, at most 15 scored candidates and three active columns keep steady-state work "
               "constant over the tested pool range. Resident memory grows with allocation. Timing tails include scheduling and "
               "virtualization effects. WSL2 sensor availability is recorded in the timing summary.", "",
@@ -287,8 +341,8 @@ def render():
     error = max(r[api][name] for r in gate["cases"] for api in APIS for name in TRACE.names if name in r[api])
     skipped = sum(r[api]["inactive_state_checks"] for r in gate["cases"] for api in APIS)
     lines += ["## Verification and reproduction", "",
-              f"- Baseline commit `{BASE}`. Gated, trained and native runtime source commit `{train['source_commit']}`. "
-              f"Evaluation driver commit `{timing['measurement_commit']}`. The report commit is identified with "
+              f"- Baseline commit `{BASE}`. Stage-0 train and original pretraining gate commit `{train['source_commit']}`. "
+              f"Final native gate, runtime and evaluation commit `{timing['measurement_commit']}`. The report commit is identified with "
               "`git log -1 -- runs/diff_routing_v1/README.md`. Dataset, batch order, weight and executable hashes are in the JSONs.",
               f"- All 75 model × seed × requested capacity cases passed both APIs. Largest traced absolute FP32 error "
               f"**{error:.3g}**. There were **{skipped:,}** bit-exact inactive-state probes. Exact Entmax gradchecks included "
