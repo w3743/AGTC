@@ -126,7 +126,17 @@ def paired_statistics(evidence):
     models = []
     by_fit = defaultdict(dict)
     for result in evidence["ood"]:
+        if result["fault"]:
+            draws = result["sensor_slots"] - result["frozen_slots"]
+            assert .34 <= result["dropout_draws"] / draws <= .36
+            assert .045 <= result["impulse_draws"] / draws <= .055
+            assert result["frozen_slots"] and result["nonvisual"]["queries"] and result["in_fault_writes"]
+            assert result["nonzero_visual_samples"]
         by_fit[result["seed"], result["model"]][result["fault"]] = result
+    for seed in range(3):
+        for fault in range(4):
+            for key in ("sensor_slots", "dropout_draws", "impulse_draws", "frozen_slots"):
+                assert len({by_fit[seed, k][fault][key] for k in range(len(NAMES))}) == 1
     by_life = {(x["seed"], x["model"]): x for x in evidence["lifetime"]}
     by_fresh = {(x["seed"] - 10, x["model"]): x for x in evidence["fresh_lifetime"]}
     for kind, name in enumerate(NAMES):

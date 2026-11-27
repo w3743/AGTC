@@ -11,7 +11,7 @@ from torch.autograd import gradcheck
 
 import edge_scale_v1_gate as scale
 from diff_routing_v2_io import EXE, FLAGS, RAW, ROOT, RUN, digest, git, model_path, native, save, source_hashes
-from diff_routing_v2_model import BASE, NAMES, W, X, entmax15, export, make
+from diff_routing_v2_model import BASE, NAMES, W, X, entmax15, export, make, runtime_weights
 
 F = np.float32
 TRACE = np.dtype(scale.TRACE.descr[:4] + [("weights", "<f4", 3), ("native_fast", "<u4")] + scale.TRACE.descr[4:])
@@ -194,7 +194,7 @@ def torch_parity(model, kind, seed, weights):
     trace = np.fromfile(output, dtype=TRACE)
     raw = torch.from_numpy(rows["x"].copy())[None]
     predictor = scale.Predictor()
-    x = torch.from_numpy(np.array([predictor.step(i) for i in rows["x"]]))[None] 
+    x = torch.from_numpy(np.array([predictor.step(i) for i in rows["x"]]))[None]
     y, z = model(raw, x, with_features=True, capped=True)
     error = max(float(np.max(np.abs(trace["y"] - y[0].numpy()))),
                 float(np.max(np.abs(trace["z"] - z[0].numpy()))))
@@ -235,6 +235,27 @@ def gate_budget(model):
             "gate_abs_change_p99": float(np.quantile(values, .99)), "gate_abs_change_max": float(values.max())}
 
 
+@torch.no_grad()
+def check_native_cap():
+    model = make(1, 0).eval()
+    model.routing.zero_()
+    model.route_bias.zero_()
+    model.temperature.fill_(1.)
+    p = entmax15(torch.zeros(15, dtype=torch.float64))
+    assert torch.count_nonzero(p) == 15
+    assert torch.equal(runtime_weights(p)[:2], torch.full((2,), .5, dtype=p.dtype))
+    path = RAW / "cap_weights.bin"
+    export(path, model)
+    rows = scale.fixture(0, True)[:128]
+    errors, evidence = assert_trace(path, model, 1, 0, 1, True, rows)
+    trace = np.fromfile(RAW / "trace_output.bin", dtype=TRACE)
+    assert np.all(trace["native_fast"] == 15)
+    assert np.all(trace["columns"] == [0, 1, 15])
+    assert np.all(trace["weights"] == [.5, .5, 1.])
+    return {"all_positive_cases": 128, "native_support": 15, "retained_fast": [0, 1],
+            "weights": [.5, .5], "max_error": max(errors.values()), **evidence}
+
+
 def main():
     import argparse
 
@@ -256,7 +277,8 @@ def main():
     assert max(world["overlap_error"], world["norm_error"]) < 1.e-6
     manifest = {"baseline_sha": BASE, "source_commit": git("rev-parse", "HEAD"),
                 "architecture": os.uname().machine, "compiler": compiler, "flags": FLAGS,
-                "entmax": check_entmax(), "world": world, "anti_shortcut": scale.anti_shortcut(),
+                "entmax": check_entmax(), "native_cap": check_native_cap(),
+                "world": world, "anti_shortcut": scale.anti_shortcut(),
                 "cases": [], "growth": [], "gate_budget": []}
     for seed in range(3):
         for kind in range(len(NAMES)):
