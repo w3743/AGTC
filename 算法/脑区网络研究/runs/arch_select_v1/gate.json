@@ -1,0 +1,312 @@
+{
+  "compiler": "15.2.0",
+  "tasks": {
+    "tracking": {
+      "frame": [
+        0.4256475269794464,
+        0.42380475997924805
+      ],
+      "filter": [
+        0.1321275532245636,
+        0.12185287475585938
+      ],
+      "ratio": [
+        3.221489429473877,
+        3.478003740310669
+      ],
+      "filter_coefficients": [
+        [
+          0.015,
+          0.0001
+        ],
+        [
+          0.015,
+          0.0001
+        ]
+      ]
+    },
+    "memory_frame": 0.05935893915022166,
+    "event_prevalence": 0.055161049864647496,
+    "event_precision_state_only": 0.3053203040173724,
+    "event_precision_context_only": 0.18025641025641026,
+    "event_precision_both": 1.0,
+    "nominal_dropout": 0.10010241532651072,
+    "ood_dropout": 0.35005720409965885,
+    "ood_impulses": 0.04984276011208577,
+    "ood_freeze": 0.14248675073099415
+  },
+  "mac": {
+    "terms": {
+      "C1_DevGrow_Vector": {
+        "16": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 547,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 3168,
+          "pool": 66
+        },
+        "20": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 683,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 3168,
+          "pool": 66
+        },
+        "24": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 819,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 3168,
+          "pool": 66
+        }
+      },
+      "C2_PredCode_FreeTopo": {
+        "16": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 563,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 3168,
+          "pool": 66,
+          "predictor": 96
+        },
+        "20": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 703,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 3168,
+          "pool": 66,
+          "predictor": 96
+        },
+        "24": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 843,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 3168,
+          "pool": 66,
+          "predictor": 96
+        }
+      },
+      "C3_FastWeight_DeltaCols": {
+        "16": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 547,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 1584,
+          "pool": 66,
+          "delta_recall_and_write": 1584
+        },
+        "20": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 683,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 1584,
+          "pool": 66,
+          "delta_recall_and_write": 1584
+        },
+        "24": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 819,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 1584,
+          "pool": 66,
+          "delta_recall_and_write": 1584
+        }
+      },
+      "C4_SynaptoGen_Hybrid": {
+        "16": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 563,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 1584,
+          "pool": 66,
+          "predictor": 96,
+          "delta_recall_and_write": 1584,
+          "synapse_upper_bound": 0
+        },
+        "20": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 703,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 1584,
+          "pool": 66,
+          "predictor": 96,
+          "delta_recall_and_write": 1584,
+          "synapse_upper_bound": 6
+        },
+        "24": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 843,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 1584,
+          "pool": 66,
+          "predictor": 96,
+          "delta_recall_and_write": 1584,
+          "synapse_upper_bound": 6
+        }
+      },
+      "B1_StaticSparse": {
+        "16": {
+          "input_skip": 704,
+          "common_head": 418,
+          "router": 515,
+          "active_input": 4608,
+          "leaky_state_and_rms": 288,
+          "read_projection": 3168,
+          "pool": 66
+        }
+      },
+      "B2_BlindGated_MambaSSM": {
+        "16": {
+          "input_skip": 704,
+          "common_head": 418,
+          "selective_projection": 4864,
+          "causal_depthwise": 132,
+          "zoh_state_and_recall": 880,
+          "residual": 44,
+          "ssm_output": 2904
+        }
+      },
+      "B3_CausalTransformer": {
+        "16": {
+          "input_skip": 704,
+          "common_head": 418,
+          "embedding": 896,
+          "rms": 84,
+          "qkv_and_output": 3136,
+          "qk_and_av": 1792,
+          "ff": 2464,
+          "feature": 616
+        }
+      }
+    },
+    "minimum": 9767,
+    "maximum": 10197,
+    "spread": 0.044025801167195656
+  },
+  "parity": {
+    "C1_DevGrow_Vector": {
+      "step": {
+        "output": 5.960464477539062e-07,
+        "head": 0.0,
+        "values": 31350
+      },
+      "forced": {
+        "output": 7.748603820800781e-07,
+        "head": 7.450580596923828e-08,
+        "values": 31350
+      },
+      "growth_jumps": [
+        0.0,
+        0.0
+      ]
+    },
+    "C2_PredCode_FreeTopo": {
+      "step": {
+        "output": 3.5762786865234375e-07,
+        "head": 0.0,
+        "values": 31350
+      },
+      "forced": {
+        "output": 7.152557373046875e-07,
+        "head": 2.086162567138672e-07,
+        "values": 31350
+      },
+      "growth_jumps": [
+        0.0,
+        0.0
+      ]
+    },
+    "C3_FastWeight_DeltaCols": {
+      "step": {
+        "output": 5.960464477539062e-07,
+        "head": 0.0,
+        "values": 31350
+      },
+      "forced": {
+        "output": 9.5367431640625e-07,
+        "head": 1.043081283569336e-07,
+        "values": 31350
+      },
+      "growth_jumps": [
+        0.0,
+        0.0
+      ]
+    },
+    "C4_SynaptoGen_Hybrid": {
+      "step": {
+        "output": 2.980232238769531e-07,
+        "head": 0.0,
+        "values": 31350
+      },
+      "forced": {
+        "output": 5.960464477539062e-07,
+        "head": 1.7881393432617188e-07,
+        "values": 31350
+      },
+      "growth_jumps": [
+        0.0,
+        0.0
+      ]
+    },
+    "B1_StaticSparse": {
+      "step": {
+        "output": 5.960464477539062e-07,
+        "head": 0.0,
+        "values": 31350
+      },
+      "forced": {
+        "output": 6.780028343200684e-07,
+        "head": 8.940696716308594e-08,
+        "values": 31350
+      }
+    },
+    "B2_BlindGated_MambaSSM": {
+      "step": {
+        "output": 5.364418029785156e-07,
+        "head": 0.0,
+        "values": 31350
+      },
+      "forced": {
+        "output": 1.0728836059570312e-06,
+        "head": 3.203749656677246e-07,
+        "values": 31350
+      }
+    },
+    "B3_CausalTransformer": {
+      "step": {
+        "output": 5.960464477539062e-07,
+        "head": 0.0,
+        "values": 31350
+      },
+      "forced": {
+        "output": 6.556510925292969e-07,
+        "head": 1.7881393432617188e-07,
+        "values": 31350
+      }
+    }
+  }
+}
