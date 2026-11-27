@@ -1,0 +1,94 @@
+{
+  "model": "RouteAB_v8_Retrained",
+  "promotion": false,
+  "gates": {
+    "Exact v2 paired data and MAC spread \u22645%": true,
+    "Exact Entmax, \u226598% native \u22642 and reach 15/15": true,
+    "Nominal recall and RMSE": true,
+    "Strict no-curriculum OOD recall and RMSE": false,
+    "Both suites grew to 32 and froze 5/5 covered groups": true,
+    "Early-return RMSE in both suites": true,
+    "Absolute state \u22641 under stress and on R4 early returns": true,
+    "ARM64 paired p50 and p99 on both APIs": false,
+    "FP32 parity <1e-5 on all 15 cases per API": true,
+    "4,096-draw Holm audit and both 3/3 dissociations": true
+  },
+  "paired_quality_limits": {
+    "nominal_rmse": 0.02009,
+    "ood_recall": 0.8822077765555556,
+    "ood_rmse": 0.04872,
+    "return_rmse": 0.07941,
+    "fresh_return_rmse": 0.07422561460200001
+  },
+  "latency_us": {
+    "step": {
+      "main": {
+        "p50": 4.1,
+        "p99": 9.8
+      },
+      "candidate": {
+        "p50": 4.3,
+        "p99": 10.7
+      },
+      "ratio": {
+        "p50": 1.048780487804878,
+        "p99": 1.0918367346938773
+      },
+      "paired_win_or_tie": false,
+      "within_envelope": false
+    },
+    "step_and_learn": {
+      "main": {
+        "p50": 4.2,
+        "p99": 9.35
+      },
+      "candidate": {
+        "p50": 4.3,
+        "p99": 10.0
+      },
+      "ratio": {
+        "p50": 1.0238095238095237,
+        "p99": 1.0695187165775402
+      },
+      "paired_win_or_tie": false,
+      "within_envelope": false
+    }
+  },
+  "maximum_paired_mac_spread": 0.032266706195853145,
+  "min_training_native_le2": 0.9931065877278645,
+  "min_runtime_native_le2": 0.9920043945,
+  "min_runtime_initial_fast_reach": 15,
+  "r4_peak_abs_state": {
+    "0": 0.9760015011,
+    "1": 0.9984697104,
+    "2": 0.9990368485,
+    "10": 0.9716334939,
+    "11": 0.9977261424,
+    "12": 0.999371469
+  },
+  "stress_peak_abs_state": 1,
+  "fp32_pass_count": {
+    "step": 15,
+    "step_and_learn": 15
+  },
+  "max_fp32_trace_error": {
+    "step": 1.3113021850585938e-06,
+    "step_and_learn": 5.245208740234375e-06
+  },
+  "topology": {
+    "0": {
+      "holm_significant": 6,
+      "nominal_dissociation": 3,
+      "glare_dissociation": 3
+    },
+    "5": {
+      "holm_significant": 3,
+      "nominal_dissociation": 3,
+      "glare_dissociation": 3
+    }
+  },
+  "candidate_activation": "tanh",
+  "fast_gate_floor_percent": 55,
+  "training_fast_reach": 15,
+  "formal_seed1_screen_prefix_bit_exact": true
+}
