@@ -148,12 +148,12 @@ def make(kind, seed, initialization=None):
     return Modular(seed, kind, initialization)
 
 
-def export(path, model):
+def export(path, model, *, magic=b"DFROUT02", checkpoint_kind=None):
     def array(out, value, dtype="<f4"):
         out.write(value.detach().cpu().numpy().astype(dtype, copy=False).tobytes())
 
     with Path(path).open("wb") as out:
-        out.write(b"DFROUT02" + struct.pack("<I", model.kind))
+        out.write(magic + struct.pack("<I", model.kind if checkpoint_kind is None else checkpoint_kind))
         array(out, model.head.weight)
         array(out, model.head.bias)
         array(out, model.temperature, "<f8")

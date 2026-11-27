@@ -37,6 +37,12 @@ class Mirror(scale.Mirror):
         self.prob = np.zeros(3, dtype=F)
         self.support = 0
 
+    def bound_drive(self, drive):
+        return drive
+
+    def combine(self, z, state, p, slow):
+        z += p * state
+
     def features(self, raw):
         pieces = (raw[:6], raw[6:12], raw[12:15], raw[15:18])
         useful = [p[(p != 0) & (abs(p) <= 3)] for p in pieces]
@@ -81,7 +87,7 @@ class Mirror(scale.Mirror):
                 continue
             col = columns[slot]
             v = self.weights["proj.weight"].reshape(16, W, X)[col] @ x + self.weights["proj.bias"].reshape(16, W)[col]
-            drive = v.copy()
+            drive = self.bound_drive(v.copy())
             edges = self.weights["connect"][col, :self.model.count]
             slow, write = lane == 2, x[47] > F(.5)
             remainder = F(1) - p
@@ -93,7 +99,7 @@ class Mirror(scale.Mirror):
                 gate = exposure * scale.sig(self.weights["gate.weight"][col] @ x + self.weights["gate.bias"][col])
                 gain = gate * scale.sig(self.weights["rate_logit"][col])
                 state[:] = (F(1) - gain) * state + gain * drive
-                z += p * state
+                self.combine(z, state, p, slow)
             else:
                 tau = scale.sig(self.weights["tau"][col])
                 if slow:
@@ -107,15 +113,16 @@ class Mirror(scale.Mirror):
         return z, group, slots
 
 
-def assert_trace(weights, model, kind, seed, size, pure, rows=None):
+def assert_trace(weights, model, kind, seed, size, pure, rows=None, *,
+                 raw=RAW, invoke=native, mirror_type=Mirror):
     if rows is None:
         rows = scale.fixture(seed, pure)
-    fixture, output = RAW / "trace_input.bin", RAW / "trace_output.bin"
+    fixture, output = raw / "trace_input.bin", raw / "trace_output.bin"
     rows.tofile(fixture)
-    evidence = native("trace", weights, fixture, output, size)
+    evidence = invoke("trace", weights, fixture, output, size)
     actual = np.fromfile(output, dtype=TRACE)
     assert len(actual) == len(rows)
-    mirror = Mirror(model, kind, size)
+    mirror = mirror_type(model, kind, size)
     names = scale.TRACE.names
     expected = np.zeros(len(rows), dtype=TRACE)
     for i, row in enumerate(rows):
@@ -147,7 +154,7 @@ def assert_trace(weights, model, kind, seed, size, pure, rows=None):
     return errors, evidence
 
 
-def check_entmax():
+def check_entmax(*, make_model=make, kinds=(1, 2)):
     generator = torch.Generator().manual_seed(306411)
     scores = (4 * torch.randn(6, 15, dtype=torch.float64, generator=generator)).requires_grad_()
     assert gradcheck(entmax15, (scores,), eps=1.e-6, atol=1.e-7)
@@ -172,8 +179,8 @@ def check_entmax():
     assert error < 2.e-14 and np.array_equal(actual > 0, reference > 0)
     assert set(np.count_nonzero(actual, axis=1)) == set(range(1, 16))
 
-    for kind in (1, 2):
-        model = make(kind, 0).double().eval()
+    for kind in kinds:
+        model = make_model(kind, 0).double().eval()
         raw = torch.randn(1, 8, X, dtype=torch.float64, generator=generator) * .25
         raw[..., 47] = torch.arange(8) < 4
         bias = model.route_bias.detach().clone().requires_grad_()
@@ -182,16 +189,16 @@ def check_entmax():
             return torch.func.functional_call(model, {"route_bias": v}, (raw, raw))[0, -1]
 
         assert gradcheck(delayed, (bias,), eps=1.e-6, atol=2.e-7), kind
-    return {"gradcheck": True, "support_boundary_gradcheck": True, "delayed_route_gradcheck": [1, 2],
+    return {"gradcheck": True, "support_boundary_gradcheck": True, "delayed_route_gradcheck": list(kinds),
             "bisection_comparison_cases": len(matrix), "bisection_max_error": error, "support_sizes": [1, 15]}
 
 
 @torch.no_grad()
-def torch_parity(model, kind, seed, weights):
+def torch_parity(model, kind, seed, weights, *, raw=RAW, invoke=native):
     rows = scale.fixture(seed, True)[:128].copy()
-    fixture, output = RAW / "trace_input.bin", RAW / "trace_output.bin"
+    fixture, output = raw / "trace_input.bin", raw / "trace_output.bin"
     rows.tofile(fixture)
-    native("trace", weights, fixture, output, 1)
+    invoke("trace", weights, fixture, output, 1)
     trace = np.fromfile(output, dtype=TRACE)
     raw = torch.from_numpy(rows["x"].copy())[None]
     predictor = scale.Predictor()

@@ -10,13 +10,14 @@ import sys
 
 import numpy as np
 
+import diff_routing_v2_io as v2_io
 from diff_routing_v1_evaluate import holm, snapshot
-from diff_routing_v2_io import EXE, FLAGS, RAW, ROOT, RUN, digest, git, model_path, native, save, source_hashes
+from diff_routing_v2_io import RAW, RUN, digest, git, native, save, source_hashes
 from diff_routing_v2_model import BASE, NAMES
 
 
-def degree_null(seed, kind):
-    with np.load(RAW / f"topology_s{seed}_m{kind}.npz") as data:
+def degree_null(seed, kind, *, raw=RAW):
+    with np.load(raw / f"topology_s{seed}_m{kind}.npz") as data:
         projection = data["projection"].astype(np.float64)
         source, target = np.divmod(data["edges"], projection.shape[1])
         weight = np.abs(data["edge_weights"].astype(np.float64))
@@ -42,11 +43,11 @@ def degree_null(seed, kind):
     return tests
 
 
-def causal(seed, kind, weights, ood):
+def causal(seed, kind, weights, ood, *, invoke=native):
     lesions, rewires = [], []
     for fault in (0, 1):
         base = ood[fault]["full"]
-        fast, slow = (native("ood", weights, seed, fault, lesion, 0, 1)["full"]
+        fast, slow = (invoke("ood", weights, seed, fault, lesion, 0, 1)["full"]
                       for lesion in (1, 2))
         fast_recall, slow_recall = (base["recall"] - a["recall"] for a in (fast, slow))
         fast_rmse, slow_rmse = (a["rmse"] - base["rmse"] for a in (fast, slow))
@@ -57,40 +58,40 @@ def causal(seed, kind, weights, ood):
                         "directional_double_dissociation": slow_recall > max(0., fast_recall)
                         and fast_rmse > max(0., slow_rmse)})
         for draw in range(12):
-            m = native("ood", weights, seed, fault, 3, draw, 1)["full"]
+            m = invoke("ood", weights, seed, fault, 3, draw, 1)["full"]
             rewires.append({"seed": seed, "model": kind, "fault": fault, "draw": draw,
                             "recall_change": m["recall"] - base["recall"], "rmse_change": m["rmse"] - base["rmse"]})
     return lesions, rewires
 
 
-def evaluate(training):
+def evaluate(training, *, io=v2_io):
     output = {name: [] for name in ("ood", "lifetime", "fresh_lifetime", "uncalibrated")}
     tests, lesions, rewires = [], [], []
     for fit in training["fits"]:
         seed, kind = fit["seed"], fit["model"]
-        weights = model_path(seed, kind)
+        weights = io.model_path(seed, kind)
         if digest(weights) != fit["weight_sha256"]:
             raise RuntimeError(f"weight changed after Stage 0: {weights.name}")
-        calibrated = [native("ood", weights, seed, fault, 0, 0, 1) for fault in range(4)]
+        calibrated = [io.native("ood", weights, seed, fault, 0, 0, 1) for fault in range(4)]
         output["ood"].extend(calibrated)
-        output["uncalibrated"].extend(native("ood", weights, seed, fault, 0, 0, 0) for fault in range(4))
-        lifetime = native("lifetime", weights, seed)
+        output["uncalibrated"].extend(io.native("ood", weights, seed, fault, 0, 0, 0) for fault in range(4))
+        lifetime = io.native("lifetime", weights, seed)
         output["lifetime"].append(lifetime)
-        output["fresh_lifetime"].append(native("lifetime", weights, seed + 10))
-        tests.extend(degree_null(seed, kind))
-        l, r = causal(seed, kind, weights, calibrated)
+        output["fresh_lifetime"].append(io.native("lifetime", weights, seed + 10))
+        tests.extend(degree_null(seed, kind, raw=io.RAW))
+        l, r = causal(seed, kind, weights, calibrated, invoke=io.native)
         lesions.extend(l)
         rewires.extend(r)
         print(f"native quality and interventions seed={seed} model={kind} complete", flush=True)
 
     holm(tests)
-    assert len(tests) == 18 and len(lesions) == 18 and len(rewires) == 216
-    save(RUN / "topology_audit.json", {"draws_per_test": 4096, "tests": tests, "lesions": lesions, "rewires": rewires})
-    save(RUN / "native_summary.json", output)
+    assert len(tests) == len(lesions) == 2 * len(training["fits"]) and len(rewires) == 12 * len(lesions)
+    save(io.RUN / "topology_audit.json", {"draws_per_test": 4096, "tests": tests, "lesions": lesions, "rewires": rewires})
+    save(io.RUN / "native_summary.json", output)
     return output
 
 
-def timing(core, training):
+def timing(core, training, *, io=v2_io):
     available = os.sched_getaffinity(0)
     if core not in available:
         raise ValueError(f"CPU {core} is outside the process affinity {sorted(available)}")
@@ -100,17 +101,17 @@ def timing(core, training):
         "cpu": subprocess.check_output(["lscpu"], text=True), "pin": core,
         "batch_size": 1, "warmup_per_repeat": 4096, "timed_per_repeat": 16384,
         "repeats_per_cell": 3, "sweeps": 2, "timed_api_only": True,
-        "flags": FLAGS,
-        "executable_sha256": digest(EXE), "before": snapshot(core), "results": [],
+        "flags": io.FLAGS,
+        "executable_sha256": digest(io.EXE), "before": snapshot(core), "results": [],
     }
     for sweep in range(2):
-        cells = [(seed, kind) for seed in range(3) for kind in range(len(NAMES))]
+        cells = [(f["seed"], f["model"]) for f in training["fits"]]
         random.Random(1079101 + sweep).shuffle(cells)
         for seed, kind in cells:
-            weights = model_path(seed, kind)
-            raw = RAW / f"timing_r{sweep}_s{seed}_m{kind}.ns"
-            argv = ["taskset", "-c", str(core), str(EXE), "bench", str(weights), str(raw), str(seed), "3"]
-            result = json.loads(subprocess.check_output(argv, cwd=ROOT, text=True))
+            weights = io.model_path(seed, kind)
+            raw = io.RAW / f"timing_r{sweep}_s{seed}_m{kind}.ns"
+            argv = ["taskset", "-c", str(core), str(io.EXE), "bench", str(weights), str(raw), str(seed), "3"]
+            result = json.loads(subprocess.check_output(argv, cwd=io.ROOT, text=True))
             assert len(result["cells"]) == 10 and min(c["samples"] for c in result["cells"]) >= 49152
             expected = sum(c["samples"] for c in result["cells"]) * 4
             assert raw.stat().st_size == expected
@@ -118,12 +119,14 @@ def timing(core, training):
                           raw_sha256=digest(raw), snapshot_after=snapshot(core))
             out["results"].append(result)
             print(f"pinned timings sweep={sweep} seed={seed} model={kind} complete", flush=True)
-        save(RUN / "arm64_timing_summary.json", out)
+        save(io.RUN / "arm64_timing_summary.json", out)
     out["after"] = snapshot(core)
-    save(RUN / "arm64_timing_summary.json", out)
+    save(io.RUN / "arm64_timing_summary.json", out)
 
 
-def paired_statistics(evidence):
+def paired_statistics(evidence, *, run=RUN, names=None):
+    if names is None:
+        names = dict(enumerate(NAMES))
     models = []
     by_fit = defaultdict(dict)
     for result in evidence["ood"]:
@@ -137,10 +140,10 @@ def paired_statistics(evidence):
     for seed in range(3):
         for fault in range(4):
             for key in ("sensor_slots", "dropout_draws", "impulse_draws", "frozen_slots"):
-                assert len({by_fit[seed, k][fault][key] for k in range(len(NAMES))}) == 1
+                assert len({by_fit[seed, k][fault][key] for k in names}) == 1
     by_life = {(x["seed"], x["model"]): x for x in evidence["lifetime"]}
     by_fresh = {(x["seed"] - 10, x["model"]): x for x in evidence["fresh_lifetime"]}
-    for kind, name in enumerate(NAMES):
+    for kind, name in names.items():
         seeds = []
         for seed in range(3):
             quality = by_fit[seed, kind]
@@ -179,12 +182,12 @@ def paired_statistics(evidence):
                     for m in metrics} if kind else {}
         models.append({"model": kind, "name": name, "seeds": seeds, "aggregate": aggregate, "paired_delta_vs_main": relative})
 
-    names = ("nominal", "glare", "mud", "freeze", "lifetime", "fresh_lifetime")
+    cohorts = ("nominal", "glare", "mud", "freeze", "lifetime", "fresh_lifetime")
     spreads = {}
-    for ix, cohort in enumerate(names):
+    for ix, cohort in enumerate(cohorts):
         values = [[m["seeds"][i]["runtime"][ix]["mean_forward_macs"] for m in models] for i in range(3)]
         spreads[cohort] = [(max(row) - min(row)) / min(row) for row in values]
-    save(RUN / "paired_summary.json", {"runtime_cohort_order": names, "mean_mac_spreads": spreads, "models": models})
+    save(run / "paired_summary.json", {"runtime_cohort_order": cohorts, "mean_mac_spreads": spreads, "models": models})
 
 
 def main():

@@ -4,7 +4,11 @@
 #undef main
 #include "diff_routing_v2_runtime.hpp"
 
+#ifdef DIFF_ROUTING_V3
+using Candidate = diff_routing_v2::CandidateImpl<true>;
+#else
 using diff_routing_v2::Candidate;
+#endif
 
 Candidate load_candidate(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
@@ -109,7 +113,7 @@ void diff_ood(const fs::path& weights, unsigned seed, int impairment, int lesion
         const auto impulse_count = world.impulses;
         const auto o = world.next(0);
         const auto y = model.step(o.frame);
-        audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax());
+        audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax(), model.bounded());
         full.add(y, o);
         if (world.impulses > impulse_count) impulse.add(y, o);
         if (t % 240 < 120) phase.add(y, o);
@@ -166,7 +170,7 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
             const auto o = world.next(regime);
             const auto before = model.allocated;
             const auto y = model.step_and_learn(o.frame, {o.target, o.label});
-            audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax());
+            audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax(), model.bounded());
             if (model.allocated > before) formation_at[model.allocated - 1] = world.tick;
             for (unsigned g = 0; g < model.allocated; ++g) {
                 if (model.slot[g].frozen && !frozen_at[g]) {
@@ -190,15 +194,35 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
     for (int visit = 0; visit < groups; ++visit) {
         const int regime = order[visit], n = 6175 + schedule.next() % 900;
         Metric early, late, full;
+#ifdef DIFF_ROUTING_V3
+        std::array<Metric, 2> routing_split{};
+        std::array<float, 2> state_max{}, feature_max{}, feature_rms_max{}, tracking_max{};
+#endif
         unsigned wrong = 0, first_correct = n;
         for (int t = 0; t < n; ++t) {
             const auto o = world.next(regime);
             const auto y = model.step(o.frame);
-            audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax());
+            audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax(), model.bounded());
             const bool right = model.chosen == static_cast<unsigned>(group_for_regime[regime]);
             if (right && first_correct == static_cast<unsigned>(n)) first_correct = t;
             full.add(y, o);
-            if (t < n / 5) { early.add(y, o); wrong += !right; }
+            if (t < n / 5) {
+                early.add(y, o);
+                wrong += !right;
+#ifdef DIFF_ROUTING_V3
+                routing_split[right].add(y, o);
+                const auto& slot = model.slot[model.chosen];
+                for (const int id : model.last_route.ids)
+                    if (id >= 0)
+                        for (const float v : slot.states[id])
+                            state_max[right] = std::max(state_max[right], std::abs(v));
+                const auto& z = model.last_feature;
+                for (const float v : z) feature_max[right] = std::max(feature_max[right], std::abs(v));
+                feature_rms_max[right] = std::max(feature_rms_max[right], std::sqrt(dot(z, z) / width));
+                for (int j = 0; j < 2; ++j)
+                    tracking_max[right] = std::max(tracking_max[right], std::abs(y[classes + j] - o.target[j]));
+#endif
+            }
             if (t >= n - n / 5) late.add(y, o);
         }
         if (visit) std::cout << ',';
@@ -210,6 +234,23 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
         late.print(std::cout);
         std::cout << ",\"full\":";
         full.print(std::cout);
+#ifdef DIFF_ROUTING_V3
+        std::cout << ",\"early_by_group\":{";
+        for (int right = 0; right < 2; ++right) {
+            std::cout << (right ? ",\"correct\":" : "\"wrong\":");
+            if (!routing_split[right].count) {
+                std::cout << "null";
+                continue;
+            }
+            std::cout << "{\"metric\":";
+            routing_split[right].print(std::cout);
+            std::cout << ",\"max_abs_active_state\":" << state_max[right]
+                      << ",\"max_abs_feature\":" << feature_max[right]
+                      << ",\"max_feature_rms\":" << feature_rms_max[right]
+                      << ",\"max_abs_tracking_error\":" << tracking_max[right] << '}';
+        }
+        std::cout << '}';
+#endif
         std::cout << '}';
     }
     std::cout << "],\"groups\":[";
@@ -244,6 +285,9 @@ void diff_trace(const fs::path& weights, const fs::path& fixture, const fs::path
     }
     std::ifstream in(fixture, std::ios::binary);
     std::ofstream out(result, std::ios::binary);
+#ifdef DIFF_ROUTING_V3
+    float max_abs_state = 0.f, max_abs_feature = 0.f;
+#endif
     for (;;) {
         Observation o;
         uint32_t learn;
@@ -252,6 +296,18 @@ void diff_trace(const fs::path& weights, const fs::path& fixture, const fs::path
         read(in, o.target); read(in, o.label); read(in, learn);
         if (!in) throw std::runtime_error("bad fixture");
         const auto y = learn ? model.step_and_learn(o.frame, {o.target, o.label}) : model.step(o.frame);
+#ifdef DIFF_ROUTING_V3
+        for (const int id : model.last_route.ids)
+            if (id >= 0)
+                for (const float v : model.slot[model.chosen].states[id]) {
+                    if (!std::isfinite(v)) throw std::runtime_error("nonfinite column state");
+                    max_abs_state = std::max(max_abs_state, std::abs(v));
+                }
+        for (const float v : model.last_feature) {
+            if (!std::isfinite(v)) throw std::runtime_error("nonfinite Diag-RLS feature");
+            max_abs_feature = std::max(max_abs_feature, std::abs(v));
+        }
+#endif
         write(out, y);
         write(out, model.last_feature);
         write(out, model.chosen);
@@ -264,7 +320,11 @@ void diff_trace(const fs::path& weights, const fs::path& fixture, const fs::path
         write(out, learner.covariance); write(out, learner.center);
     }
     if (!out) throw std::runtime_error("trace write failed");
-    std::cout << "{\"inactive_state_checks\":" << model.zero_checks << "}\n";
+    std::cout << "{\"inactive_state_checks\":" << model.zero_checks;
+#ifdef DIFF_ROUTING_V3
+    std::cout << ",\"max_abs_state\":" << max_abs_state << ",\"max_abs_feature\":" << max_abs_feature;
+#endif
+    std::cout << "}\n";
 }
 
 void diff_growth(const fs::path& weights, unsigned seed) {
@@ -339,7 +399,7 @@ void diff_bench(const fs::path& weights, const fs::path& raw, unsigned seed, uns
                     sink = y[classes];
                     if (t >= warm) {
                         times.push_back(static_cast<uint32_t>(elapsed));
-                        audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax());
+                        audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax(), model.bounded());
                     }
                 }
                 if (model.chosen != 0 || (online && model.slot[0].learner.samples != warm + samples))

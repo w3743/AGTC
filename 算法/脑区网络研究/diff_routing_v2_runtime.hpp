@@ -23,6 +23,8 @@ inline constexpr int column_mac = inputs * width + edge_count + 2 * width;
 inline constexpr int predcode_context_mac = 24 + 56; // inherited Scale accounting
 inline constexpr int fixed_mac = readout_mac + predcode_context_mac;
 inline constexpr unsigned default_credit = 4100, maximum_credit = 5900;
+inline constexpr int bounded_kind = 3;
+inline constexpr float drive_limit = .5f, fast_rms_limit = .20f;
 
 struct RouterRow {
     std::array<double, 4> weight{};
@@ -119,7 +121,7 @@ struct RoutingAudit {
     std::array<uint64_t, 15> initial_visits{};
     uint64_t forward_macs = 0;
 
-    void record(const Route& route, const Slot& s, bool gated, bool ent) {
+    void record(const Route& route, const Slot& s, bool gated, bool ent, bool bounded = false) {
         const unsigned count = 3 - (route.ids[1] == -1);
         ++active_histogram[count];
         ++native_histogram[route.native_fast];
@@ -129,10 +131,16 @@ struct RoutingAudit {
         const auto solver = ent ? 2 * (route.native_fast - 1) + count - 1 : 0;
         forward_macs += fixed_mac + 4 * (s.size - 1) + solver
                       + count * (column_mac + (gated ? inputs + width : 0));
+        if (bounded) {
+            // The softsign denominator replaces the second blend product in
+            // the delta-form update. Count the fast norm and normalized merge.
+            forward_macs += 2 * width;
+        }
     }
 };
 
-struct Candidate {
+template<bool EnableBounded>
+struct CandidateImpl {
     const int kind;
     std::array<Slot, groups> slot;
     Linear<width, outputs> head;
@@ -147,7 +155,7 @@ struct Candidate {
     Feature last_feature{};
     uint64_t zero_checks = 0;
 
-    explicit Candidate(std::istream& in) : kind(read_kind(in)) {
+    explicit CandidateImpl(std::istream& in) : kind(read_kind(in)) {
         head.load(in);
         double temperature = 0.;
         in.read(reinterpret_cast<char*>(&temperature), sizeof(temperature));
@@ -158,6 +166,15 @@ struct Candidate {
         for (int i = 0; i < 16; ++i) {
             slot[0].columns[i].load(in, slot[0].router[i]);
             if (gated()) slot[0].modulation[i].load(in);
+            if (bounded()) {
+                Feature row_sums{};
+                for (const auto& e : slot[0].columns[i].edges)
+                    row_sums[e.target] += std::abs(e.weight);
+                for (const float sum : row_sums)
+                    if (!(sum <= .800001f)) throw std::runtime_error("unbounded recurrent row");
+                for (const float rate : slot[0].modulation[i].rate)
+                    if (!(rate >= 0.f && rate <= 1.f)) throw std::runtime_error("invalid recurrent gain");
+            }
         }
         if (!in) throw std::runtime_error("truncated checkpoint");
         slot[0].ready = true;
@@ -168,17 +185,20 @@ struct Candidate {
         uint32_t value = 3;
         in.read(magic, sizeof(magic));
         in.read(reinterpret_cast<char*>(&value), sizeof(value));
+        if constexpr (EnableBounded)
+            if (!std::memcmp(magic, "DFROUT03", 8) && value == bounded_kind) return bounded_kind;
         if (std::memcmp(magic, "DFROUT02", 8) || value >= 3)
             throw std::runtime_error("invalid routing checkpoint");
         return static_cast<int>(value);
     }
 
     bool entmax() const { return kind != 0; }
-    bool gated() const { return kind == 2; }
+    bool gated() const { return kind == 2 || bounded(); }
+    bool bounded() const { return EnableBounded && kind == bounded_kind; }
     unsigned columns() const { return 16 + 4 * (allocated - 1); }
 
     size_t bytes() const {
-        size_t result = sizeof(Candidate);
+        size_t result = sizeof(CandidateImpl);
         for (const auto& s : slot) result += s.dynamic_bytes();
         return result;
     }
@@ -284,9 +304,42 @@ struct Candidate {
         return r;
     }
 
+    Feature bounded_sparse(const Frame& x, Slot& s) {
+        Feature fast{};
+        for (int lane = 0; lane < active; ++lane) {
+            const int index = last_route.ids[lane];
+            if (index < 0) continue;
+            const bool slow = lane == 2;
+            const float w = last_route.weights[lane];
+            const auto& c = s.columns[index];
+            const auto& m = s.modulation[index];
+            auto drive = c.drive(x);
+            auto& state = s.states[index];
+            for (float& v : drive) v /= 1.f + (1.f / drive_limit) * std::abs(v);
+            for (const auto& e : c.edges) drive[e.target] += e.weight * state[e.source];
+            const float remainder = 1.f - w;
+            const float exposure = slow ? 1.f : w * (2.f - w) * (1.f + remainder * remainder);
+            const float gate = exposure * sigmoid(m.gate(x)[0]);
+            for (int j = 0; j < width; ++j) {
+                const float gain = m.rate[j] * gate;
+                state[j] += gain * (drive[j] - state[j]);
+            }
+            if (!slow && lesion != Lesion::fast)
+                for (int j = 0; j < width; ++j) fast[j] += w * state[j];
+            if (slow) {
+                const float inv = 1.f / std::sqrt(1.f + dot(fast, fast) / (width * fast_rms_limit * fast_rms_limit));
+                for (int j = 0; j < width; ++j)
+                    fast[j] = fast[j] * inv + (lesion == Lesion::slow ? 0.f : state[j]);
+            }
+        }
+        return fast;
+    }
+
     Feature sparse(const Frame& x, const Context& sample) {
         auto& s = slot[chosen];
         last_route = route(s, sample);
+        if constexpr (EnableBounded)
+            if (bounded()) return bounded_sparse(x, s);
         const bool writing = x[47] > .5f, ent = entmax();
         Feature z{};
         for (int lane = 0; lane < active; ++lane) {
@@ -370,5 +423,7 @@ struct Candidate {
         dwell = 0;
     }
 };
+
+using Candidate = CandidateImpl<false>;
 
 }  // namespace diff_routing

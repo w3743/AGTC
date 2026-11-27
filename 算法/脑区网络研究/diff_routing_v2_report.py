@@ -24,15 +24,15 @@ def mean(model, key):
     return model["aggregate"][key]["mean"]
 
 
-def aggregate_timing(timing):
+def aggregate_timing(timing, kinds=(0, 1, 2)):
     cells = defaultdict(list)
     for run in timing["results"]:
         for cell in run["cells"]:
             cells[run["model"], cell["operation"], cell["capacity"]].append(cell)
-    assert len(cells) == 3 * len(OPS) * len(CAPACITIES)
+    assert len(cells) == len(kinds) * len(OPS) * len(CAPACITIES)
     assert all(len(v) == 6 for v in cells.values())
     summary = {}
-    for kind in range(3):
+    for kind in kinds:
         for op in OPS:
             rows = [r for capacity in CAPACITIES for r in cells[kind, op, capacity]]
             summary[kind, op] = {

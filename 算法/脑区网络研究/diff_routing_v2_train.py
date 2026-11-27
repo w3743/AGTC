@@ -20,9 +20,9 @@ EPISODES, STEPS, BATCH = 3072, 640, 24
 MI, HOMEOSTASIS, SPARSITY = .003, .002, .015
 
 
-def dataset(seed):
-    path = RAW / f"nominal_s{seed}.bin"
-    stats = native("dataset", path, seed, EPISODES)
+def dataset(seed, *, raw=RAW, invoke=native):
+    path = raw / f"nominal_s{seed}.bin"
+    stats = invoke("dataset", path, seed, EPISODES)
     assert stats["impulse_draws"] == stats["frozen_ticks"] == 0
     assert .098 < stats["dropout_draws"] / stats["sensor_slots"] < .102
     data = np.fromfile(path, dtype="<f4").reshape(EPISODES, 128, 99)
@@ -69,20 +69,21 @@ def smoothness(curve):
     }
 
 
-def fit(seed, kind, data, positions, rows, initialization, resume, source_commit):
+def fit(seed, kind, data, positions, rows, initialization, resume, source_commit, *,
+        raw_dir=RAW, names=NAMES, make_model=make, export_model=export):
     tag = f"s{seed}_m{kind}"
-    weights = RAW / f"stage0_{tag}.bin"
-    metadata = RAW / f"train_{tag}.json"
-    curve_path = RAW / f"curve_{tag}.npy"
-    topology = RAW / f"topology_{tag}.npz"
-    state_path = RAW / f"model_{tag}.pt"
+    weights = raw_dir / f"stage0_{tag}.bin"
+    metadata = raw_dir / f"train_{tag}.json"
+    curve_path = raw_dir / f"curve_{tag}.npy"
+    topology = raw_dir / f"topology_{tag}.npz"
+    state_path = raw_dir / f"model_{tag}.pt"
     if resume and all(p.exists() for p in (metadata, weights, curve_path, topology, state_path)):
         record = json.loads(metadata.read_text())
         if record["source_commit"] == source_commit and record["weight_sha256"] == digest(weights):
             return record
 
     torch.cuda.reset_peak_memory_stats()
-    model = make(kind, seed, initialization).cuda()
+    model = make_model(kind, seed, initialization).cuda()
     router = [p for name, p in model.named_parameters() if name.startswith("route") or name == "routing"]
     router_ids = {id(p) for p in router}
     backbone = [p for p in model.parameters() if p.requires_grad and id(p) not in router_ids]
@@ -157,7 +158,7 @@ def fit(seed, kind, data, positions, rows, initialization, resume, source_commit
     curve = torch.stack(log).cpu().numpy()
     np.save(curve_path, curve)
     model.eval()
-    export(weights, model)
+    export_model(weights, model)
     torch.save({"state": model.state_dict(), "edges_per_column": model.count}, state_path)
     np.savez_compressed(topology, edges=model.connect.cpu().numpy(),
                         edge_weights=model.edge.detach().cpu().numpy(),
@@ -165,7 +166,7 @@ def fit(seed, kind, data, positions, rows, initialization, resume, source_commit
     support_hist = support.tolist() if kind else [0, 0, STEPS * BATCH * 128] + [0] * 13
     # Log locally retained curves, plus compact 64-step means for tracked evidence.
     windows = np.array([piece.mean(0) for piece in np.array_split(curve, STEPS // 64)])
-    record = {"seed": seed, "model": kind, "name": NAMES[kind], "temperature": float(model.temperature), "router_lr": router_lr,
+    record = {"seed": seed, "model": kind, "name": names[kind], "temperature": float(model.temperature), "router_lr": router_lr,
               "training_native_fast_support": support_hist,
               "training_fast_visits": visits.tolist() if kind else None,
               "training_native_le2_fraction": sum(support_hist[:3]) / sum(support_hist),
