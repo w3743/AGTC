@@ -1,0 +1,5031 @@
+{
+  "environment": {
+    "lscpu": "Architecture:                            aarch64\nCPU op-mode(s):                          64-bit\nByte Order:                              Little Endian\nCPU(s):                                  20\nOn-line CPU(s) list:                     0-19\nVendor ID:                               ARM\nBIOS Vendor ID:                          NVIDIA\nModel name:                              Cortex-X925\nBIOS Model name:                         NVIDIA RTX Spark N1X (6144-core GPU, 20-core CPU) None CPU @ 4.0GHz\nBIOS CPU family:                         258\nModel:                                   1\nThread(s) per core:                      1\nCore(s) per socket:                      20\nSocket(s):                               1\nStepping:                                r0p1\nBogoMIPS:                                2000.00\nFlags:                                   fp asimd evtstrm aes pmull sha1 sha2 crc32 atomics fphp asimdhp cpuid asimdrdm jscvt fcma lrcpc dcpop sha3 sm3 sm4 asimddp sha512 sve asimdfhm uscat ilrcpc flagm sb paca pacg dcpodp sve2 sveaes svebitperm svesha3 svesm4 flagm2 frint svei8mm svebf16 i8mm bf16 ecv afp\nL1d cache:                               1.3 MiB (20 instances)\nL1i cache:                               1.3 MiB (20 instances)\nL2 cache:                                40 MiB (20 instances)\nL3 cache:                                16 MiB (1 instance)\nNUMA node(s):                            1\nNUMA node0 CPU(s):                       0-19\nVulnerability Gather data sampling:      Not affected\nVulnerability Ghostwrite:                Not affected\nVulnerability Indirect target selection: Not affected\nVulnerability Itlb multihit:             Not affected\nVulnerability L1tf:                      Not affected\nVulnerability Mds:                       Not affected\nVulnerability Meltdown:                  Not affected\nVulnerability Mmio stale data:           Not affected\nVulnerability Old microcode:             Not affected\nVulnerability Reg file data sampling:    Not affected\nVulnerability Retbleed:                  Not affected\nVulnerability Spec rstack overflow:      Not affected\nVulnerability Spec store bypass:         Mitigation; Speculative Store Bypass disabled via prctl\nVulnerability Spectre v1:                Mitigation; __user pointer sanitization\nVulnerability Spectre v2:                Mitigation; CSV2, but not BHB\nVulnerability Srbds:                     Not affected\nVulnerability Tsa:                       Not affected\nVulnerability Tsx async abort:           Not affected\nVulnerability Vmscape:                   Not affected",
+    "system": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+    "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0\nCopyright (C) 2025 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE."
+  },
+  "git_head": "6adf637de6cb8573a6575b4b323a5c4649bc4022",
+  "flags": [
+    "-std=c++20",
+    "-O3",
+    "-march=native",
+    "-ffp-contract=off",
+    "-Wall",
+    "-Wextra",
+    "-Werror"
+  ],
+  "executable_sha256": "e1c05dbabbd5c4a1ab00ed45ccd80b56fa456457977050f0beabfbbe6ab2f0ed",
+  "source_sha256": {
+    "regression.py": "562345a6e92c156d61e41cbcf1952ac36b28fe5d5f74fcba42b63e55eb1eb6f6",
+    "freetopo_v1_runtime.hpp": "ec0d362e826cfd784f2535e28ce45055c93d405904075478c59cc6a3805fd2b2",
+    "freetopo_v1_bench.cpp": "249d686a96b8d1114291d8a44752ad3a7e2db3fa6abbb1d745040f3b3202f809",
+    "edge_adversarial_v1_bench.cpp": "5f5806c38ea84b7ea5d4fa57d689014c12a41498c9898f3bf26fe9bf8b237cb6",
+    "edge_adversarial_v1_runtime.hpp": "c4d71c15344dd525ff44d866dc712597996e6d953909c868a4c42b24eff332c9",
+    "edge_adversarial_v1_world.hpp": "1c6edf66ee221257639e10a05c4b913260a772e12b319a50ecee5af286055296",
+    "edge_scale_v1_bench.cpp": "7280136beba97e4cfa21dd384cf36f3336e312a2da0f7b3580820a538ca58441",
+    "edge_scale_v1_runtime.hpp": "18f001dbd303df655424f8b420a0b36d95264123cb3146032030ceea6d335cc8",
+    "edge_scale_v1_world.hpp": "84caab5bf9c45aaf57944fd667c8bb12acf8cd0e9555dbbab82b3899a319080d"
+  },
+  "inputs_sha256": {
+    "/mnt/c/pinoeer/AGTC-wt-5070ti/\u7b97\u6cd5/\u8111\u533a\u7f51\u7edc\u7814\u7a76/.cache/edge_adversarial_v1/local_n1x/scale/stage0_s0_m0.bin": "d4ea4104650003207ec830755a418adecffb06fde145d18407173997672920e5",
+    "/mnt/c/pinoeer/AGTC-wt-5070ti/\u7b97\u6cd5/\u8111\u533a\u7f51\u7edc\u7814\u7a76/.cache/edge_adversarial_v1/local_n1x/scale/stage0_s0_m3.bin": "c303726defdc2a573652213c8a8732d97be8d5b14ac8050063e4a37d8e4f2896",
+    "/mnt/c/pinoeer/AGTC-wt-5070ti/\u7b97\u6cd5/\u8111\u533a\u7f51\u7edc\u7814\u7a76/.cache/edge_adversarial_v1/local_n1x/scale/stage0_s1_m0.bin": "4b025871ee546bc3758f53d9bd99e61b9116334e9a9f6d3e58916964e591ed8d",
+    "/mnt/c/pinoeer/AGTC-wt-5070ti/\u7b97\u6cd5/\u8111\u533a\u7f51\u7edc\u7814\u7a76/.cache/edge_adversarial_v1/local_n1x/scale/stage0_s1_m3.bin": "98d4d588f5bb5905292495d61c3102898a1f81c8e30467522b6b761d4f065b68",
+    "/mnt/c/pinoeer/AGTC-wt-5070ti/\u7b97\u6cd5/\u8111\u533a\u7f51\u7edc\u7814\u7a76/.cache/edge_adversarial_v1/local_n1x/scale/stage0_s2_m0.bin": "8fc11787d7fff3a6346b5cd39e72dc1e122065508717a8d742790b4e76b0c3f1",
+    "/mnt/c/pinoeer/AGTC-wt-5070ti/\u7b97\u6cd5/\u8111\u533a\u7f51\u7edc\u7814\u7a76/.cache/edge_adversarial_v1/local_n1x/scale/stage0_s2_m3.bin": "50f956f79fefc58cb4d485cca21f4ad135055c7e4ab1d42a6dc4bb2d17210b35",
+    "/mnt/c/pinoeer/AGTC/\u7b97\u6cd5/\u8111\u533a\u7f51\u7edc\u7814\u7a76/freetopo_v1/runs/stage0_s0.ftbin": "8bc5840cbddc883b9697965ce7b545b232f87dc99be2cc95311a51a6fe777a4b",
+    "/mnt/c/pinoeer/AGTC/\u7b97\u6cd5/\u8111\u533a\u7f51\u7edc\u7814\u7a76/freetopo_v1/runs/stage0_s0_nodelta.ftbin": "c37323368fc657123eec1a46a468a7fbbfb5ea72a1358a12e55e1176cff61b1c",
+    "/mnt/c/pinoeer/AGTC/\u7b97\u6cd5/\u8111\u533a\u7f51\u7edc\u7814\u7a76/freetopo_v1/runs/stage0_s1.ftbin": "a8721c55b86392f7c78e616f2ba9737f3a065288febf8c8c25fc08a319cb40bd",
+    "/mnt/c/pinoeer/AGTC/\u7b97\u6cd5/\u8111\u533a\u7f51\u7edc\u7814\u7a76/freetopo_v1/runs/stage0_s1_nodelta.ftbin": "3542aebd5a3f1c49bf5e494acdf648636d38bc4ecfbe028ee148d3826794f953",
+    "/mnt/c/pinoeer/AGTC/\u7b97\u6cd5/\u8111\u533a\u7f51\u7edc\u7814\u7a76/freetopo_v1/runs/stage0_s2.ftbin": "15eb342f684a43615f9afdf4f54225835e615a7327292d31dd265f81ee4f5ae9",
+    "/mnt/c/pinoeer/AGTC/\u7b97\u6cd5/\u8111\u533a\u7f51\u7edc\u7814\u7a76/freetopo_v1/runs/stage0_s2_nodelta.ftbin": "78e5a0d8f1830a70193d3209696a17745e139114384012c350fd3f8d97fb39c6"
+  },
+  "before": {
+    "utc": "2026-11-27T16:31:55.639369+00:00",
+    "cpu_sensors": {},
+    "loadavg": "1.18 1.59 1.09 1/326 457",
+    "gpu_compute": {
+      "return_code": 0,
+      "rows": [],
+      "error": ""
+    }
+  },
+  "after": {
+    "utc": "2026-11-27T16:32:15.030355+00:00",
+    "cpu_sensors": {},
+    "loadavg": "1.13 1.55 1.09 1/320 465",
+    "gpu_compute": {
+      "return_code": 0,
+      "rows": [],
+      "error": ""
+    }
+  },
+  "core": 5,
+  "shuffle_seed": 14660401,
+  "clock": "steady_clock",
+  "clock_pair_ns": [
+    100,
+    200,
+    300,
+    40100
+  ],
+  "runs": [
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8625.007927,
+      "raw_byte_offset": 0,
+      "ns": [
+        4000,
+        4200,
+        6300,
+        657200
+      ],
+      "event_ns": [
+        4000,
+        4200,
+        5800,
+        10000
+      ],
+      "ordinary_ns": [
+        4000,
+        4200,
+        6300,
+        657200
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 1,
+      "runtime_bytes": 312064,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -1659.58218,
+      "raw_byte_offset": 262144,
+      "ns": [
+        4400,
+        6400,
+        10500,
+        104900
+      ],
+      "event_ns": [
+        4400,
+        6600,
+        16700,
+        50300
+      ],
+      "ordinary_ns": [
+        4400,
+        6400,
+        10000,
+        104900
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 5869.132088,
+      "raw_byte_offset": 524288,
+      "ns": [
+        4000,
+        5000,
+        8100,
+        123400
+      ],
+      "event_ns": [
+        4000,
+        6300,
+        8500,
+        26300
+      ],
+      "ordinary_ns": [
+        4000,
+        5000,
+        8000,
+        123400
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -824.6862733,
+      "raw_byte_offset": 786432,
+      "ns": [
+        3900,
+        4000,
+        8800,
+        249100
+      ],
+      "event_ns": [
+        4000,
+        4100,
+        9200,
+        15700
+      ],
+      "ordinary_ns": [
+        3900,
+        4000,
+        8800,
+        249100
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 1,
+      "runtime_bytes": 358512,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -1659.58218,
+      "raw_byte_offset": 1048576,
+      "ns": [
+        4300,
+        6100,
+        12100,
+        646900
+      ],
+      "event_ns": [
+        4400,
+        6300,
+        11300,
+        47100
+      ],
+      "ordinary_ns": [
+        4300,
+        6100,
+        12100,
+        646900
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 0,
+      "runtime_bytes": 312064,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -1788.290261,
+      "raw_byte_offset": 1310720,
+      "ns": [
+        4300,
+        5900,
+        8800,
+        149300
+      ],
+      "event_ns": [
+        4300,
+        6100,
+        9100,
+        12700
+      ],
+      "ordinary_ns": [
+        4300,
+        5900,
+        8700,
+        149300
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8625.007927,
+      "raw_byte_offset": 1572864,
+      "ns": [
+        4100,
+        4200,
+        8100,
+        38600
+      ],
+      "event_ns": [
+        4100,
+        4300,
+        8500,
+        10300
+      ],
+      "ordinary_ns": [
+        4100,
+        4200,
+        8100,
+        38600
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 1,
+      "runtime_bytes": 219168,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5876.240795,
+      "raw_byte_offset": 1835008,
+      "ns": [
+        4300,
+        4400,
+        4600,
+        318600
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        4800,
+        14500
+      ],
+      "ordinary_ns": [
+        4300,
+        4400,
+        4600,
+        318600
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -708.0465461,
+      "raw_byte_offset": 2097152,
+      "ns": [
+        4000,
+        4200,
+        8300,
+        87100
+      ],
+      "event_ns": [
+        4100,
+        4300,
+        8600,
+        33700
+      ],
+      "ordinary_ns": [
+        4000,
+        4200,
+        8300,
+        87100
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8625.007927,
+      "raw_byte_offset": 2359296,
+      "ns": [
+        4000,
+        4200,
+        7700,
+        592700
+      ],
+      "event_ns": [
+        4100,
+        4300,
+        7700,
+        22399
+      ],
+      "ordinary_ns": [
+        4000,
+        4200,
+        7700,
+        592700
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -824.6862733,
+      "raw_byte_offset": 2621440,
+      "ns": [
+        3900,
+        4000,
+        8000,
+        361200
+      ],
+      "event_ns": [
+        4000,
+        4100,
+        5200,
+        8500
+      ],
+      "ordinary_ns": [
+        3900,
+        4000,
+        8000,
+        361200
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8686.291873,
+      "raw_byte_offset": 2883584,
+      "ns": [
+        3900,
+        4100,
+        9600,
+        640600
+      ],
+      "event_ns": [
+        3900,
+        4200,
+        8800,
+        60300
+      ],
+      "ordinary_ns": [
+        3900,
+        4100,
+        9600,
+        640600
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -824.6862733,
+      "raw_byte_offset": 3145728,
+      "ns": [
+        3900,
+        4200,
+        8100,
+        698200
+      ],
+      "event_ns": [
+        4000,
+        7900,
+        8500,
+        35800
+      ],
+      "ordinary_ns": [
+        3900,
+        4200,
+        8100,
+        698200
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8625.007927,
+      "raw_byte_offset": 3407872,
+      "ns": [
+        4100,
+        4300,
+        8200,
+        111200
+      ],
+      "event_ns": [
+        4200,
+        4300,
+        8300,
+        10200
+      ],
+      "ordinary_ns": [
+        4100,
+        4300,
+        8200,
+        111200
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 5869.132088,
+      "raw_byte_offset": 3670016,
+      "ns": [
+        4000,
+        4900,
+        8000,
+        262600
+      ],
+      "event_ns": [
+        4000,
+        5000,
+        8100,
+        11500
+      ],
+      "ordinary_ns": [
+        4000,
+        4900,
+        8000,
+        262600
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 1,
+      "runtime_bytes": 358512,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8666.073607,
+      "raw_byte_offset": 3932160,
+      "ns": [
+        4400,
+        6100,
+        9500,
+        510300
+      ],
+      "event_ns": [
+        4400,
+        8700,
+        9900,
+        40700
+      ],
+      "ordinary_ns": [
+        4400,
+        6100,
+        9500,
+        510300
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -708.0465461,
+      "raw_byte_offset": 4194304,
+      "ns": [
+        4000,
+        5200,
+        10500,
+        463700
+      ],
+      "event_ns": [
+        4000,
+        6000,
+        11500,
+        463700
+      ],
+      "ordinary_ns": [
+        4000,
+        5200,
+        10400,
+        396900
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5808.335414,
+      "raw_byte_offset": 4456448,
+      "ns": [
+        4100,
+        8200,
+        10000,
+        314300
+      ],
+      "event_ns": [
+        4200,
+        8500,
+        10600,
+        50700
+      ],
+      "ordinary_ns": [
+        4100,
+        8200,
+        10000,
+        314300
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 5869.132088,
+      "raw_byte_offset": 4718592,
+      "ns": [
+        4000,
+        5000,
+        8400,
+        2501600
+      ],
+      "event_ns": [
+        4000,
+        5200,
+        8400,
+        47300
+      ],
+      "ordinary_ns": [
+        4000,
+        5000,
+        8400,
+        2501600
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 0,
+      "runtime_bytes": 358512,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 6102.619764,
+      "raw_byte_offset": 4980736,
+      "ns": [
+        4200,
+        5300,
+        8700,
+        19942998
+      ],
+      "event_ns": [
+        4300,
+        5700,
+        9000,
+        37300
+      ],
+      "ordinary_ns": [
+        4200,
+        5300,
+        8700,
+        19942998
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 1,
+      "runtime_bytes": 404960,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5876.240795,
+      "raw_byte_offset": 5242880,
+      "ns": [
+        4300,
+        4400,
+        12300,
+        398200
+      ],
+      "event_ns": [
+        4400,
+        4500,
+        12700,
+        48600
+      ],
+      "ordinary_ns": [
+        4300,
+        4400,
+        12300,
+        398200
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 1,
+      "runtime_bytes": 312064,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5876.240795,
+      "raw_byte_offset": 5505024,
+      "ns": [
+        4300,
+        6100,
+        12100,
+        717600
+      ],
+      "event_ns": [
+        4300,
+        6200,
+        12600,
+        13600
+      ],
+      "ordinary_ns": [
+        4300,
+        6100,
+        12100,
+        717600
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -708.0465461,
+      "raw_byte_offset": 5767168,
+      "ns": [
+        4000,
+        4100,
+        10200,
+        779700
+      ],
+      "event_ns": [
+        4100,
+        4200,
+        10700,
+        13000
+      ],
+      "ordinary_ns": [
+        4000,
+        4100,
+        10200,
+        779700
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 1,
+      "runtime_bytes": 265616,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -1659.58218,
+      "raw_byte_offset": 6029312,
+      "ns": [
+        4400,
+        4500,
+        11100,
+        75400
+      ],
+      "event_ns": [
+        4400,
+        4600,
+        10300,
+        42000
+      ],
+      "ordinary_ns": [
+        4400,
+        4500,
+        11100,
+        75400
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 0,
+      "runtime_bytes": 404960,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 6102.619764,
+      "raw_byte_offset": 6291456,
+      "ns": [
+        4300,
+        5500,
+        8600,
+        66200
+      ],
+      "event_ns": [
+        4300,
+        5500,
+        8800,
+        12500
+      ],
+      "ordinary_ns": [
+        4200,
+        5500,
+        8600,
+        66200
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -824.6862733,
+      "raw_byte_offset": 6553600,
+      "ns": [
+        3900,
+        4200,
+        9800,
+        162800
+      ],
+      "event_ns": [
+        4000,
+        4300,
+        10700,
+        29900
+      ],
+      "ordinary_ns": [
+        3900,
+        4200,
+        9800,
+        162800
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 1,
+      "runtime_bytes": 404960,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -1659.58218,
+      "raw_byte_offset": 6815744,
+      "ns": [
+        4400,
+        4500,
+        8900,
+        916599
+      ],
+      "event_ns": [
+        4400,
+        4600,
+        9000,
+        10600
+      ],
+      "ordinary_ns": [
+        4400,
+        4500,
+        8900,
+        916599
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 1,
+      "runtime_bytes": 265616,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8666.073607,
+      "raw_byte_offset": 7077888,
+      "ns": [
+        4300,
+        4500,
+        9800,
+        111700
+      ],
+      "event_ns": [
+        4300,
+        4600,
+        10600,
+        44000
+      ],
+      "ordinary_ns": [
+        4300,
+        4500,
+        9800,
+        111700
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 0,
+      "runtime_bytes": 219168,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -1788.290261,
+      "raw_byte_offset": 7340032,
+      "ns": [
+        4200,
+        4300,
+        4500,
+        109400
+      ],
+      "event_ns": [
+        4300,
+        4400,
+        4500,
+        10800
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        4500,
+        109400
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 0,
+      "runtime_bytes": 358512,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -1788.290261,
+      "raw_byte_offset": 7602176,
+      "ns": [
+        4200,
+        6900,
+        8600,
+        258000
+      ],
+      "event_ns": [
+        4300,
+        7500,
+        9300,
+        28100
+      ],
+      "ordinary_ns": [
+        4200,
+        6900,
+        8600,
+        258000
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 0,
+      "runtime_bytes": 265616,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8895.360533,
+      "raw_byte_offset": 7864320,
+      "ns": [
+        4200,
+        4400,
+        8600,
+        124200
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        9300,
+        22300
+      ],
+      "ordinary_ns": [
+        4200,
+        4400,
+        8600,
+        124200
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5808.335414,
+      "raw_byte_offset": 8126464,
+      "ns": [
+        4000,
+        4100,
+        8400,
+        14969099
+      ],
+      "event_ns": [
+        4100,
+        4200,
+        11000,
+        52300
+      ],
+      "ordinary_ns": [
+        4000,
+        4100,
+        8400,
+        14969099
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 1,
+      "runtime_bytes": 219168,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -1659.58218,
+      "raw_byte_offset": 8388608,
+      "ns": [
+        4300,
+        8600,
+        12400,
+        628500
+      ],
+      "event_ns": [
+        4400,
+        8900,
+        13200,
+        40400
+      ],
+      "ordinary_ns": [
+        4300,
+        8600,
+        12300,
+        628500
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 5869.132088,
+      "raw_byte_offset": 8650752,
+      "ns": [
+        3900,
+        4000,
+        8100,
+        114900
+      ],
+      "event_ns": [
+        4000,
+        4200,
+        8300,
+        36300
+      ],
+      "ordinary_ns": [
+        3900,
+        4000,
+        8000,
+        114900
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 0,
+      "runtime_bytes": 358512,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8895.360533,
+      "raw_byte_offset": 8912896,
+      "ns": [
+        4100,
+        4300,
+        9700,
+        289000
+      ],
+      "event_ns": [
+        4200,
+        4400,
+        9800,
+        20000
+      ],
+      "ordinary_ns": [
+        4100,
+        4300,
+        9700,
+        289000
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 0,
+      "runtime_bytes": 404960,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8895.360533,
+      "raw_byte_offset": 9175040,
+      "ns": [
+        4200,
+        4300,
+        5500,
+        692200
+      ],
+      "event_ns": [
+        4300,
+        4400,
+        4800,
+        692200
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        5500,
+        90300
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 0,
+      "runtime_bytes": 219168,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8895.360533,
+      "raw_byte_offset": 9437184,
+      "ns": [
+        4200,
+        5800,
+        8600,
+        289899
+      ],
+      "event_ns": [
+        4300,
+        7900,
+        8900,
+        28700
+      ],
+      "ordinary_ns": [
+        4200,
+        5800,
+        8600,
+        289899
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -708.0465461,
+      "raw_byte_offset": 9699328,
+      "ns": [
+        4100,
+        6000,
+        10300,
+        488500
+      ],
+      "event_ns": [
+        4200,
+        5900,
+        10600,
+        24200
+      ],
+      "ordinary_ns": [
+        4100,
+        6000,
+        10300,
+        488500
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 0,
+      "runtime_bytes": 404960,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -1788.290261,
+      "raw_byte_offset": 9961472,
+      "ns": [
+        4200,
+        4300,
+        8600,
+        1179100
+      ],
+      "event_ns": [
+        4200,
+        4400,
+        8800,
+        12200
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        8500,
+        1179100
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 1,
+      "runtime_bytes": 358512,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5876.240795,
+      "raw_byte_offset": 10223616,
+      "ns": [
+        4300,
+        4500,
+        8800,
+        540599
+      ],
+      "event_ns": [
+        4400,
+        4900,
+        9200,
+        37400
+      ],
+      "ordinary_ns": [
+        4300,
+        4500,
+        8800,
+        540599
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -708.0465461,
+      "raw_byte_offset": 10485760,
+      "ns": [
+        4100,
+        4200,
+        8300,
+        388900
+      ],
+      "event_ns": [
+        4100,
+        4400,
+        8600,
+        51200
+      ],
+      "ordinary_ns": [
+        4000,
+        4200,
+        8300,
+        388900
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5808.335414,
+      "raw_byte_offset": 10747904,
+      "ns": [
+        4000,
+        4100,
+        9300,
+        48900
+      ],
+      "event_ns": [
+        4100,
+        4200,
+        9400,
+        11200
+      ],
+      "ordinary_ns": [
+        4000,
+        4100,
+        9300,
+        48900
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 0,
+      "runtime_bytes": 219168,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 6102.619764,
+      "raw_byte_offset": 11010048,
+      "ns": [
+        4200,
+        5900,
+        8600,
+        185599
+      ],
+      "event_ns": [
+        4300,
+        6200,
+        10300,
+        80700
+      ],
+      "ordinary_ns": [
+        4200,
+        5900,
+        8600,
+        185599
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 0,
+      "runtime_bytes": 265616,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 6102.619764,
+      "raw_byte_offset": 11272192,
+      "ns": [
+        4100,
+        4200,
+        8400,
+        777700
+      ],
+      "event_ns": [
+        4200,
+        4300,
+        8600,
+        10500
+      ],
+      "ordinary_ns": [
+        4100,
+        4200,
+        8400,
+        777700
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5808.335414,
+      "raw_byte_offset": 11534336,
+      "ns": [
+        4100,
+        4300,
+        8300,
+        148900
+      ],
+      "event_ns": [
+        4100,
+        4300,
+        8600,
+        11000
+      ],
+      "ordinary_ns": [
+        4100,
+        4300,
+        8300,
+        148900
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8686.291873,
+      "raw_byte_offset": 11796480,
+      "ns": [
+        3900,
+        4000,
+        8000,
+        59600
+      ],
+      "event_ns": [
+        4000,
+        4200,
+        8400,
+        34600
+      ],
+      "ordinary_ns": [
+        3900,
+        4000,
+        8000,
+        59600
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 1,
+      "runtime_bytes": 219168,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8666.073607,
+      "raw_byte_offset": 12058624,
+      "ns": [
+        4200,
+        4400,
+        11700,
+        251200
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        12300,
+        13700
+      ],
+      "ordinary_ns": [
+        4200,
+        4400,
+        11600,
+        251200
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 1,
+      "runtime_bytes": 312064,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8666.073607,
+      "raw_byte_offset": 12320768,
+      "ns": [
+        4300,
+        4400,
+        4600,
+        277200
+      ],
+      "event_ns": [
+        4400,
+        4500,
+        11600,
+        19100
+      ],
+      "ordinary_ns": [
+        4300,
+        4400,
+        4600,
+        277200
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -824.6862733,
+      "raw_byte_offset": 12582912,
+      "ns": [
+        3900,
+        4600,
+        8100,
+        154900
+      ],
+      "event_ns": [
+        4000,
+        4600,
+        8400,
+        34600
+      ],
+      "ordinary_ns": [
+        3900,
+        4600,
+        8100,
+        154900
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8686.291873,
+      "raw_byte_offset": 12845056,
+      "ns": [
+        3900,
+        4000,
+        4200,
+        171300
+      ],
+      "event_ns": [
+        4000,
+        4100,
+        4300,
+        31900
+      ],
+      "ordinary_ns": [
+        3900,
+        4000,
+        4200,
+        171300
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 0,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 0,
+      "runtime_bytes": 265616,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -1788.290261,
+      "raw_byte_offset": 13107200,
+      "ns": [
+        4200,
+        5900,
+        11600,
+        689400
+      ],
+      "event_ns": [
+        4300,
+        8000,
+        13000,
+        79200
+      ],
+      "ordinary_ns": [
+        4200,
+        5900,
+        11600,
+        689400
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 1,
+      "runtime_bytes": 404960,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8666.073607,
+      "raw_byte_offset": 13369344,
+      "ns": [
+        4300,
+        4500,
+        12100,
+        479500
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        12800,
+        69400
+      ],
+      "ordinary_ns": [
+        4300,
+        4400,
+        12100,
+        479500
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8686.291873,
+      "raw_byte_offset": 13631488,
+      "ns": [
+        3900,
+        3900,
+        9700,
+        634300
+      ],
+      "event_ns": [
+        3900,
+        4000,
+        9900,
+        10900
+      ],
+      "ordinary_ns": [
+        3800,
+        3900,
+        9700,
+        634300
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8686.291873,
+      "raw_byte_offset": 13893632,
+      "ns": [
+        3900,
+        4000,
+        9000,
+        445100
+      ],
+      "event_ns": [
+        3900,
+        4100,
+        9900,
+        19900
+      ],
+      "ordinary_ns": [
+        3900,
+        4000,
+        9000,
+        445100
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 1,
+      "runtime_bytes": 265616,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5876.240795,
+      "raw_byte_offset": 14155776,
+      "ns": [
+        4300,
+        6000,
+        8900,
+        597500
+      ],
+      "event_ns": [
+        4300,
+        6400,
+        9100,
+        18000
+      ],
+      "ordinary_ns": [
+        4300,
+        6000,
+        8800,
+        597500
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 0,
+      "runtime_bytes": 312064,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 6102.619764,
+      "raw_byte_offset": 14417920,
+      "ns": [
+        4200,
+        4500,
+        8400,
+        89400
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        6800,
+        11500
+      ],
+      "ordinary_ns": [
+        4200,
+        4500,
+        8400,
+        89400
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8625.007927,
+      "raw_byte_offset": 14680064,
+      "ns": [
+        4000,
+        4600,
+        10300,
+        12783799
+      ],
+      "event_ns": [
+        4100,
+        6400,
+        10900,
+        12783799
+      ],
+      "ordinary_ns": [
+        4000,
+        4400,
+        10300,
+        666000
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 5869.132088,
+      "raw_byte_offset": 14942208,
+      "ns": [
+        4000,
+        4100,
+        4200,
+        464600
+      ],
+      "event_ns": [
+        4000,
+        4200,
+        8100,
+        79800
+      ],
+      "ordinary_ns": [
+        4000,
+        4100,
+        4200,
+        464600
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 0,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 0,
+      "runtime_bytes": 312064,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8895.360533,
+      "raw_byte_offset": 15204352,
+      "ns": [
+        4200,
+        4300,
+        8500,
+        330700
+      ],
+      "event_ns": [
+        4200,
+        4400,
+        9000,
+        44500
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        8500,
+        330700
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 0,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5808.335414,
+      "raw_byte_offset": 15466496,
+      "ns": [
+        4000,
+        4100,
+        9300,
+        417100
+      ],
+      "event_ns": [
+        4100,
+        4200,
+        10800,
+        12900
+      ],
+      "ordinary_ns": [
+        4000,
+        4100,
+        9200,
+        417100
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 0,
+      "runtime_bytes": 404960,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8895.360533,
+      "raw_byte_offset": 15728640,
+      "ns": [
+        4200,
+        4300,
+        9200,
+        195400
+      ],
+      "event_ns": [
+        4300,
+        4400,
+        4600,
+        33200
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        9200,
+        195400
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -708.0465461,
+      "raw_byte_offset": 15990784,
+      "ns": [
+        4100,
+        4300,
+        8300,
+        89900
+      ],
+      "event_ns": [
+        4200,
+        4400,
+        8500,
+        25100
+      ],
+      "ordinary_ns": [
+        4100,
+        4300,
+        8200,
+        89900
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 0,
+      "runtime_bytes": 312064,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 6102.619764,
+      "raw_byte_offset": 16252928,
+      "ns": [
+        4100,
+        4300,
+        4400,
+        56300
+      ],
+      "event_ns": [
+        4200,
+        4300,
+        4400,
+        18500
+      ],
+      "ordinary_ns": [
+        4100,
+        4300,
+        4400,
+        56300
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -708.0465461,
+      "raw_byte_offset": 16515072,
+      "ns": [
+        4000,
+        4100,
+        4200,
+        75800
+      ],
+      "event_ns": [
+        4000,
+        4200,
+        4300,
+        11000
+      ],
+      "ordinary_ns": [
+        4000,
+        4100,
+        4200,
+        75800
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 0,
+      "runtime_bytes": 219168,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -1788.290261,
+      "raw_byte_offset": 16777216,
+      "ns": [
+        4100,
+        4200,
+        6700,
+        720200
+      ],
+      "event_ns": [
+        4200,
+        4300,
+        11800,
+        34200
+      ],
+      "ordinary_ns": [
+        4100,
+        4200,
+        6300,
+        720200
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 1,
+      "runtime_bytes": 219168,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -1659.58218,
+      "raw_byte_offset": 17039360,
+      "ns": [
+        4200,
+        4400,
+        10100,
+        462400
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        8900,
+        25100
+      ],
+      "ordinary_ns": [
+        4200,
+        4400,
+        10100,
+        462400
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 5869.132088,
+      "raw_byte_offset": 17301504,
+      "ns": [
+        3900,
+        4000,
+        9900,
+        303000
+      ],
+      "event_ns": [
+        3900,
+        4100,
+        10300,
+        11300
+      ],
+      "ordinary_ns": [
+        3900,
+        4000,
+        9900,
+        303000
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -824.6862733,
+      "raw_byte_offset": 17563648,
+      "ns": [
+        4000,
+        4100,
+        5200,
+        63100
+      ],
+      "event_ns": [
+        4000,
+        4200,
+        5300,
+        10800
+      ],
+      "ordinary_ns": [
+        3900,
+        4100,
+        5200,
+        63100
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 5869.132088,
+      "raw_byte_offset": 17825792,
+      "ns": [
+        3900,
+        4800,
+        9000,
+        730700
+      ],
+      "event_ns": [
+        4000,
+        5000,
+        8700,
+        10900
+      ],
+      "ordinary_ns": [
+        3900,
+        4800,
+        9000,
+        730700
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 0,
+      "runtime_bytes": 358512,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -1788.290261,
+      "raw_byte_offset": 18087936,
+      "ns": [
+        4200,
+        4400,
+        8300,
+        9334100
+      ],
+      "event_ns": [
+        4300,
+        4400,
+        10300,
+        71300
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        8300,
+        9334100
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 0,
+      "runtime_bytes": 358512,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8895.360533,
+      "raw_byte_offset": 18350080,
+      "ns": [
+        4100,
+        4300,
+        11600,
+        451100
+      ],
+      "event_ns": [
+        4200,
+        4400,
+        8800,
+        87200
+      ],
+      "ordinary_ns": [
+        4100,
+        4300,
+        11600,
+        451100
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -708.0465461,
+      "raw_byte_offset": 18612224,
+      "ns": [
+        4000,
+        4100,
+        10200,
+        478200
+      ],
+      "event_ns": [
+        4100,
+        4200,
+        10500,
+        34800
+      ],
+      "ordinary_ns": [
+        4000,
+        4100,
+        10200,
+        478200
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 1,
+      "runtime_bytes": 404960,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5876.240795,
+      "raw_byte_offset": 18874368,
+      "ns": [
+        4300,
+        4600,
+        9900,
+        351200
+      ],
+      "event_ns": [
+        4400,
+        6000,
+        10400,
+        33400
+      ],
+      "ordinary_ns": [
+        4300,
+        4600,
+        9800,
+        351200
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8686.291873,
+      "raw_byte_offset": 19136512,
+      "ns": [
+        4000,
+        7300,
+        9800,
+        166800
+      ],
+      "event_ns": [
+        4100,
+        7300,
+        10300,
+        24300
+      ],
+      "ordinary_ns": [
+        4000,
+        7300,
+        9700,
+        166800
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 0,
+      "runtime_bytes": 358512,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 6102.619764,
+      "raw_byte_offset": 19398656,
+      "ns": [
+        4200,
+        4400,
+        9200,
+        621900
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        9600,
+        16500
+      ],
+      "ordinary_ns": [
+        4200,
+        4400,
+        9200,
+        621900
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8686.291873,
+      "raw_byte_offset": 19660800,
+      "ns": [
+        3800,
+        4000,
+        6600,
+        828500
+      ],
+      "event_ns": [
+        3900,
+        4000,
+        5600,
+        10500
+      ],
+      "ordinary_ns": [
+        3800,
+        3900,
+        6700,
+        828500
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -708.0465461,
+      "raw_byte_offset": 19922944,
+      "ns": [
+        4000,
+        5100,
+        7400,
+        547500
+      ],
+      "event_ns": [
+        4100,
+        5200,
+        7500,
+        12700
+      ],
+      "ordinary_ns": [
+        4000,
+        5100,
+        7400,
+        547500
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 1,
+      "runtime_bytes": 404960,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -1659.58218,
+      "raw_byte_offset": 20185088,
+      "ns": [
+        4400,
+        4500,
+        8800,
+        272300
+      ],
+      "event_ns": [
+        4400,
+        4600,
+        9100,
+        80300
+      ],
+      "ordinary_ns": [
+        4400,
+        4500,
+        8800,
+        272300
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 1,
+      "runtime_bytes": 312064,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8666.073607,
+      "raw_byte_offset": 20447232,
+      "ns": [
+        4200,
+        4400,
+        8900,
+        446000
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        10700,
+        12000
+      ],
+      "ordinary_ns": [
+        4200,
+        4400,
+        8800,
+        446000
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 0,
+      "runtime_bytes": 219168,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8895.360533,
+      "raw_byte_offset": 20709376,
+      "ns": [
+        4200,
+        4300,
+        9100,
+        77300
+      ],
+      "event_ns": [
+        4200,
+        4400,
+        9500,
+        10300
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        8800,
+        77300
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -824.6862733,
+      "raw_byte_offset": 20971520,
+      "ns": [
+        3900,
+        4100,
+        8000,
+        63100
+      ],
+      "event_ns": [
+        4000,
+        4200,
+        8100,
+        25600
+      ],
+      "ordinary_ns": [
+        3900,
+        4100,
+        8000,
+        63100
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 0,
+      "runtime_bytes": 219168,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 6102.619764,
+      "raw_byte_offset": 21233664,
+      "ns": [
+        4200,
+        4300,
+        4300,
+        2923400
+      ],
+      "event_ns": [
+        4200,
+        4300,
+        4400,
+        12000
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        4300,
+        2923400
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 5869.132088,
+      "raw_byte_offset": 21495808,
+      "ns": [
+        3800,
+        4000,
+        9500,
+        353000
+      ],
+      "event_ns": [
+        3900,
+        4100,
+        9900,
+        11900
+      ],
+      "ordinary_ns": [
+        3800,
+        4000,
+        9500,
+        353000
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8686.291873,
+      "raw_byte_offset": 21757952,
+      "ns": [
+        3800,
+        3900,
+        4000,
+        127500
+      ],
+      "event_ns": [
+        3900,
+        4000,
+        4100,
+        27900
+      ],
+      "ordinary_ns": [
+        3800,
+        3900,
+        4000,
+        127500
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8625.007927,
+      "raw_byte_offset": 22020096,
+      "ns": [
+        4000,
+        4200,
+        10100,
+        593800
+      ],
+      "event_ns": [
+        4000,
+        4200,
+        6300,
+        25400
+      ],
+      "ordinary_ns": [
+        4000,
+        4200,
+        10100,
+        593800
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8686.291873,
+      "raw_byte_offset": 22282240,
+      "ns": [
+        3900,
+        4000,
+        9900,
+        204900
+      ],
+      "event_ns": [
+        3900,
+        4100,
+        10500,
+        185300
+      ],
+      "ordinary_ns": [
+        3900,
+        4000,
+        9900,
+        204900
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 0,
+      "runtime_bytes": 265616,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8895.360533,
+      "raw_byte_offset": 22544384,
+      "ns": [
+        4200,
+        5800,
+        11700,
+        801000
+      ],
+      "event_ns": [
+        4300,
+        6000,
+        12500,
+        35200
+      ],
+      "ordinary_ns": [
+        4200,
+        5800,
+        11700,
+        801000
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 1,
+      "runtime_bytes": 265616,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8666.073607,
+      "raw_byte_offset": 22806528,
+      "ns": [
+        4300,
+        4400,
+        12000,
+        703000
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        10900,
+        336800
+      ],
+      "ordinary_ns": [
+        4300,
+        4400,
+        12000,
+        703000
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8625.007927,
+      "raw_byte_offset": 23068672,
+      "ns": [
+        4100,
+        4200,
+        8300,
+        742300
+      ],
+      "event_ns": [
+        4100,
+        4300,
+        8400,
+        36600
+      ],
+      "ordinary_ns": [
+        4100,
+        4200,
+        8300,
+        742300
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 1,
+      "runtime_bytes": 312064,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5876.240795,
+      "raw_byte_offset": 23330816,
+      "ns": [
+        4200,
+        4400,
+        8900,
+        681300
+      ],
+      "event_ns": [
+        4300,
+        4400,
+        9000,
+        31700
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        8800,
+        681300
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 1,
+      "runtime_bytes": 219168,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5876.240795,
+      "raw_byte_offset": 23592960,
+      "ns": [
+        4300,
+        6000,
+        12200,
+        570300
+      ],
+      "event_ns": [
+        4300,
+        4800,
+        12500,
+        13100
+      ],
+      "ordinary_ns": [
+        4300,
+        6000,
+        12200,
+        570300
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5808.335414,
+      "raw_byte_offset": 23855104,
+      "ns": [
+        4000,
+        4100,
+        10200,
+        747900
+      ],
+      "event_ns": [
+        4000,
+        4200,
+        10800,
+        11600
+      ],
+      "ordinary_ns": [
+        4000,
+        4100,
+        10200,
+        747900
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5808.335414,
+      "raw_byte_offset": 24117248,
+      "ns": [
+        4000,
+        5300,
+        10300,
+        672400
+      ],
+      "event_ns": [
+        4100,
+        5400,
+        8300,
+        49400
+      ],
+      "ordinary_ns": [
+        4000,
+        5300,
+        10300,
+        672400
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 0,
+      "runtime_bytes": 404960,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 6102.619764,
+      "raw_byte_offset": 24379392,
+      "ns": [
+        4200,
+        4300,
+        8500,
+        44900
+      ],
+      "event_ns": [
+        4300,
+        4400,
+        8600,
+        31000
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        8500,
+        44900
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 0,
+      "runtime_bytes": 312064,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -1788.290261,
+      "raw_byte_offset": 24641536,
+      "ns": [
+        4100,
+        4300,
+        6000,
+        3133900
+      ],
+      "event_ns": [
+        4200,
+        4400,
+        10100,
+        64400
+      ],
+      "ordinary_ns": [
+        4100,
+        4300,
+        6000,
+        3133900
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -824.6862733,
+      "raw_byte_offset": 24903680,
+      "ns": [
+        3800,
+        4000,
+        4100,
+        76300
+      ],
+      "event_ns": [
+        3900,
+        4000,
+        4200,
+        76300
+      ],
+      "ordinary_ns": [
+        3800,
+        3900,
+        4100,
+        74899
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 1,
+      "runtime_bytes": 358512,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5876.240795,
+      "raw_byte_offset": 25165824,
+      "ns": [
+        4400,
+        4600,
+        8800,
+        1179400
+      ],
+      "event_ns": [
+        4400,
+        4700,
+        11400,
+        37900
+      ],
+      "ordinary_ns": [
+        4400,
+        4600,
+        8800,
+        1179400
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 0,
+      "runtime_bytes": 404960,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -1788.290261,
+      "raw_byte_offset": 25427968,
+      "ns": [
+        4300,
+        4400,
+        8500,
+        51100
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        8500,
+        9600
+      ],
+      "ordinary_ns": [
+        4300,
+        4400,
+        8500,
+        51100
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5808.335414,
+      "raw_byte_offset": 25690112,
+      "ns": [
+        4100,
+        4200,
+        4600,
+        566700
+      ],
+      "event_ns": [
+        4200,
+        4300,
+        4600,
+        36000
+      ],
+      "ordinary_ns": [
+        4100,
+        4200,
+        4700,
+        566700
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5808.335414,
+      "raw_byte_offset": 25952256,
+      "ns": [
+        4100,
+        4300,
+        8200,
+        80400
+      ],
+      "event_ns": [
+        4200,
+        4300,
+        10200,
+        34000
+      ],
+      "ordinary_ns": [
+        4100,
+        4300,
+        8200,
+        80400
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -824.6862733,
+      "raw_byte_offset": 26214400,
+      "ns": [
+        4000,
+        4800,
+        8000,
+        719700
+      ],
+      "event_ns": [
+        4000,
+        5000,
+        8200,
+        33200
+      ],
+      "ordinary_ns": [
+        3900,
+        4800,
+        8000,
+        719700
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8686.291873,
+      "raw_byte_offset": 26476544,
+      "ns": [
+        4000,
+        7200,
+        8200,
+        443600
+      ],
+      "event_ns": [
+        4100,
+        7500,
+        8300,
+        47600
+      ],
+      "ordinary_ns": [
+        4000,
+        7200,
+        8200,
+        443600
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -824.6862733,
+      "raw_byte_offset": 26738688,
+      "ns": [
+        4000,
+        4100,
+        8000,
+        285200
+      ],
+      "event_ns": [
+        4000,
+        4200,
+        8200,
+        13800
+      ],
+      "ordinary_ns": [
+        3900,
+        4000,
+        7900,
+        285200
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 1,
+      "columns": 16,
+      "learn": 1,
+      "runtime_bytes": 219168,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8666.073607,
+      "raw_byte_offset": 27000832,
+      "ns": [
+        4200,
+        4400,
+        8600,
+        606000
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        8500,
+        13500
+      ],
+      "ordinary_ns": [
+        4200,
+        4400,
+        8600,
+        606000
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 1,
+      "runtime_bytes": 265616,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5876.240795,
+      "raw_byte_offset": 27262976,
+      "ns": [
+        4400,
+        5100,
+        8800,
+        318000
+      ],
+      "event_ns": [
+        4400,
+        4700,
+        9000,
+        11300
+      ],
+      "ordinary_ns": [
+        4300,
+        5100,
+        8800,
+        318000
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 0,
+      "runtime_bytes": 312064,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 8895.360533,
+      "raw_byte_offset": 27525120,
+      "ns": [
+        4200,
+        4400,
+        8400,
+        194800
+      ],
+      "event_ns": [
+        4300,
+        4400,
+        4600,
+        30500
+      ],
+      "ordinary_ns": [
+        4200,
+        4400,
+        8400,
+        194800
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8625.007927,
+      "raw_byte_offset": 27787264,
+      "ns": [
+        4000,
+        4100,
+        10300,
+        85800
+      ],
+      "event_ns": [
+        4100,
+        4200,
+        11000,
+        13200
+      ],
+      "ordinary_ns": [
+        4000,
+        4100,
+        10300,
+        85800
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 5869.132088,
+      "raw_byte_offset": 28049408,
+      "ns": [
+        3900,
+        4100,
+        9900,
+        643800
+      ],
+      "event_ns": [
+        3900,
+        4200,
+        10600,
+        49500
+      ],
+      "ordinary_ns": [
+        3900,
+        4100,
+        9800,
+        643800
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8625.007927,
+      "raw_byte_offset": 28311552,
+      "ns": [
+        4000,
+        4100,
+        10000,
+        173800
+      ],
+      "event_ns": [
+        4000,
+        4200,
+        10000,
+        16300
+      ],
+      "ordinary_ns": [
+        4000,
+        4100,
+        10000,
+        173800
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 1,
+      "runtime_bytes": 265616,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -1659.58218,
+      "raw_byte_offset": 28573696,
+      "ns": [
+        4300,
+        6100,
+        12100,
+        265600
+      ],
+      "event_ns": [
+        4300,
+        6200,
+        11100,
+        22200
+      ],
+      "ordinary_ns": [
+        4200,
+        6100,
+        12100,
+        265600
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 1,
+      "runtime_bytes": 358512,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -1659.58218,
+      "raw_byte_offset": 28835840,
+      "ns": [
+        4200,
+        4400,
+        12400,
+        140600
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        13200,
+        37400
+      ],
+      "ordinary_ns": [
+        4200,
+        4400,
+        12300,
+        140600
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 5808.335414,
+      "raw_byte_offset": 29097984,
+      "ns": [
+        4100,
+        5100,
+        10000,
+        161100
+      ],
+      "event_ns": [
+        4100,
+        5500,
+        10700,
+        26000
+      ],
+      "ordinary_ns": [
+        4100,
+        5100,
+        10000,
+        161100
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 1,
+      "runtime_bytes": 358512,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8666.073607,
+      "raw_byte_offset": 29360128,
+      "ns": [
+        4300,
+        4500,
+        9400,
+        110500
+      ],
+      "event_ns": [
+        4400,
+        4500,
+        10100,
+        13300
+      ],
+      "ordinary_ns": [
+        4300,
+        4400,
+        9400,
+        110500
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 4,
+      "columns": 28,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8625.007927,
+      "raw_byte_offset": 29622272,
+      "ns": [
+        4100,
+        4200,
+        9400,
+        55700
+      ],
+      "event_ns": [
+        4100,
+        4300,
+        5500,
+        19200
+      ],
+      "ordinary_ns": [
+        4100,
+        4200,
+        9500,
+        55700
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 3,
+      "columns": 24,
+      "learn": 1,
+      "runtime_bytes": 312064,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -1659.58218,
+      "raw_byte_offset": 29884416,
+      "ns": [
+        4300,
+        4400,
+        8700,
+        708200
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        8800,
+        9000
+      ],
+      "ordinary_ns": [
+        4300,
+        4400,
+        8700,
+        708200
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 0,
+      "runtime_bytes": 265616,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 6102.619764,
+      "raw_byte_offset": 30146560,
+      "ns": [
+        4200,
+        4300,
+        6400,
+        184400
+      ],
+      "event_ns": [
+        4200,
+        4400,
+        6300,
+        24200
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        6400,
+        184400
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 1,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": -708.0465461,
+      "raw_byte_offset": 30408704,
+      "ns": [
+        4100,
+        5100,
+        8300,
+        551100
+      ],
+      "event_ns": [
+        4100,
+        5300,
+        10500,
+        151800
+      ],
+      "ordinary_ns": [
+        4100,
+        5100,
+        8300,
+        551100
+      ]
+    },
+    {
+      "model": 5,
+      "seed": 2,
+      "repeat": 1,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 0,
+      "runtime_bytes": 220248,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 568,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": 5869.132088,
+      "raw_byte_offset": 30670848,
+      "ns": [
+        3900,
+        4900,
+        8400,
+        301700
+      ],
+      "event_ns": [
+        4000,
+        5200,
+        8700,
+        170000
+      ],
+      "ordinary_ns": [
+        3900,
+        4900,
+        8400,
+        301700
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 0,
+      "repeat": 1,
+      "capacity": 2,
+      "columns": 20,
+      "learn": 0,
+      "runtime_bytes": 265616,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 572,
+      "other_route_ticks": 0,
+      "physical_updates": 8192,
+      "matched_workload": 1,
+      "checksum": -1788.290261,
+      "raw_byte_offset": 30932992,
+      "ns": [
+        4200,
+        4300,
+        4600,
+        48400
+      ],
+      "event_ns": [
+        4300,
+        4400,
+        8700,
+        22100
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        4500,
+        48400
+      ]
+    },
+    {
+      "model": 0,
+      "seed": 1,
+      "repeat": 1,
+      "capacity": 5,
+      "columns": 32,
+      "learn": 1,
+      "runtime_bytes": 404960,
+      "warm": 8192,
+      "n": 16384,
+      "event_n": 565,
+      "other_route_ticks": 0,
+      "physical_updates": 24576,
+      "matched_workload": 1,
+      "checksum": 8666.073607,
+      "raw_byte_offset": 31195136,
+      "ns": [
+        4400,
+        4500,
+        9400,
+        170500
+      ],
+      "event_ns": [
+        4400,
+        4600,
+        9400,
+        10900
+      ],
+      "ordinary_ns": [
+        4400,
+        4500,
+        9300,
+        170500
+      ]
+    }
+  ],
+  "process_peak_rss_kib": 24632,
+  "process_user_seconds": 15.127282,
+  "process_system_seconds": 0.630136,
+  "raw_sha256": "f26e09daca459e860ec306c05c3b9e5d4ed37ff604403e944d63023139248bea",
+  "quantiles": [
+    50,
+    95,
+    99,
+    100
+  ],
+  "pooled": [
+    {
+      "arm": "Adv",
+      "capacity": 1,
+      "learn": false,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4200,
+        4400,
+        8600,
+        2923400
+      ],
+      "event_ns": [
+        4200,
+        4400,
+        9200,
+        80700
+      ],
+      "ordinary_ns": [
+        4200,
+        4300,
+        8500,
+        2923400
+      ],
+      "runtime_bytes": [
+        219168
+      ],
+      "cell_p50_ns": [
+        4200,
+        4200,
+        4200,
+        4100,
+        4200,
+        4200
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "Adv",
+      "capacity": 1,
+      "learn": true,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4300,
+        4500,
+        12100,
+        628500
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        12500,
+        40400
+      ],
+      "ordinary_ns": [
+        4300,
+        4500,
+        12100,
+        628500
+      ],
+      "runtime_bytes": [
+        219168
+      ],
+      "cell_p50_ns": [
+        4300,
+        4300,
+        4200,
+        4200,
+        4300,
+        4200
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "Adv",
+      "capacity": 2,
+      "learn": false,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4200,
+        4400,
+        10000,
+        801000
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        11300,
+        79200
+      ],
+      "ordinary_ns": [
+        4200,
+        4400,
+        9900,
+        801000
+      ],
+      "runtime_bytes": [
+        265616
+      ],
+      "cell_p50_ns": [
+        4200,
+        4100,
+        4200,
+        4200,
+        4200,
+        4200
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "Adv",
+      "capacity": 2,
+      "learn": true,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4300,
+        4700,
+        10200,
+        703000
+      ],
+      "event_ns": [
+        4400,
+        4700,
+        9400,
+        336800
+      ],
+      "ordinary_ns": [
+        4300,
+        4700,
+        10300,
+        703000
+      ],
+      "runtime_bytes": [
+        265616
+      ],
+      "cell_p50_ns": [
+        4400,
+        4300,
+        4300,
+        4300,
+        4400,
+        4300
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "Adv",
+      "capacity": 3,
+      "learn": false,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4200,
+        4400,
+        8500,
+        3133900
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        8600,
+        64400
+      ],
+      "ordinary_ns": [
+        4200,
+        4400,
+        8500,
+        3133900
+      ],
+      "runtime_bytes": [
+        312064
+      ],
+      "cell_p50_ns": [
+        4300,
+        4200,
+        4200,
+        4100,
+        4100,
+        4200
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "Adv",
+      "capacity": 3,
+      "learn": true,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4300,
+        5200,
+        9200,
+        717600
+      ],
+      "event_ns": [
+        4300,
+        5700,
+        11000,
+        50300
+      ],
+      "ordinary_ns": [
+        4300,
+        5200,
+        9200,
+        717600
+      ],
+      "runtime_bytes": [
+        312064
+      ],
+      "cell_p50_ns": [
+        4400,
+        4300,
+        4300,
+        4200,
+        4200,
+        4300
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "Adv",
+      "capacity": 4,
+      "learn": false,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4200,
+        4500,
+        9200,
+        19942998
+      ],
+      "event_ns": [
+        4300,
+        4700,
+        9300,
+        87200
+      ],
+      "ordinary_ns": [
+        4200,
+        4500,
+        9200,
+        19942998
+      ],
+      "runtime_bytes": [
+        358512
+      ],
+      "cell_p50_ns": [
+        4200,
+        4200,
+        4100,
+        4200,
+        4100,
+        4200
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "Adv",
+      "capacity": 4,
+      "learn": true,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4300,
+        4700,
+        10500,
+        1179400
+      ],
+      "event_ns": [
+        4400,
+        5100,
+        11100,
+        47100
+      ],
+      "ordinary_ns": [
+        4300,
+        4700,
+        10400,
+        1179400
+      ],
+      "runtime_bytes": [
+        358512
+      ],
+      "cell_p50_ns": [
+        4300,
+        4400,
+        4300,
+        4400,
+        4200,
+        4300
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "Adv",
+      "capacity": 5,
+      "learn": false,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4200,
+        4400,
+        8500,
+        1179100
+      ],
+      "event_ns": [
+        4300,
+        4500,
+        8500,
+        692200
+      ],
+      "ordinary_ns": [
+        4200,
+        4400,
+        8500,
+        1179100
+      ],
+      "runtime_bytes": [
+        404960
+      ],
+      "cell_p50_ns": [
+        4300,
+        4200,
+        4200,
+        4200,
+        4200,
+        4300
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "Adv",
+      "capacity": 5,
+      "learn": true,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4300,
+        4500,
+        10000,
+        916599
+      ],
+      "event_ns": [
+        4400,
+        4600,
+        9900,
+        80300
+      ],
+      "ordinary_ns": [
+        4300,
+        4500,
+        10000,
+        916599
+      ],
+      "runtime_bytes": [
+        404960
+      ],
+      "cell_p50_ns": [
+        4300,
+        4400,
+        4300,
+        4300,
+        4400,
+        4400
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "FreeTopo",
+      "capacity": 1,
+      "learn": false,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        3900,
+        4000,
+        8100,
+        828500
+      ],
+      "event_ns": [
+        4000,
+        4100,
+        8200,
+        36300
+      ],
+      "ordinary_ns": [
+        3900,
+        4000,
+        8000,
+        828500
+      ],
+      "runtime_bytes": [
+        220248
+      ],
+      "cell_p50_ns": [
+        3900,
+        3900,
+        3900,
+        3800,
+        3800,
+        4000
+      ],
+      "all_matched": true,
+      "inference_p50_under_4300ns": true
+    },
+    {
+      "arm": "FreeTopo",
+      "capacity": 1,
+      "learn": true,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4000,
+        4200,
+        10200,
+        12783799
+      ],
+      "event_ns": [
+        4100,
+        4300,
+        10700,
+        12783799
+      ],
+      "ordinary_ns": [
+        4000,
+        4200,
+        10200,
+        747900
+      ],
+      "runtime_bytes": [
+        220248
+      ],
+      "cell_p50_ns": [
+        4000,
+        4100,
+        4000,
+        4000,
+        4100,
+        4000
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "FreeTopo",
+      "capacity": 2,
+      "learn": false,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        3900,
+        4600,
+        9500,
+        445100
+      ],
+      "event_ns": [
+        4000,
+        4800,
+        9900,
+        185300
+      ],
+      "ordinary_ns": [
+        3900,
+        4600,
+        9500,
+        445100
+      ],
+      "runtime_bytes": [
+        220248
+      ],
+      "cell_p50_ns": [
+        4000,
+        3900,
+        3900,
+        3900,
+        3900,
+        3900
+      ],
+      "all_matched": true,
+      "inference_p50_under_4300ns": true
+    },
+    {
+      "arm": "FreeTopo",
+      "capacity": 2,
+      "learn": true,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4100,
+        5000,
+        9600,
+        593800
+      ],
+      "event_ns": [
+        4100,
+        5100,
+        10300,
+        151800
+      ],
+      "ordinary_ns": [
+        4100,
+        5000,
+        9500,
+        593800
+      ],
+      "runtime_bytes": [
+        220248
+      ],
+      "cell_p50_ns": [
+        4100,
+        4100,
+        4000,
+        4000,
+        4100,
+        4100
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "FreeTopo",
+      "capacity": 3,
+      "learn": false,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        3900,
+        4100,
+        8100,
+        2501600
+      ],
+      "event_ns": [
+        3900,
+        4200,
+        8300,
+        76300
+      ],
+      "ordinary_ns": [
+        3900,
+        4100,
+        8100,
+        2501600
+      ],
+      "runtime_bytes": [
+        220248
+      ],
+      "cell_p50_ns": [
+        3900,
+        3900,
+        4000,
+        3900,
+        3800,
+        3800
+      ],
+      "all_matched": true,
+      "inference_p50_under_4300ns": true
+    },
+    {
+      "arm": "FreeTopo",
+      "capacity": 3,
+      "learn": true,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4000,
+        5100,
+        9100,
+        672400
+      ],
+      "event_ns": [
+        4100,
+        5300,
+        8800,
+        50700
+      ],
+      "ordinary_ns": [
+        4000,
+        5100,
+        9100,
+        672400
+      ],
+      "runtime_bytes": [
+        220248
+      ],
+      "cell_p50_ns": [
+        4000,
+        4000,
+        4100,
+        4000,
+        4000,
+        4000
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "FreeTopo",
+      "capacity": 4,
+      "learn": false,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        3900,
+        4200,
+        8600,
+        643800
+      ],
+      "event_ns": [
+        4000,
+        4300,
+        8700,
+        79800
+      ],
+      "ordinary_ns": [
+        3900,
+        4200,
+        8600,
+        643800
+      ],
+      "runtime_bytes": [
+        220248
+      ],
+      "cell_p50_ns": [
+        3900,
+        3900,
+        4000,
+        4000,
+        4000,
+        3900
+      ],
+      "all_matched": true,
+      "inference_p50_under_4300ns": true
+    },
+    {
+      "arm": "FreeTopo",
+      "capacity": 4,
+      "learn": true,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4100,
+        4200,
+        8300,
+        417100
+      ],
+      "event_ns": [
+        4100,
+        4300,
+        8500,
+        51200
+      ],
+      "ordinary_ns": [
+        4100,
+        4200,
+        8200,
+        417100
+      ],
+      "runtime_bytes": [
+        220248
+      ],
+      "cell_p50_ns": [
+        4100,
+        4100,
+        4000,
+        4100,
+        4100,
+        4100
+      ],
+      "all_matched": true
+    },
+    {
+      "arm": "FreeTopo",
+      "capacity": 5,
+      "learn": false,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        3900,
+        4800,
+        8200,
+        698200
+      ],
+      "event_ns": [
+        4000,
+        5000,
+        8700,
+        35800
+      ],
+      "ordinary_ns": [
+        3900,
+        4800,
+        8200,
+        698200
+      ],
+      "runtime_bytes": [
+        220248
+      ],
+      "cell_p50_ns": [
+        4000,
+        3900,
+        3900,
+        3900,
+        4000,
+        4000
+      ],
+      "all_matched": true,
+      "inference_p50_under_4300ns": true
+    },
+    {
+      "arm": "FreeTopo",
+      "capacity": 5,
+      "learn": true,
+      "n": 98304,
+      "event_n": 3410,
+      "ns": [
+        4000,
+        4200,
+        10100,
+        14969099
+      ],
+      "event_ns": [
+        4100,
+        4300,
+        10600,
+        52300
+      ],
+      "ordinary_ns": [
+        4000,
+        4200,
+        10100,
+        14969099
+      ],
+      "runtime_bytes": [
+        220248
+      ],
+      "cell_p50_ns": [
+        4000,
+        4000,
+        4000,
+        4000,
+        4100,
+        4000
+      ],
+      "all_matched": true
+    }
+  ]
+}
