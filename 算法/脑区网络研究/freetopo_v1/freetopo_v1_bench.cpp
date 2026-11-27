@@ -1,4 +1,8 @@
+#ifdef FREETOPO_BASELINE_HEADER
+#include FREETOPO_BASELINE_HEADER
+#else
 #include "freetopo_v1_runtime.hpp"
+#endif
 
 #include "../edge_adversarial_v1_runtime.hpp"
 #include <chrono>
@@ -89,15 +93,28 @@ struct RouteAudit {
     }
 };
 
-void quality_free(const fs::path& weights, unsigned seed, Fault fault, ft::Lesion lesion) {
+// An optional observer lets offline experiments reuse the exact published streams.
+struct Playback {
+    virtual ~Playback() = default;
+    virtual void start(ft::Runtime&) {}
+    virtual ft::Output run(ft::Runtime& model, const Observation& o, bool learn, const ft::Delivery* d) {
+        return learn ? model.step_and_learn(o.frame, d) : model.step(o.frame);
+    }
+    virtual void finish(const ft::Runtime&) {}
+};
+
+void quality_free(const fs::path& weights, unsigned seed, Fault fault, ft::Lesion lesion,
+                  Playback* playback = nullptr) {
     auto model = load_free(weights);
+    if (playback) playback->start(model);
     // Match Adv calibration and the four observation streams exactly.
     model.growth = model.consolidate = false;
     World calibration(8521971u + seed * 4019u);
     for (unsigned t = 0; t < 4100; ++t) {
         const auto o = calibration.next(0);
         const ft::Delivery update{t, true, o.target, o.label};
-        model.step_and_learn(o.frame, &update);
+        if (playback) playback->run(model, o, true, &update);
+        else model.step_and_learn(o.frame, &update);
     }
     model.lesion = lesion;
     World world(1723283u + seed * 4289u, fault);
@@ -106,7 +123,7 @@ void quality_free(const fs::path& weights, unsigned seed, Fault fault, ft::Lesio
     RouteAudit audit;
     for (unsigned t = 0; t < 16384; ++t) {
         auto o = world.next(0);
-        const auto y = model.step(o.frame);
+        const auto y = playback ? playback->run(model, o, false, nullptr) : model.step(o.frame);
         audit.add(model);
         full.add(y, o);
         if (t % 240 < 120) physical_hold.add(y, o);
@@ -139,9 +156,10 @@ void quality_free(const fs::path& weights, unsigned seed, Fault fault, ft::Lesio
     audit.print();
     std::cout << ",\"dropout\":" << world.dropped << ",\"impulses\":" << world.impulses
               << ",\"frozen\":" << world.frozen << ",\"slots\":" << world.observed_slots << '}';
+    if (playback) playback->finish(model);
 }
 
-void trace_free(const fs::path& weights, const fs::path& fixture, const fs::path& trace, unsigned capacity,
+[[maybe_unused]] void trace_free(const fs::path& weights, const fs::path& fixture, const fs::path& trace, unsigned capacity,
                 unsigned lifecycle) {
     static_assert(std::endian::native == std::endian::little);
     auto model = load_free(weights);
@@ -238,14 +256,20 @@ std::string frozen_portfolio(const ft::Runtime& model, unsigned index) {
     return out.str();
 }
 
-void lifetime_free(const fs::path& weights, unsigned seed, bool mixed, unsigned tier, ft::ContextRouting routing) {
+void lifetime_free(const fs::path& weights, unsigned seed, bool mixed, unsigned tier, ft::ContextRouting routing,
+                   Playback* playback = nullptr) {
     auto model = load_free(weights);
+    if (playback) playback->start(model);
     model.context_routing = routing;
     adv::LifetimeWorld world(2605901u + seed * 38959u, mixed);
     Random schedule{(878983u + seed * 54347u) | 1u};
     FeedbackStream feedback(tier, 667033u + seed * 81769u);
     std::array<int, groups> order{0, 1, 2, 3, 4}, expected{};
     std::array<std::string, groups> snapshot;
+#ifndef FREETOPO_BASELINE_HEADER
+    std::array<uint32_t, groups> generations{}, expected_generation{};
+    const bool sparse = model.apoptosis_config().policy != ft::ApoptosisPolicy::None;
+#endif
     std::array<unsigned, groups> acquisition_lengths{};
     const auto get_sigma = [](bool mixed_suite) {
         std::array<Vec<2>, groups> result{};
@@ -267,14 +291,30 @@ void lifetime_free(const fs::path& weights, unsigned seed, bool mixed, unsigned 
             const auto o = world.next(regime);
             const auto* delivered = feedback.step(o, static_cast<unsigned>(model.tick), sigma[regime]);
             const ft::Delivery d = delivered ? delivery(*delivered) : ft::Delivery{};
-            const auto y = model.step_and_learn(o.frame, delivered ? &d : nullptr);
+            const auto* update = delivered ? &d : nullptr;
+            const auto y = playback ? playback->run(model, o, true, update) : model.step_and_learn(o.frame, update);
             audit.add(model);
             visit.add(y, o, t, n, model.chosen, regime);
-            for (unsigned g = 0; g < model.allocated; ++g)
+            for (unsigned g = 0; g < groups; ++g) {
+#ifndef FREETOPO_BASELINE_HEADER
+                if (playback && model.bank[g].generation != generations[g]) {
+                    generations[g] = model.bank[g].generation;
+                    snapshot[g].clear();
+                }
+#endif
                 if (model.bank[g].freeze && snapshot[g].empty()) snapshot[g] = frozen_portfolio(model, g);
+            }
         }
         expected[regime] = regime < static_cast<int>(model.allocated) && routing != ft::ContextRouting::disabled
                            ? regime : -1;
+#ifndef FREETOPO_BASELINE_HEADER
+        if (sparse) {
+            const auto slot = static_cast<unsigned>(std::max_element(visit.routes.begin(), visit.routes.end()) -
+                visit.routes.begin());
+            expected[regime] = model.bank[slot].active ? static_cast<int>(slot) : -1;
+            expected_generation[regime] = model.bank[slot].generation;
+        }
+#endif
         if (regime) std::cout << ',';
         visit.print(regime, model.columns());
     }
@@ -287,11 +327,17 @@ void lifetime_free(const fs::path& weights, unsigned seed, bool mixed, unsigned 
         Metric early_correct, early_wrong;
         for (unsigned t = 0; t < n; ++t) {
             const auto o = world.next(regime);
-            const auto y = model.step(o.frame);
+            const auto y = playback ? playback->run(model, o, false, nullptr) : model.step(o.frame);
             audit.add(model);
-            visit.add(y, o, t, n, model.chosen, expected[regime]);
+            int target_slot = expected[regime];
+#ifndef FREETOPO_BASELINE_HEADER
+            if (sparse && target_slot >= 0 &&
+                (!model.bank[target_slot].active || model.bank[target_slot].generation != expected_generation[regime]))
+                target_slot = -1;
+#endif
+            visit.add(y, o, t, n, model.chosen, target_slot);
             if (t < n / 5) {
-                auto& metric = static_cast<int>(model.chosen) == expected[regime] ? early_correct : early_wrong;
+                auto& metric = static_cast<int>(model.chosen) == target_slot ? early_correct : early_wrong;
                 metric.add(y, o);
             }
         }
@@ -309,10 +355,17 @@ void lifetime_free(const fs::path& weights, unsigned seed, bool mixed, unsigned 
     std::cout << ",\"sigma\":[";
     for (int g = 0; g < groups; ++g) { if (g) std::cout << ','; array_json(sigma[g]); }
     std::cout << "],\"groups\":[";
-    for (unsigned g = 0; g < model.allocated; ++g) {
+    bool first_group = true;
+    for (unsigned g = 0; g < groups; ++g) {
+#ifdef FREETOPO_BASELINE_HEADER
+        if (g >= model.allocated) continue;
+#else
+        if (!model.bank[g].active) continue;
+#endif
         const auto& b = model.bank[g];
         const auto& p = b.learner;
-        if (g) std::cout << ',';
+        if (!first_group) std::cout << ',';
+        first_group = false;
         std::cout << "{\"start\":" << b.start << ",\"freeze\":" << b.freeze << ",\"capped\":" << b.capped
                   << ",\"byte_equal\":" << (!snapshot[g].empty() && snapshot[g] == frozen_portfolio(model, g))
                   << ",\"cue_centers\":" << b.cues.size << ",\"residual\":";
@@ -332,14 +385,19 @@ void lifetime_free(const fs::path& weights, unsigned seed, bool mixed, unsigned 
               << ",\"fingerprint\":\"" << feedback.signature << "\"},\"switches\":" << model.switches;
     audit.print();
     std::cout << '}';
+    if (playback) playback->finish(model);
 }
 
-void lifetime_diff(const fs::path& weights, unsigned stream) {
+void lifetime_diff(const fs::path& weights, unsigned stream, Playback* playback = nullptr) {
     auto model = load_free(weights);
+    if (playback) playback->start(model);
     // Replay the v7/v8 order, acquisition lengths, tour lengths and clean feedback.
     World world(7654419u + stream * 92393u);
     Random schedule{(5932441u + stream * 49297u) | 1u};
     std::array<int, groups> order{0, 1, 2, 3, 4}, expected{};
+#ifndef FREETOPO_BASELINE_HEADER
+    std::array<uint32_t, groups> expected_generation{};
+#endif
     for (int j = groups - 1; j > 0; --j) std::swap(order[j], order[schedule.next() % (j + 1)]);
     std::cout << "{\"seed\":" << stream << ",\"model\":5,\"acquisition\":[";
     for (int regime = 0; regime < groups; ++regime) {
@@ -348,10 +406,13 @@ void lifetime_diff(const fs::path& weights, unsigned stream) {
         for (unsigned t = 0; t < n; ++t) {
             const auto o = world.next(regime);
             const ft::Delivery d{model.tick, true, o.target, o.label};
-            const auto y = model.step_and_learn(o.frame, &d);
+            const auto y = playback ? playback->run(model, o, true, &d) : model.step_and_learn(o.frame, &d);
             visit.add(y, o, t, n, model.chosen, regime);
         }
         expected[regime] = model.chosen;
+#ifndef FREETOPO_BASELINE_HEADER
+        expected_generation[regime] = model.bank[model.chosen].generation;
+#endif
         if (regime) std::cout << ',';
         visit.print(regime, model.columns());
     }
@@ -363,9 +424,14 @@ void lifetime_diff(const fs::path& weights, unsigned stream) {
         Metric early_wrong;
         for (unsigned t = 0; t < n; ++t) {
             const auto o = world.next(regime);
-            const auto y = model.step(o.frame);
-            visit.add(y, o, t, n, model.chosen, expected[regime]);
-            if (t < n / 5 && static_cast<int>(model.chosen) != expected[regime]) early_wrong.add(y, o);
+            const auto y = playback ? playback->run(model, o, false, nullptr) : model.step(o.frame);
+            int target_slot = expected[regime];
+#ifndef FREETOPO_BASELINE_HEADER
+            if (!model.bank[target_slot].active || model.bank[target_slot].generation != expected_generation[regime])
+                target_slot = -1;
+#endif
+            visit.add(y, o, t, n, model.chosen, target_slot);
+            if (t < n / 5 && static_cast<int>(model.chosen) != target_slot) early_wrong.add(y, o);
         }
         if (k) std::cout << ',';
         std::cout << "{\"visit\":";
@@ -377,6 +443,7 @@ void lifetime_diff(const fs::path& weights, unsigned stream) {
     std::cout << "],\"expected\":";
     array_json(expected);
     std::cout << '}';
+    if (playback) playback->finish(model);
 }
 
 struct TimingCell {
@@ -392,8 +459,9 @@ std::array<uint64_t, 4> quantiles(std::vector<uint64_t>& samples) {
 }
 
 template <class Model>
-void time_cell(Model& model, const TimingCell& cell, unsigned n, std::ofstream& raw, uint64_t offset) {
-    prepare(model, cell.capacity, true);
+void time_cell(Model& model, const TimingCell& cell, unsigned n, std::ofstream& raw, uint64_t offset,
+               bool prepared = false) {
+    if (!prepared) prepare(model, cell.capacity, true);
     constexpr unsigned warm = 8192;
     World world(1520093u + cell.seed * 6173u);
     unsigned write_age = 0, other_route = 0;
@@ -467,7 +535,7 @@ void time_cell(Model& model, const TimingCell& cell, unsigned n, std::ofstream& 
     std::cout << '}';
 }
 
-void bind_cpu(unsigned core) {
+[[maybe_unused]] void bind_cpu(unsigned core) {
     if (core >= CPU_SETSIZE) throw std::runtime_error("invalid CPU");
     cpu_set_t affinity;
     CPU_ZERO(&affinity);
@@ -476,7 +544,7 @@ void bind_cpu(unsigned core) {
         throw std::runtime_error("setting CPU affinity failed");
 }
 
-void benchmark_paired(const fs::path& candidate, const fs::path& reference, const fs::path& samples,
+[[maybe_unused]] void benchmark_paired(const fs::path& candidate, const fs::path& reference, const fs::path& samples,
                       unsigned core, unsigned repetitions, unsigned n) {
     if (n < 4096 || n > 1000000 || !repetitions || repetitions > 100)
         throw std::runtime_error("invalid timing repetitions or sample count");
@@ -527,6 +595,7 @@ void benchmark_paired(const fs::path& candidate, const fs::path& reference, cons
 
 } // namespace
 
+#ifndef FREETOPO_PLAYBACK_ONLY
 int main(int argc, char** argv) try {
     if (argc < 5) throw std::runtime_error("expected mode, candidate checkpoint or directory, and output arguments");
     const std::string mode = argv[1];
@@ -603,3 +672,4 @@ int main(int argc, char** argv) try {
     std::cerr << error.what() << '\n';
     return 1;
 }
+#endif

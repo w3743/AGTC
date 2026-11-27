@@ -5,14 +5,16 @@
 #include <iostream>
 #include <new>
 
-namespace {
+namespace freetopo::allocation_probe {
 
 bool measure = false;
 std::uint64_t allocations = 0;
 
 void account() { allocations += measure; }
 
-}  // namespace
+}  // namespace freetopo::allocation_probe
+
+using freetopo::allocation_probe::account;
 
 // Link with --wrap to count C allocations from the runtime translation unit.
 extern "C" {
@@ -50,16 +52,19 @@ void* operator new(std::size_t n, std::align_val_t alignment) {
 
 void* operator new[](std::size_t n, std::align_val_t alignment) { return ::operator new(n, alignment); }
 
-void operator delete(void* p) noexcept { std::free(p); }
+[[gnu::noinline]] void operator delete(void* p) noexcept { std::free(p); }
 void operator delete[](void* p) noexcept { ::operator delete(p); }
 void operator delete(void* p, std::size_t) noexcept { ::operator delete(p); }
 void operator delete[](void* p, std::size_t) noexcept { ::operator delete(p); }
-void operator delete(void* p, std::align_val_t) noexcept { ::operator delete(p); }
+[[gnu::noinline]] void operator delete(void* p, std::align_val_t) noexcept { ::operator delete(p); }
 void operator delete[](void* p, std::align_val_t) noexcept { ::operator delete(p); }
 void operator delete(void* p, std::size_t, std::align_val_t) noexcept { ::operator delete(p); }
 void operator delete[](void* p, std::size_t, std::align_val_t) noexcept { ::operator delete(p); }
 
+#ifndef FREETOPO_ALLOCATOR_ONLY
 int main(int argc, char** argv) {
+    using freetopo::allocation_probe::allocations;
+    using freetopo::allocation_probe::measure;
     namespace ft = freetopo::v1;
     if (argc < 2) return 2;
 
@@ -116,3 +121,4 @@ int main(int argc, char** argv) {
               << ",\"frozen_groups\":" << frozen << ",\"checksum\":" << checksum << "}\n";
     return passed ? 0 : 1;
 }
+#endif
