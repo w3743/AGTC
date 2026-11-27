@@ -33,8 +33,8 @@ enum class ApoptosisPolicy { None, NaiveTTL, MemoryCurve };
 struct ApoptosisConfig {
     ApoptosisPolicy policy = ApoptosisPolicy::None;
     std::uint32_t ttl_ticks = 12000;
-    float s_min = 1.f, s_prob = 800.f, s_cons = 5600.f, s_max = 64000.f;
-    float r_death = .15f, alpha = 2.f;
+    float s_min = 1.f, s_prob = 800.f, s_cons = 12000.f, s_max = 128000.f;
+    float r_death_prob = .15f, r_death_cons = .10f, alpha = 3.f;
     std::uint32_t min_gap = 256, confirm_ticks = 16;
     std::uint32_t fresh_feedback_ticks = 64, probation_timeout = max_age;
 };
@@ -481,7 +481,7 @@ struct Group {
     Context equilibrium{};
     DeltaSlot delta;
     std::uint64_t start = 0, freeze = 0;
-    bool capped = false;
+    bool capped = false, spacing_evidence = false;
     bool active = false, pinned = false;
     std::uint32_t generation = 0, idle_ticks = 0, confirm_streak = 0;
     float stability = 0.f, wakeup_r = 0.f, quality_sum = 0.f;
@@ -537,7 +537,8 @@ public:
         if (config.policy == ApoptosisPolicy::MemoryCurve &&
             (!(config.s_min > 0.f && config.s_min <= config.s_prob && config.s_prob <= config.s_cons &&
                config.s_cons <= config.s_max && std::isfinite(config.s_max)) ||
-             !(config.r_death > 0.f && config.r_death < 1.f) ||
+             !(config.r_death_prob > 0.f && config.r_death_prob < 1.f &&
+               config.r_death_cons > 0.f && config.r_death_cons <= config.r_death_prob) ||
              !(config.alpha >= 0.f && std::isfinite(config.alpha)) ||
              !config.min_gap || !config.confirm_ticks || !config.probation_timeout)) return false;
         apoptosis_ = config;
@@ -568,6 +569,7 @@ public:
         pending_cue_ = CueWindow::Event::none;
         novelty_ = 0;
         have_cue_ = false;
+        spacing_match_ = spacing_allowed_ = spacing_evidence_ = false;
         routing_quality_ = 0.f;
         chosen = open_group = 0;
         allocated = 1;
@@ -654,6 +656,7 @@ private:
     CueWindow::Event pending_cue_ = CueWindow::Event::none;
     unsigned novelty_ = 0;
     bool have_cue_ = false;
+    bool spacing_match_ = false, spacing_allowed_ = false, spacing_evidence_ = false;
     float routing_quality_ = 0.f;
 
     static Context observed_context(const Frame& raw) {
@@ -703,19 +706,22 @@ private:
         if (allocated != groups) return groups;
         unsigned victim = groups;
         const bool curve = apoptosis_.policy == ApoptosisPolicy::MemoryCurve;
-        float lowest = 2.f;
+        float lowest = 0.f, victim_r = 1.f;
         std::uint32_t oldest = 0;
         for (unsigned slot = 1; slot < groups; ++slot) {
             const auto& group = bank[slot];
             if (slot == chosen || group.pinned || group.generation >= last_generation_ - 2) continue;
             const float r = curve ? group.retrievability() : 1.f;
-            if (victim == groups || (curve ? r < lowest : group.idle_ticks > oldest)) {
+            const float relative_s = curve ? group.stability / apoptosis_.s_cons : 1.f;
+            const float value = r * relative_s * relative_s;
+            if (victim == groups || (curve ? value < lowest : group.idle_ticks > oldest)) {
                 victim = slot;
-                lowest = r;
+                lowest = value;
+                victim_r = r;
                 oldest = group.idle_ticks;
             }
         }
-        if (victim != groups) retire(victim, ApoptosisEventKind::pressure_eviction, lowest);
+        if (victim != groups) retire(victim, ApoptosisEventKind::pressure_eviction, victim_r);
         return victim;
     }
 
@@ -740,21 +746,28 @@ private:
 
         unsigned winner = 0;
         float best = 1.e6f, runner_up = best;
+        float winner_physical = 0.f;
+        bool winner_uses_cue = false;
         bool familiar = false;
+        constexpr float cue_match = .70f, physical_match = 1.12f;
         for (unsigned g = 0; g < groups; ++g) {
             if (Lifecycle ? !bank[g].active : g >= allocated) continue;
             const auto& group = bank[g];
             const float physical = context_routing == ContextRouting::cues_only
                 ? 0.f : residual_distance(residual, group.residual);
             const bool use_cue = have_cue_ && context_routing != ContextRouting::residual_only && group.cues.size;
-            const float cue_cost = use_cue ? 15.f * std::max(0.f, .70f - match_[g]) : 0.f;
+            const float cue_cost = use_cue ? 15.f * std::max(0.f, cue_match - match_[g]) : 0.f;
             const float score = cue_cost + std::min(4.f, physical);
             if (score < best) {
-                if constexpr (Lifecycle) runner_up = best;
+                if constexpr (Lifecycle) {
+                    runner_up = best;
+                    winner_physical = physical;
+                    winner_uses_cue = use_cue;
+                }
                 winner = g;
                 best = score;
             } else if constexpr (Lifecycle) runner_up = std::min(runner_up, score);
-            familiar |= (!use_cue || match_[g] >= .515f) && physical <= 1.12f;
+            familiar |= (!use_cue || match_[g] >= .515f) && physical <= physical_match;
         }
 
         const bool has_open = !Lifecycle || open_group < groups;
@@ -771,12 +784,6 @@ private:
         // A pressure eviction may only consider losers of this tick's competition.
         switches += winner != chosen;
         chosen = winner;
-        if constexpr (Lifecycle) {
-            if (apoptosis_.policy == ApoptosisPolicy::MemoryCurve && chosen &&
-                bank[chosen].idle_ticks >= apoptosis_.min_gap)
-                routing_quality_ = std::clamp(.25f * (runner_up - best), 0.f, 1.f) *
-                    std::max(0.f, 1.f - .25f * residual_distance(residual, bank[chosen].residual));
-        }
         if (learn && (!has_open || bank[open_group].freeze) && completed && growth &&
             (Lifecycle || allocated < groups)) {
             if (familiar) novelty_ = 0;
@@ -801,6 +808,20 @@ private:
                     if (recruit(sample, candidate_, pending_residual_, donor)) novelty_ = 0;
                 }
             }
+        }
+        if constexpr (Lifecycle) {
+            if (apoptosis_.policy != ApoptosisPolicy::MemoryCurve || !chosen) return;
+            const bool dynamics_only = context_routing == ContextRouting::residual_only;
+            const bool cue_agrees = winner_uses_cue && match_[chosen] >= cue_match;
+            spacing_match_ = (dynamics_only || cue_agrees) && winner_physical <= physical_match;
+            spacing_allowed_ = spacing_match_ && open_group == groups && !novelty_;
+            if (!spacing_allowed_) return;
+            // A latched cue can agree during fallback until the next write. Require
+            // fresh, completed evidence from inside the same uninterrupted streak.
+            spacing_evidence_ = dynamics_only ? winner_physical < .65f : completed;
+            if (bank[chosen].idle_ticks >= apoptosis_.min_gap)
+                routing_quality_ = std::clamp(.25f * (runner_up - best), 0.f, 1.f) *
+                    (1.f - .25f * winner_physical);
         }
     }
 
@@ -913,7 +934,7 @@ private:
         if constexpr (Lifecycle) {
             const auto& selected = bank[chosen];
             const auto source_age = tick - ticket.source;
-            if (apoptosis_.policy == ApoptosisPolicy::MemoryCurve && physical && chosen && ticket.group == chosen &&
+            if (spacing_allowed_ && physical && ticket.group == chosen &&
                 selected.idle_ticks >= apoptosis_.min_gap && source_age <= selected.confirm_streak) {
                 const float residual = std::max(std::abs(delivery.target[0] - ticket.prediction[0]),
                                                 std::abs(delivery.target[1] - ticket.prediction[1]));
@@ -936,15 +957,24 @@ private:
         for (unsigned slot = 1; slot < groups; ++slot) {
             auto& group = bank[slot];
             if (!group.active || group.pinned) continue;
-            if (slot == chosen) {
-                if (!curve || group.idle_ticks < apoptosis_.min_gap) {
-                    group.idle_ticks = 0;
+            const bool selected = slot == chosen;
+            if (selected && (!curve || (!group.freeze && slot == open_group) ||
+                             (spacing_match_ && group.idle_ticks < apoptosis_.min_gap))) {
+                group.idle_ticks = 0;
+                continue;
+            }
+            if (selected && curve && group.freeze && spacing_allowed_) {
+                if (!group.confirm_streak) group.wakeup_r = group.retrievability();
+                group.spacing_evidence |= spacing_evidence_;
+                if (group.confirm_streak < apoptosis_.confirm_ticks) {
+                    const float quality = routing_quality_ + (1.f - routing_quality_) * corroboration;
+                    group.quality_sum += quality;
+                    ++group.confirm_streak;
+                }
+                if (group.confirm_streak < apoptosis_.confirm_ticks || !group.spacing_evidence) {
+                    if (group.idle_ticks < last_generation_) ++group.idle_ticks;
                     continue;
                 }
-                if (!group.confirm_streak) group.wakeup_r = group.retrievability();
-                const float quality = routing_quality_ + (1.f - routing_quality_) * corroboration;
-                group.quality_sum += quality;
-                if (++group.confirm_streak < apoptosis_.confirm_ticks) continue;
                 const float gap = 1.f - group.wakeup_r;
                 const float old = group.stability;
                 // A quadratic spacing effect requires only multiplications.
@@ -957,12 +987,16 @@ private:
                         group.generation, group.wakeup_r, old, group.stability};
                 }
                 group.idle_ticks = group.confirm_streak = 0;
+                group.spacing_evidence = false;
                 group.wakeup_r = group.quality_sum = 0.f;
                 continue;
             }
             group.confirm_streak = 0;
+            group.spacing_evidence = false;
             group.wakeup_r = group.quality_sum = 0.f;
             if (group.idle_ticks < last_generation_) ++group.idle_ticks;
+            // Retire a bank only after the router hands off to another bank.
+            if (selected) continue;
             if (!curve) {
                 if (group.idle_ticks > apoptosis_.ttl_ticks)
                     retire(slot, ApoptosisEventKind::natural_death, 1.f);
@@ -972,7 +1006,8 @@ private:
             const bool protected_open = slot == open_group && !group.freeze &&
                 tick + 1 - group.start <= apoptosis_.probation_timeout && group.feedback_tick &&
                 tick + 1 - group.feedback_tick <= apoptosis_.fresh_feedback_ticks;
-            if (r < apoptosis_.r_death && !protected_open)
+            const float death = group.freeze ? apoptosis_.r_death_cons : apoptosis_.r_death_prob;
+            if (r < death && !protected_open)
                 retire(slot, ApoptosisEventKind::natural_death, r);
         }
     }
@@ -983,8 +1018,11 @@ private:
         for (int i = 0; i < inputs; ++i)
             raw[i] = std::isfinite(frame[i]) ? std::clamp(frame[i], -1.e6f, 1.e6f) : 0.f;
         const auto sample = observed_context(raw);
+        if constexpr (Lifecycle) {
+            routing_quality_ = 0.f;
+            spacing_match_ = spacing_allowed_ = spacing_evidence_ = false;
+        }
         if (context_routing != ContextRouting::disabled) compete<Lifecycle>(raw, sample, learn);
-        else if constexpr (Lifecycle) routing_quality_ = 0.f;
         const auto x = predictor_.apply(raw);
         last_route = route(sample);
         last_feature = model.recurrence == RecurrenceMode::FlooredSoftsignMGU
@@ -1011,8 +1049,10 @@ private:
                     open.freeze = tick + 1;
                     open.capped = !enough;
                     if constexpr (Lifecycle) {
-                        if (apoptosis_.policy == ApoptosisPolicy::MemoryCurve && !open.pinned)
-                            open.stability = std::max(open.stability, apoptosis_.s_cons);
+                        if (apoptosis_.policy == ApoptosisPolicy::MemoryCurve) {
+                            if (!open.pinned) open.stability = std::max(open.stability, apoptosis_.s_cons);
+                            open_group = groups;
+                        }
                     }
                 }
             }
