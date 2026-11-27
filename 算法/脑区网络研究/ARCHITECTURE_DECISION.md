@@ -1,0 +1,29 @@
+# Architecture decision for `brain/main`
+
+**Selected research backbone: EdgeSelfGen-Scale.** Use the PredCode predictive-coding front end, DevGrow self-generating sparse columns, and constant-`K` recruitment from 16 to 32 resident columns (16 → 20 → 24 → 28 → 32). Each learned group consolidates its own parameters and readouts bit-exactly. Native `step_and_learn()` uses normalized class centers for recall and diagonal recursive least squares (Diag-RLS) for tracking, all in C++20. The [Scale runtime](edge_scale_v1_runtime.hpp) and [native benchmark](edge_scale_v1_bench.cpp) are the reference implementation.
+
+## Three-seed evidence
+
+| Result | Online and offline research evidence |
+| --- | --- |
+| Strict no-curriculum OOD | Nominal-only training produced **88.53 ± 2.83%** recall and **0.0511 ± 0.0020** tracking RMSE. Relative to matched Blind-Gated MambaSSM, recall rose **74.02 percentage points** and RMSE fell **71.4%**, with both improvements in **3/3** seeds. |
+| Five-regime lifetime | All five consolidated groups stayed byte-identical from freeze to tour end in **3/3** seeds. The coverage-aware follow-up gave **91.21–96.67%** macro recall in the first 20% of the feedback-free returns across the three original and three fresh streams. The original fixed-credit comparison gave **27.46%** for StaticSparse, **13.98%** for Mamba and **31.46%** for Transformer. Scale's original fixed-credit mean was **81.65%** because two streams froze Regime 4 before seeing all classes. |
+| Constant active work | With the five-group limit and fixed eligible sets, steady-state routing and updates are **O(1)** in resident pool size over the tested range. The repeated C++20 `step_and_learn()` p99 at 16 / 20 / 24 / 28 / 32 columns was **2.6 / 2.6 / 2.6 / 2.6 / 2.6 µs** on x86-64 and **8.5 / 8.8 / 8.6 / 8.6 / 8.6 µs** on WSL2 ARM64. The original ARM64 run had more variable tails. Resident memory grows with the pool, and call timing depends on host scheduling. |
+| FP32 parity and structure | **75/75** model × seed × capacity cases passed both native APIs against the FP32 reference. The largest reported absolute error was **5.25 × 10⁻⁶** for predictions. Projection and modality-preference alignment had **Holm-adjusted p = 0.00146** for each statistic in each seed under the conditional null. |
+
+Sources for these results are the [Scale report](runs/edge_scale_v1/README.md), [native parity gate](runs/edge_scale_v1/edge_scale_v1_raw/gate.json), [coverage follow-up](runs/edge_scale_v1/edge_scale_v1_raw/coverage_audit.json), and repeated timing summaries for [x86-64](runs/edge_scale_v1/edge_scale_v1_raw/x86_repeat.json) and [ARM64](runs/edge_scale_v1/edge_scale_v1_raw/arm_repeat.json).
+
+The preceding **EdgeSelfGen v2** reached **99.58 ± 0.72%** immediate online recall in the first window of both continuous returns. Matched Nominal and Earlier Rule probes each had **3/3** bit-exact zero-forgetting results on both CPUs. The v2 model object was **297,096 bytes** (297 KB). With nonzero glare, mud, and frozen-camera inputs and writes during the fault, 512-tick nonvisual recall was **99.91 ± 0.15%**, **98.96 ± 0.69%**, and **100.00 ± 0.00%**, respectively. [EdgeSelfGen v2 report](runs/edge_online_selfgen_v2/README.md)
+
+**PredDelta-FreeTopo** is the leading long-horizon exact-anchor candidate. It reached **75.3 ± 4.7%** at nominal age 512 and **74.7 ± 4.3%** at age 1024. Strict OOD exact-anchor recall averaged **8.2 ± 0.8%** across ages at **6.25%** chance, and joint live return retention passed in **0/3** seeds. The fitted descriptor received additional key and write supervision. Promotion depends on closing the fair-supervision and OOD-anchor gaps on `brain/exp-preddelta-fair`. [Architecture selection v2 report](runs/arch_select_v2/README.md)
+
+## Four open research gaps
+
+1. **Adversarial identifiability and feedback.** On `brain/exp-adversarial-stress`, test regimes with indistinguishable physical statistics and sparse, delayed, 10%-noisy feedback. Measure group selection, class coverage at freeze, and both acquisition and return recall. The five-regime Scale experiment used separated physical statistics and per-tick acquisition feedback.
+2. **Timescale development from a symmetric prior.** Use the same branch to start with symmetric, zero-prior `τ_m` and test whether recruitment and task-specific timescales emerge consistently. Include matched nulls and held-out lesions. The v2 strict timescale double dissociation passed in 0/3 seeds.
+3. **Fair supervision and exact-anchor OOD.** On `brain/exp-preddelta-fair`, compare matched-auxiliary and zero-auxiliary conditions in `arch_select_v3`. Test a PredCode OOD anchor and isolated per-group Delta-Rule slots with fixed exact-age probes, acquisition and both-return retention.
+4. **Differentiable routing and selective column state.** On `brain/exp-diff-routing`, compare continuous sparse Entmax routing with Top-K + straight-through estimation. Isolate the effect of an intra-column selective SSM under matched supervision, active MACs and memory budgets. Measure actual native execution alongside accuracy and routing sparsity.
+
+## AGENTS.md and RK3588 acceptance
+
+The selected backbone is an **offline research** decision. The C++20 inference and online-update evidence comes from a desktop x86-64 host and a desktop ARM64 host under WSL2. Python/PyTorch/CUDA are used for offline training and evaluation orchestration. RK3588 board validation remains pending. Before vehicle acceptance, record the target build and dependencies, control cycle and deadlines, target-board baseline and regression data, end-to-end and tail latency, jitter, resource use, sustained temperature and power, and abnormal and recovery behavior. Real-time worst-case bounds and the target-board limits remain to be established. [Repository AGENTS.md](../../AGENTS.md)
