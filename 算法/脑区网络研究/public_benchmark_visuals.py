@@ -143,19 +143,23 @@ def replay_data():
     return traces, cards
 
 
-def tile(scene, step, width, font, small):
+def tile(scene, step, width, font, small, labels=True):
     w = width // 2
     height = round(w * 2 / 3)
     band = 43
-    board = Image.new("RGB", (width, 2 * (height + band) + 19), "#121f32")
+    top = 19 if labels else 0
+    board = Image.new("RGB", (width, 2 * (height + band) + top), "#121f32")
     draw = ImageDraw.Draw(board)
-    draw.text((6, 2), f"{SCENES[scene[0]]}  /  seed 90000000  /  step {step + 1}",
-              font=small, fill="#edf4fd")
+    if labels:
+        draw.text((6, 2), f"{SCENES[scene[0]]}  /  seed 90000000  /  step {step + 1}",
+                  font=small, fill="#edf4fd")
     for i, trace in enumerate(scene[1]):
         frame, _, _, reward, total, status, _, meta = trace[min(step, len(trace) - 1)]
-        x, y = (i % 2) * w, 19 + (i // 2) * (height + band)
+        x, y = (i % 2) * w, top + (i // 2) * (height + band)
         panel = Image.fromarray(frame).resize((w - 2, height), Image.Resampling.BILINEAR)
         board.paste(panel, (x + 1, y))
+        if not labels:
+            continue
         text_y = y + height
         color = "#80edbe" if status == "LANDED" else "#ffab9a" if status == "CRASHED" else "#edf4fd"
         title = f"{MODELS[i]}  {status}"
@@ -180,7 +184,8 @@ def selected(trace, stride):
 
 def make_gif(traces, font, small):
     dest = ROOT / "lunarlander_splitscreen.gif"
-    for width, stride, palette in [(448, 5, 64), (400, 6, 48), (360, 7, 40), (320, 8, 32)]:
+    for width, stride, palette in [(448, 5, 64), (400, 6, 48), (360, 7, 40), (320, 8, 32),
+                                   (320, 11, 24), (320, 14, 16)]:
         frames = []
         durations = []
         for k in range(3):
@@ -210,9 +215,13 @@ p{color:#b8cbe4;margin:0 0 18px}
 button,select{font:inherit;background:#192d48;color:#edf4fd;border:1px solid #4d6b8f;padding:6px 11px;border-radius:6px}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #93d5ff}
 #scrub{flex:1;min-width:110px}
-#frame{display:block;width:min(100%,760px);margin:auto;border-radius:8px;image-rendering:auto}
+#flight{position:relative;width:min(100%,760px);margin:auto}
+#frame{display:block;width:100%;border-radius:8px}
+#hud{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,1fr)}
+.flight-panel{position:relative}.readout{position:absolute;bottom:2%;left:3%;font-size:clamp(9px,1.7vw,16px);line-height:1.15}
+.readout span{color:#c7d7e9}.landed{color:#80edbe}.crashed{color:#ffab9a}
 #cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-#cards[hidden],#frame[hidden]{display:none}
+#cards[hidden],#flight[hidden],#frame[hidden]{display:none}
 section{padding:12px;background:#15243b;border:1px solid #314762;border-radius:8px}
 section h2{margin:0;font-size:16px}
 section p{font-size:12px;margin:5px 0 9px}
@@ -229,14 +238,14 @@ border-radius:3px;font-size:clamp(8px,2vw,15px);color:#111b2b;background:#f7faff
 <button id="back" aria-label="Previous frame">◀</button><button id="play">Play</button>
 <button id="next" aria-label="Next frame">▶</button><input id="scrub" type="range" min="0" value="0" aria-label="Replay frame">
 <output id="counter"></output></div>
-<img id="frame" alt="Actual Gymnasium LunarLander render with four policy scores">
+<div id="flight"><img id="frame" alt="Actual Gymnasium LunarLander render"><div id="hud"></div></div>
 <div id="cards" hidden></div></main>
 <script id="data" type="application/json">__DATA__</script>
 <script>
 const data=JSON.parse(document.querySelector('#data').textContent);
 const byId=id=>document.getElementById(id);
 const menu=byId('scene'),scrub=byId('scrub'),frame=byId('frame'),cards=byId('cards');
-const play=byId('play'),counter=byId('counter');
+const play=byId('play'),counter=byId('counter'),flight=byId('flight'),hud=byId('hud');
 const names=['FreeTopo','MambaSSM','CausalTransformer','GRU'];
 const escStatus=s=>s==='PLAYING'?'':s.toLowerCase();
 let selected=0,index=0,timer=null;
@@ -261,13 +270,18 @@ function cardPanel(trace,name){
 function draw(){
   index=Math.max(0,Math.min(index,maxIndex()));scrub.max=maxIndex();scrub.value=index;
   const isCards=selected===data.scenes.length;
-  frame.hidden=isCards;cards.hidden=!isCards;
+  frame.hidden=isCards;flight.hidden=isCards;cards.hidden=!isCards;
   if(isCards){
     cards.innerHTML=data.cards.map((trace,i)=>cardPanel(trace,names[i])).join('');
     counter.value='Flip '+(index+1)+' / '+(maxIndex()+1);
   } else {
-    const [step,image]=data.scenes[selected].frames[index];
+    const [step,image,readouts]=data.scenes[selected].frames[index];
     frame.src='data:image/webp;base64,'+image;
+    hud.innerHTML=readouts.map(([reward,total,status,bank],i)=>
+      '<div class="flight-panel"><div class="readout"><b class="'+status.toLowerCase()+'">'+
+      names[i]+' · '+status+'</b><br><span>r '+reward.toFixed(1)+' · Σ '+total.toFixed(1)+
+      '</span>'+(i===0?'<br><span>'+(bank?'Bank '+bank[0]+' · R '+bank[1].toFixed(2)+
+      ' · S '+bank[2].toFixed(0):'Base policy · R/S off')+'</span>':'')+'</div></div>').join('');
     counter.value='Step '+(step+1)+' · '+(index+1)+' / '+(maxIndex()+1);
   }
 }
@@ -288,19 +302,27 @@ draw();
 
 def make_html(traces, cards, font, small):
     path = ROOT / "public_benchmarks_replay.html"
-    for width, stride, quality in [(464, 5, 54), (400, 6, 48), (376, 8, 46), (352, 10, 42),
-                                   (328, 12, 38), (320, 15, 35)]:
+    for width, stride, quality in [(400, 6, 45), (376, 8, 43), (352, 10, 40),
+                                   (328, 12, 36), (320, 15, 33), (320, 20, 30), (320, 26, 27)]:
         scenes = []
         for i, trace in enumerate(traces):
             frames = []
             for step in selected(trace, stride):
                 stream = io.BytesIO()
-                tile((i, trace), step, width, font, small).save(stream, "WEBP", quality=quality)
-                frames.append([step, base64.b64encode(stream.getvalue()).decode("ascii")])
+                tile((i, trace), step, width, font, small, labels=False).save(stream, "WEBP",
+                                                                            quality=quality)
+                readouts = []
+                for episode in trace:
+                    _, _, _, r, total, status, _, bank = episode[min(step, len(episode) - 1)]
+                    readouts.append([round(r, 2), round(total, 2), status,
+                                     [bank[0], round(bank[1], 3), round(bank[2], 1)] if bank else None])
+                frames.append([step, base64.b64encode(stream.getvalue()).decode("ascii"), readouts])
             scenes.append({"name": SCENES[i], "frames": frames})
         text = HTML.replace("__DATA__", json.dumps(dict(scenes=scenes, cards=cards), separators=(",", ":")))
         if len(text.encode("utf-8")) < HTML_LIMIT:
             path.write_text(text, encoding="utf-8")
+            print(f"HTML replay {path.stat().st_size:,} bytes, width {width}, sample stride {stride}",
+                  flush=True)
             return
     raise RuntimeError("Replay exceeds size budget")
 

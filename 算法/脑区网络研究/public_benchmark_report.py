@@ -38,7 +38,8 @@ def verdict_line(label, vals, decimals):
         best = beats[0]
         diff = vals[best] - vals["FreeTopo"]
         seed_count = int((diff > 0).sum())
-        rivals = ", ".join(beats)
+        rivals = (beats[0] if len(beats) == 1 else
+                  ", ".join(beats[:-1]) + (", and " if len(beats) > 2 else " and ") + beats[-1])
         return (f"- **{label}.** {rivals} beat FreeTopo by three-seed mean. {best} led "
                 f"with {vals[best].mean():.{decimals}f} versus {vals['FreeTopo'].mean():.{decimals}f} "
                 f"and scored higher in {seed_count}/3 paired seeds.")
@@ -61,6 +62,11 @@ def describe_training(data):
         if path.exists():
             sha = path.read_text(encoding="utf-8").splitlines()[0]
             lines.append(f"| {title} | `{sha}` | `bash public_benchmark_run.sh {filename}` |")
+    repair = directory / "provenance-sensor-fix.log"
+    if repair.exists():
+        sha = repair.read_text(encoding="utf-8").strip()
+        lines.append(f"| FreeTopo LunarLander reruns after buffer fix | `{sha}` | "
+                     "`public_benchmark.py train --task lunar --family FreeTopo`, then tour per seed |")
     return lines
 
 
@@ -104,6 +110,20 @@ def report(data):
     lines.append(verdict_line("Flight tour return macro mean",
                               {f: v.mean(1) for f, v in returned.items()}, 2))
     lines.append("")
+    ft_tour = lunar["FreeTopo"]["trials"]
+    ft_after = np.array([[row["mean"] for row in t["tour"]["after"]] for t in ft_tour])
+    ft_retention = (returned["FreeTopo"] - ft_after).mean(1).mean()
+    leads_retention = all(
+        ft_retention > (returned[f] - np.array([[row["mean"] for row in t["tour"]["after"]]
+                                              for t in lunar[f]["trials"]])).mean()
+        for f in MODELS if f != "FreeTopo"
+    )
+    if leads_retention:
+        lines.append(f"FreeTopo had the smallest average deterioration across the flight tour "
+                     f"({ft_retention:+.2f} points from end-of-acquisition scores). Its acquisition scores "
+                     f"averaged {ft_after.mean():.2f} and its final return averaged "
+                     f"{returned['FreeTopo'].mean():.2f}. Preserving low scores offers limited evidence "
+                     "of useful continual control.")
     ft = trial_metric(lunar["FreeTopo"]["trials"], "nominal")
     random = np.asarray([t["mean"] for t in data["tasks"]["lunar"]["random"]])
     if ft.mean() < random.mean():
@@ -150,7 +170,7 @@ def report(data):
     lines.extend([
         "Concentration and RepeatPrevious expose categorical observations. The continuous fault protocol "
         "is inapplicable to both games. CartPole uses independent 20% zero dropout and additive ±4 impulses "
-        "with 5% probability per channel per step. Both fault conditions are eval-only.",
+        "with 5% probability per channel per step. CartPole corruption is eval-only.",
         "", "### Concentration budget check", "",
     ])
     table(lines, ["Model", "393,216 steps", "1,572,864 steps", "Extended − initial"], [
@@ -201,10 +221,13 @@ def report(data):
     table(lines, ["Task", "Paired observations", "Clean after PredCode", "Corrupted input", "Corrupted after PredCode"],
           [[TASKS[t], str(audit[t]["samples"]), *(f"{x:.4f}" for x in audit[t]["overall_rmse"])]
            for t in ("cart", "lunar")])
+    clean_error = audit["lunar"]["channel_rmse"][0][5]
     lines.extend([
         "A filter can reduce impulse error while discarding valid discontinuities or flattening repeated "
         "measurements. The public observations contain genuine zero values and abrupt dynamics, so the filter's "
-        "assumptions are imperfect. The full models also differ in their recurrent representation and "
+        f"assumptions are imperfect. On clean LunarLander, angular velocity had {clean_error:.3f} RMSE "
+        "under the filter, the largest clean error of the eight channels. The full models also differ in "
+        "their recurrent representation and "
         "optimization landscape. These data establish which policies fail the tasks and quantify the signal "
         "distortion. Attribution of the return gap to PredCode requires a retrained ablation.",
         "",
@@ -253,6 +276,14 @@ def report(data):
                      str(sum(b is not None for b in tour["routing"]["banks"]))])
     table(lines, ["Seed", "Recruits", "Consolidations", "Spaced boosts", "Deaths", "Pressure evictions",
                   "Final banks"], rows)
+    if not any(event[1] in ("spacing", "natural_death", "pressure_eviction")
+               for t in ft_tour for event in t["tour"]["events"]):
+        lines.extend([
+            "The tours exercised recruitment and consolidation. All three had zero spaced boosts, "
+            "natural deaths and pressure evictions. Evidence for spacing and apoptosis comes from the "
+            "scripted boundary tests. The public tour measured the full strategy's returns.",
+            "",
+        ])
     lines.extend([
         "Bank 0 counts toward consolidation and is pinned. Other slots use the v2 retrievability "
         "formula `R = S / (S + d)`, probation/consolidation stability 800/12,000, thresholds 0.15/0.10, "
@@ -315,10 +346,17 @@ def report(data):
         "seeds were fixed before training. No OOD observation was used in training.",
         "- **Budgets.** 393,216 transitions per seed for RepeatPrevious and CartPole, 1,572,864 for "
         "Concentration including its extension, and 786,432 for nominal LunarLander. The tour adds "
-        "1,048,576 transitions per seed. All three stage-one POPGym tasks and LunarLander start from scratch.",
+        "1,048,576 transitions per seed. All three stage-one POPGym tasks and LunarLander start from scratch. "
+        "The retained comparison uses 50,331,648 training transitions.",
         "- **Observation interface.** Discrete observations are one-hot, MultiDiscrete values are scaled "
         "per component, and Box features use upstream values. No task identity, hidden deck state, heuristic "
         "demonstrations or action masks enter PPO. Rendering reads match state for the replay alone.",
+        "- **Sensor buffer correction.** An initial FreeTopo run could retain a view of a simulator input "
+        "that was overwritten after inference, falsely triggering hold rejection. PredCode now owns its "
+        "previous observation. All three FreeTopo LunarLander policies were retrained from their initial "
+        "seeds, then reran the flight tour. The CartPole trainer already passed independent observation "
+        "snapshots. Its frozen evaluation was repeated with the ownership fix. Pre-fix results were excluded "
+        "from the final tables and archived in the ignored raw directory.",
         "",
         "| Phase | Launch HEAD | Command |",
         "| --- | --- | --- |",
