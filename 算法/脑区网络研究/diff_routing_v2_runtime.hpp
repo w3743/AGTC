@@ -141,10 +141,14 @@ struct RoutingAudit {
     }
 };
 
-template<int BoundedKind>
+enum class MGUCentring { gate_and_drive, gate_only, none };
+
+template<int BoundedKind, MGUCentring Centring = MGUCentring::gate_and_drive>
 struct CandidateImpl {
     static constexpr bool convex_mgu = BoundedKind == diff_routing_v5::kind;
     static constexpr bool centered = BoundedKind == diff_routing_v4::kind || convex_mgu;
+    static constexpr bool center_gate = centered && (!convex_mgu || Centring != MGUCentring::none);
+    static constexpr bool center_drive = centered && (!convex_mgu || Centring == MGUCentring::gate_and_drive);
     const int kind;
     std::array<Slot, groups> slot;
     Linear<width, outputs> head;
@@ -313,16 +317,20 @@ struct CandidateImpl {
         return r;
     }
 
+    const Frame& fast_gate_input(const Frame& x, const Slot& s, Frame& local) const {
+        if constexpr (center_gate) {
+            if (chosen) {
+                local = diff_routing_v4::centered_input(x, s.prototype, slot[0].prototype);
+                return local;
+            }
+        }
+        return x;
+    }
+
     Feature bounded_sparse(const Frame& x, Slot& s) {
         Feature fast{};
         Frame local;
-        const Frame* fast_input = &x;
-        if constexpr (centered) {
-            if (chosen) {
-                local = diff_routing_v4::centered_input(x, s.prototype, slot[0].prototype);
-                fast_input = &local;
-            }
-        }
+        const auto& fast_input = fast_gate_input(x, s, local);
         constexpr float limit = centered ? diff_routing_v4::drive_limit : drive_limit;
         for (int lane = 0; lane < active; ++lane) {
             const int index = last_route.ids[lane];
@@ -331,15 +339,15 @@ struct CandidateImpl {
             const float w = last_route.weights[lane];
             const auto& c = s.columns[index];
             const auto& m = s.modulation[index];
-            const auto& input = slow ? x : *fast_input;
-            auto drive = c.drive(input);
+            const auto& gate_input = slow ? x : fast_input;
+            auto drive = c.drive(center_drive ? gate_input : x);
             auto& state = s.states[index];
             if constexpr (!convex_mgu)
                 for (float& v : drive) v /= 1.f + (1.f / limit) * std::abs(v);
             for (const auto& e : c.edges) drive[e.target] += e.weight * state[e.source];
             const float remainder = 1.f - w;
             const float exposure = slow ? 1.f : w * (2.f - w) * (1.f + remainder * remainder);
-            const float gate = (convex_mgu ? std::min(exposure, 1.f) : exposure) * sigmoid(m.gate(input)[0]);
+            const float gate = (convex_mgu ? std::min(exposure, 1.f) : exposure) * sigmoid(m.gate(gate_input)[0]);
             for (int j = 0; j < width; ++j) {
                 const float gain = m.rate[j] * gate;
                 if constexpr (convex_mgu)

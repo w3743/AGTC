@@ -4,7 +4,10 @@
 #undef main
 #include "diff_routing_v2_runtime.hpp"
 
-#if defined(DIFF_ROUTING_V5)
+#if defined(DIFF_ROUTING_V6)
+using Candidate = diff_routing_v2::CandidateImpl<diff_routing_v5::kind,
+    diff_routing_v2::MGUCentring::DIFF_ROUTING_V6>;
+#elif defined(DIFF_ROUTING_V5)
 using Candidate = diff_routing_v2::CandidateImpl<diff_routing_v5::kind>;
 #elif defined(DIFF_ROUTING_V4)
 using Candidate = diff_routing_v2::CandidateImpl<diff_routing_v4::kind>;
@@ -14,7 +17,7 @@ using Candidate = diff_routing_v2::CandidateImpl<diff_routing_v2::bounded_kind>;
 using diff_routing_v2::Candidate;
 #endif
 
-#if defined(DIFF_ROUTING_V3) || defined(DIFF_ROUTING_V4) || defined(DIFF_ROUTING_V5)
+#if defined(DIFF_ROUTING_V3) || defined(DIFF_ROUTING_V4) || defined(DIFF_ROUTING_V5) || defined(DIFF_ROUTING_V6)
 #define DIFF_ROUTING_AUDIT_BOUNDS
 #endif
 
@@ -161,6 +164,46 @@ void diff_ood(const fs::path& weights, unsigned seed, int impairment, int lesion
     std::cout << "}\n";
 }
 
+#ifdef DIFF_ROUTING_V6
+struct TransitionProbe {
+    Metric base, no_intercept;
+    uint64_t fast_gates = 0, sigmoid_tails = 0;
+    std::array<double, 2> intercept_squares{};
+
+    void record(const Candidate& model, const Frame& x, const Output& y, const Observation& o) {
+        const auto& slot = model.slot[model.chosen];
+        base.add(model.head(model.last_feature), o);
+        auto without_intercept = y;
+        for (int axis = 0; axis < 2; ++axis) {
+            const float intercept = slot.learner.correction[axis][width];
+            intercept_squares[axis] += static_cast<double>(intercept) * intercept;
+            without_intercept[classes + axis] -= intercept;
+        }
+        no_intercept.add(without_intercept, o);
+        if (!model.chosen || !model.bounded()) return;
+        Frame local;
+        const auto& gate_input = model.fast_gate_input(x, slot, local);
+        for (int lane = 0; lane < 2; ++lane) {
+            const int id = model.last_route.ids[lane];
+            if (id < 0) continue;
+            const float gate = sigmoid(slot.modulation[id].gate(gate_input)[0]);
+            ++fast_gates;
+            sigmoid_tails += gate <= .05f || gate >= .95f;
+        }
+    }
+
+    void print(std::ostream& out) const {
+        out << ",\"stage0_base\":";
+        base.print(out);
+        out << ",\"without_frozen_intercept\":";
+        no_intercept.print(out);
+        out << ",\"intercept_rms_by_axis\":[" << std::sqrt(intercept_squares[0] / base.count)
+            << ',' << std::sqrt(intercept_squares[1] / base.count) << ']'
+            << ",\"recruited_fast_gates\":" << fast_gates << ",\"sigmoid_tail_gates\":" << sigmoid_tails;
+    }
+};
+#endif
+
 void diff_lifetime(const fs::path& weights, unsigned seed) {
     auto model = load_candidate(weights);
     World world(7654419u + seed * 92393u);
@@ -206,9 +249,15 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
         std::array<Metric, 2> routing_split{};
         std::array<float, 2> state_max{}, feature_max{}, feature_rms_max{}, tracking_max{};
 #endif
+#ifdef DIFF_ROUTING_V6
+        std::array<TransitionProbe, 2> probes{};
+#endif
         unsigned wrong = 0, first_correct = n;
         for (int t = 0; t < n; ++t) {
             const auto o = world.next(regime);
+#ifdef DIFF_ROUTING_V6
+            auto predictor_before_step = model.predictor;
+#endif
             const auto y = model.step(o.frame);
             audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax(), model.normalized_readout());
             const bool right = model.chosen == static_cast<unsigned>(group_for_regime[regime]);
@@ -229,6 +278,9 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
                 feature_rms_max[right] = std::max(feature_rms_max[right], std::sqrt(dot(z, z) / width));
                 for (int j = 0; j < 2; ++j)
                     tracking_max[right] = std::max(tracking_max[right], std::abs(y[classes + j] - o.target[j]));
+#endif
+#ifdef DIFF_ROUTING_V6
+                probes[right].record(model, predictor_before_step.apply(o.frame), y, o);
 #endif
             }
             if (t >= n - n / 5) late.add(y, o);
@@ -255,7 +307,11 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
             std::cout << ",\"max_abs_active_state\":" << state_max[right]
                       << ",\"max_abs_feature\":" << feature_max[right]
                       << ",\"max_feature_rms\":" << feature_rms_max[right]
-                      << ",\"max_abs_tracking_error\":" << tracking_max[right] << '}';
+                      << ",\"max_abs_tracking_error\":" << tracking_max[right];
+#ifdef DIFF_ROUTING_V6
+            probes[right].print(std::cout);
+#endif
+            std::cout << '}';
         }
         std::cout << '}';
 #endif

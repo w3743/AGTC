@@ -49,6 +49,9 @@ class Mirror(scale.Mirror):
     def local_input(self, x, group, slow):
         return x
 
+    def drive_input(self, x, local):
+        return local
+
     def features(self, raw):
         pieces = (raw[:6], raw[6:12], raw[12:15], raw[15:18])
         useful = [p[(p != 0) & (abs(p) <= 3)] for p in pieces]
@@ -94,7 +97,8 @@ class Mirror(scale.Mirror):
             col = columns[slot]
             slow, write = lane == 2, x[47] > F(.5)
             local = self.local_input(x, group, slow)
-            v = self.weights["proj.weight"].reshape(16, W, X)[col] @ local + self.weights["proj.bias"].reshape(16, W)[col]
+            drive_input = self.drive_input(x, local)
+            v = self.weights["proj.weight"].reshape(16, W, X)[col] @ drive_input + self.weights["proj.bias"].reshape(16, W)[col]
             drive = self.bound_drive(v.copy())
             edges = self.weights["connect"][col, :self.model.count]
             remainder = F(1) - p

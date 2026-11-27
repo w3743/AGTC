@@ -35,7 +35,7 @@ def check_bounds(evidence):
     assert evidence["max_abs_feature"] <= 2 * STATE_BOUND + 4.e-6, evidence
 
 
-def stress(weights, seed):
+def stress(weights, seed, *, io=io):
     rows = scale.fixture(seed, False)
     # Preserve the primary context axes on ±100 pulses so recruited slots
     # also receive extreme effective input. Add whole-frame sensor spikes.
@@ -58,7 +58,7 @@ def stress(weights, seed):
 
 
 @torch.no_grad()
-def native_cap():
+def native_cap(*, io=io, mirror_type=Mirror):
     model = make(MGU, 0).eval()
     model.routing.zero_()
     model.route_bias.zero_()
@@ -67,7 +67,7 @@ def native_cap():
     export(weights, model)
     rows = scale.fixture(0, True)[:128]
     errors, evidence = v2.assert_trace(weights, model, MGU, 0, 1, True, rows,
-                                       raw=io.RAW, invoke=io.native, mirror_type=Mirror)
+                                       raw=io.RAW, invoke=io.native, mirror_type=mirror_type)
     trace = np.fromfile(io.RAW / "trace_output.bin", dtype=v2.TRACE)
     assert np.all(trace["native_fast"] == 15)
     assert np.all(trace["columns"] == [0, 1, 15])
@@ -76,7 +76,7 @@ def native_cap():
             "weights": [.5, .5, 1.], "max_error": max(errors.values()), **evidence}
 
 
-def main():
+def main(*, io=io, mirror_type=Mirror):
     parser = argparse.ArgumentParser()
     parser.add_argument("--trained", action="store_true")
     parser.add_argument("--skip-build", action="store_true")
@@ -97,7 +97,8 @@ def main():
         "baseline_sha": BASE, "source_commit": io.git("rev-parse", "HEAD"),
         "source_sha256": io.source_hashes(), "compiler": compiler, "flags": io.FLAGS,
         "entmax": {**v2.check_entmax(make_model=make, kinds=(MGU,)), "uses_ste": False},
-        "native_cap": native_cap(), "world": world, "anti_shortcut": scale.anti_shortcut(),
+        "native_cap": native_cap(io=io, mirror_type=mirror_type),
+        "world": world, "anti_shortcut": scale.anti_shortcut(),
         "state_bound": STATE_BOUND, "feature_bound": 2 * STATE_BOUND,
         "cases": [], "growth": [], "gate_budget": [], "stress": [], "export_checks": [],
     }
@@ -126,12 +127,12 @@ def main():
                                        "coverage_test": io.native("consolidation", weights) if seed == 0 else None})
             if kind == MGU:
                 manifest["gate_budget"].append({"seed": seed, **v2.gate_budget(model)})
-                manifest["stress"].append(stress(weights, seed))
+                manifest["stress"].append(stress(weights, seed, io=io))
             for size in range(1, 6):
                 record = {"seed": seed, "model": kind, "capacity": 12 + 4 * size, "torch_max_error": torch_error}
                 for op, pure in (("step", True), ("step_and_learn", False)):
                     errors, evidence = v2.assert_trace(weights, model, kind, seed, size, pure,
-                                                       raw=io.RAW, invoke=io.native, mirror_type=Mirror)
+                                                       raw=io.RAW, invoke=io.native, mirror_type=mirror_type)
                     if kind == MGU:
                         check_bounds(evidence)
                     record[op] = {"max_error": max(errors.values()), "field_errors": errors, **evidence}

@@ -18,7 +18,7 @@ def peaks(row):
     return {key: group["max_abs_active_state"] for key, group in row["early_by_group"].items() if group}
 
 
-def decisions(paired, train, parity, topology, transition, timings):
+def decisions(paired, train, parity, topology, transition, timings, *, names=NAMES):
     main, candidate = paired["models"]
     limits = {key: (max if key == "ood_recall" else min)(limit, mean(main, key))
               for key, limit in LIMITS.items()}
@@ -75,21 +75,23 @@ def decisions(paired, train, parity, topology, transition, timings):
         and len(topology["tests"]) == 12 and all(directions[MGU, fault] == 3 for fault in (0, 1)),
     }
     return {
-        "model": NAMES[MGU], "promotion": all(gates.values()), "gates": gates, "paired_quality_limits": limits,
+        "model": names[MGU], "promotion": all(gates.values()), "gates": gates, "paired_quality_limits": limits,
         "latency_us": latency, "maximum_paired_mac_spread": spread, "min_training_native_le2": training_le2,
         "min_runtime_native_le2": native_le2, "min_runtime_initial_fast_reach": reach,
         "r4_peak_abs_state": r4_peak, "stress_peak_abs_state": stress_peak,
         "fp32_pass_count": parity_counts, "max_fp32_trace_error": errors,
         "topology": {k: {"holm_significant": holm[k], "nominal_dissociation": directions[k, 0],
-                         "glare_dissociation": directions[k, 1]} for k in NAMES},
+                         "glare_dissociation": directions[k, 1]} for k in names},
     }
 
 
-def figure(models, rows, timings, decision):
+def figure(models, rows, timings, decision, *, run=RUN, version="v5", subtitle="Convex bounded Entmax MGU"):
     fig, axes = plt.subplots(2, 3, figsize=(13.8, 7.7), layout="constrained")
-    fig.suptitle("diff_routing_v5  |  Convex bounded Entmax MGU", fontsize=18, weight="bold", x=.02, ha="left")
+    gate_count = sum(decision["gates"].values())
+    fig.suptitle(f"diff_routing_{version}  |  {subtitle}  |  {gate_count}/10 gates",
+                 fontsize=18, weight="bold", x=.02, ha="left")
     nominal, ood, returns, r4, step, learn = axes.flat
-    labels = ("Main Top-K STE", "RouteAB v5")
+    labels = ("Main Top-K STE", f"RouteAB {version}")
     for i, model in enumerate(models):
         kind, color = model["model"], COLORS[i]
         shift = (i - .5) * .31
@@ -131,13 +133,13 @@ def figure(models, rows, timings, decision):
         ax.set_axisbelow(True)
         ax.title.set_fontsize(11)
         ax.title.set_fontweight("bold")
-    fig.savefig(RUN / "diff_routing_v5_results.png", dpi=155, facecolor="white")
+    fig.savefig(run / f"diff_routing_{version}_results.png", dpi=155, facecolor="white")
     plt.close(fig)
 
 
-def r4_rows(rows):
+def r4_rows(rows, *, names=NAMES):
     for stream in R4_STREAMS:
-        for kind, name in NAMES.items():
+        for kind, name in names.items():
             row = rows[stream, kind]
             wrong = row["early_by_group"]["wrong"]
             correct = row["early_by_group"]["correct"]
