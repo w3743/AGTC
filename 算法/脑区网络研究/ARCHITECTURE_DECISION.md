@@ -1,14 +1,15 @@
 # Architecture decision for `brain/main`
 
-**AGTC FreeTopo v1.0 is the integrated research snapshot.** It combines PredCode, the exact full-15D Entmax-1.5 router, floored softsign MGU columns, joint cue and physical innovation context selection, coverage-aware recruitment, and the robust C++20 learner. The optional Delta-Rule slot accepts explicit write and read events. Linear Top-K and floored tanh remain selectable checkpoint modes. [Runtime, API, and benchmark scorecard](freetopo_v1/README.md)
+**AGTC FreeTopo v1.1 is the integrated research snapshot.** Building on v1.0 (`arch/freetopo-v1.0`, `f8205b78`), it combines PredCode, the exact full-15D Entmax-1.5 router, floored softsign MGU columns, joint cue and physical innovation context selection, coverage-aware recruitment, the robust C++20 learner, the optional Delta-Rule slot, and opt-in **MemoryCurve v2** expert apoptosis with verified near-death spacing reconsolidation (`ApoptosisPolicy::None` default stays bit-exact with v1.0). Linear Top-K and floored tanh remain selectable checkpoint modes. [Runtime, API, and benchmark scorecard](freetopo_v1/README.md) · [MemoryCurve v2 report](runs/memory_curve_apoptosis_v2/README.md)
 
-The v1.0 implementation and evidence commit is `a975787a1880040aa914baeecd8e9641eb217f84`. The local `arch/freetopo-v1.0` tag records that implementation and this decision. The pre-integration research baseline was `9721646a058f1392b20964edf3542598d722df55`.
+The v1.0 implementation and evidence commit is `a975787a1880040aa914baeecd8e9641eb217f84` (tagged `arch/freetopo-v1.0` at `f8205b78`). The MemoryCurve v2 merge commit is `964bccee`, tagged locally as `arch/freetopo-v1.1`. The pre-integration research baseline was `9721646a058f1392b20964edf3542598d722df55`.
 
 | Exploration | Merged tip | Merge commit |
 | --- | --- | --- |
 | `brain/exp-adversarial-stress` | `50ef34ce` | `b0470ddc20be1d76e7fa2e4f20cd17e7a0f6f71a` |
 | `brain/exp-diff-routing` | `3feacbd5` | `41e9efc61b1e2118247005786e7723175d1dc9b4` |
 | `brain/exp-preddelta-fair` | `1fd63260` | `6adf637de6cb8573a6575b4b323a5c4649bc4022` |
+| `brain/exp-memory-curve-apoptosis` | `3340b2e3` | `964bccee` |
 
 ## Integrated acceptance evidence
 
@@ -21,6 +22,7 @@ The v1.0 implementation and evidence commit is `a975787a1880040aa914baeecd8e9641
 | RouteAB return transfer | On the original three RouteAB streams and three independent streams, v1.0 early-return RMSE was 0.17924 and 0.15209, compared with 0.09963 and 0.09051 for v7. Five of six runs exhausted or misallocated the available groups before obtaining the intended one-to-one context mapping. |
 | Native timing | Pinned, shuffled ARM64 sweeps measured 3.9 µs `step()` p50 at all five capacities and 4.0–4.1 µs `step_and_learn()` p50, within the 4.3 µs desktop budget. WSL maxima reached 2.50 ms and 14.97 ms respectively. |
 | Causal evidence | Directional fast/slow double dissociation passed in 3/3 nominal and 3/3 glare seeds. The 4,096-draw Holm audit found projection alignment in 3/3 seeds and modality alignment in 1/3. |
+| MemoryCurve v2 apoptosis | Opt-in via `configure_apoptosis`; `None` stays bit-exact over 1,185,037 ticks. Nine-regime F2/F3 first acquisition `82.13% / 76.02%`, early final tour `80.61% / 71.52%`, rare expert survived `6/6` (`100.0% / 93.94%`), obsolete false boosts `46 -> 0`, Strict OOD `88.84% / 0.04355` and Adv I/II F3 `93.20% / 86.64%` held with 0 deaths. `130/130` exact `0.0` death-tick jumps, `12/12` stale-generation tickets rejected, `0` allocs in `6,117,836` calls, `220,680` bytes static footprint, ARM64 p50/p99 overhead `<= +0.10 / +0.20 µs` (WSL p95 jitter `+1.60 µs` open). |
 
 See the [full scorecard and methods](freetopo_v1/README.md), [quality and comparator evidence](freetopo_v1/evidence/quality_summary.json), [parity](freetopo_v1/evidence/parity.json), [timing](freetopo_v1/evidence/timing_summary.json), and [causal audit](freetopo_v1/evidence/causal_audit.json).
 
