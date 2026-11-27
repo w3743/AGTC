@@ -113,7 +113,8 @@ class ThrusterFault(gym.ActionWrapper):
     """Intermittent side-engine authority: 50% duty cycle in expectation."""
 
     def action(self, action):
-        if action in (1, 3) and self.fault_rng.random() < .5:
+        missed = self.fault_rng.random() < .5
+        if action in (1, 3) and missed:
             return 0
         return action
 
@@ -170,8 +171,9 @@ class Rollout:
             env.close()
 
     @torch.inference_mode()
-    def collect(self, generator, horizon):
+    def collect(self, generator, horizon, route=None):
         n, d = self.obs.shape
+        d += route.extra_dim if route is not None else 0
         obs = np.empty((n, horizon, d), np.float32)
         reset = np.empty((n, horizon), bool)
         end = np.empty_like(reset)
@@ -182,9 +184,9 @@ class Rollout:
         finished = []
         initial = self.state
         for t in range(horizon):
-            obs[:, t] = self.obs
+            obs[:, t] = route(self.obs, self.cut) if route is not None else self.obs
             reset[:, t] = self.cut
-            logits, vt, self.state = self.policy(torch.from_numpy(self.obs[:, None]),
+            logits, vt, self.state = self.policy(torch.from_numpy(obs[:, t:t+1].copy()),
                                                  torch.from_numpy(self.cut[:, None]), self.state)
             lp = logits[:, 0].log_softmax(-1)
             a = torch.multinomial(lp.exp(), 1, generator=generator)
@@ -206,12 +208,16 @@ class Rollout:
                     self.obs[i] = self.encoding(o)
             if truncated:
                 ids = [i for i, _ in truncated]
-                xo = torch.from_numpy(np.stack([o for _, o in truncated]))[:, None]
+                xo = np.stack([o for _, o in truncated])
+                if route is not None:
+                    xo = route.terminal(xo, ids)
+                xo = torch.from_numpy(xo[:, None])
                 ts = tuple(s[ids] for s in self.state)
                 _, bootstrap, _ = self.policy(xo, torch.zeros(len(ids), 1, dtype=torch.bool), ts)
                 reward[ids, t] += TRAIN["gamma"] * bootstrap[:, 0].numpy()
             self.cut = end[:, t].copy()
-        _, last, _ = self.policy(torch.from_numpy(self.obs[:, None]),
+        last_obs = route(self.obs, self.cut, commit=False) if route is not None else self.obs
+        _, last, _ = self.policy(torch.from_numpy(last_obs[:, None]),
                                  torch.from_numpy(self.cut[:, None]), self.state)
         adv = np.empty_like(reward)
         tail = 0.
