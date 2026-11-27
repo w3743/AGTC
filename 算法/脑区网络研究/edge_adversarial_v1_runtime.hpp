@@ -120,14 +120,18 @@ struct CueBank {
 };
 
 struct CueWindow {
+    enum class Event { none, preview, complete };
+
     Cue near{}, camera{};
     std::array<unsigned, 26> counts{};
+    unsigned age = 0;
     bool writing = false;
 
-    bool step(const Frame& raw, Cue& complete) {
+    Event step(const Frame& raw, Cue& cue) {
         const bool write = raw[47] > .5f;
         if (write) {
-            if (!writing) { near = {}; camera = {}; counts = {}; }
+            if (!writing) { near = {}; camera = {}; counts = {}; age = 0; }
+            ++age;
             for (int i = 0; i < 26; ++i) {
                 const float v = raw[18 + i];
                 if (v == 0.f || std::abs(v) > 2.35f) continue;
@@ -137,21 +141,21 @@ struct CueWindow {
         }
         const bool ended = writing && !write;
         writing = write;
-        if (!ended) return false;
+        if (!ended && (!write || age != 3)) return Event::none;
+        Cue x{}, visual{};
         for (int j = 0; j < 13; ++j) {
-            near[j] /= std::max(1u, counts[j]);
-            camera[j] /= std::max(1u, counts[j + 13]);
+            x[j] = near[j] / std::max(1u, counts[j]);
+            visual[j] = camera[j] / std::max(1u, counts[j + 13]);
         }
-        if (dot(near, near) < .25f) return false;
-        const float agreement = dot(near, camera) * inverse_norm(near) * inverse_norm(camera);
+        if (dot(x, x) < .25f) return Event::none;
+        const float agreement = dot(x, visual) * inverse_norm(x) * inverse_norm(visual);
         if (agreement > .56f)
-            for (int j = 0; j < 13; ++j) near[j] += .30f * camera[j];
-        const float inv = inverse_norm(near);
-        for (int j = 0; j < 13; ++j) complete[j] = near[j] * inv;
-        return true;
+            for (int j = 0; j < 13; ++j) x[j] += .30f * visual[j];
+        const float inv = inverse_norm(x);
+        for (int j = 0; j < 13; ++j) cue[j] = x[j] * inv;
+        return ended ? Event::complete : Event::preview;
     }
 };
-
 struct Innovations {
     Context prev{};
     Residual moment{}, energy{.05f, .01f};
@@ -216,24 +220,26 @@ struct Adversarial {
     bool competes() const { return backbone.dynamic() && routing != Routing::disabled; }
 
     float residual_distance(const Residual& a, const Residual& b) const {
-        const float gain = (a[0] - b[0]) / .115f, coupling = (a[1] - b[1]) / .23f;
+        const float gain = (a[0] - b[0]) / .075f, coupling = (a[1] - b[1]) / .23f;
         return gain * gain + coupling * coupling;
     }
 
-    void add_group(const Cue& cue, const Residual& residual) {
+    void add_group(const Cue& cue, const Residual& residual, int donor) {
         backbone.reserve();
         const unsigned g = backbone.allocated - 1;
         backbone.activate(g, {});
         bank[g].start = tick;
         bank[g].residual = residual;
+        if (donor >= 0) bank[g].cues = bank[donor].cues;
         bank[g].cues.learn(cue);
         match[g] = 1.f;
     }
 
     void compete(const Frame& raw, const Context& observed, bool learn) {
         const auto residual = innovations.step(observed);
-        const bool completed = event.step(raw, latest);
-        if (completed) {
+        const auto update = event.step(raw, latest);
+        const bool completed = update == CueWindow::Event::complete;
+        if (update != CueWindow::Event::none) {
             have_cue = true;
             for (unsigned g = 0; g < backbone.allocated; ++g) match[g] = bank[g].cues.similarity(latest);
         }
@@ -270,7 +276,16 @@ struct Adversarial {
                 candidate = latest;
                 pending_residual = residual;
                 if (novelty >= 2) {
-                    add_group(candidate, pending_residual);
+                    int donor = -1;
+                    float similarity = .85f;
+                    if (routing == Routing::joint) {
+                        for (unsigned g = 0; g < backbone.allocated; ++g) {
+                            if (match[g] <= similarity) continue;
+                            similarity = match[g];
+                            donor = static_cast<int>(g);
+                        }
+                    }
+                    add_group(candidate, pending_residual, donor);
                     winner = backbone.allocated - 1;
                     novelty = 0;
                 }
