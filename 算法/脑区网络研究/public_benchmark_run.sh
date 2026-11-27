@@ -14,7 +14,8 @@ if [[ "$phase" != "train" && "$phase" != "tour" ]]; then
 fi
 {
     git rev-parse HEAD
-    git status --short --branch
+    timeout 15 git.exe --no-optional-locks status --short --branch ||
+        printf 'Worktree status unavailable before launch\n'
     printf 'phase=%s workers=%s\n' "$phase" "$workers"
     uname -a
     nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
