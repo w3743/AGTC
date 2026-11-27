@@ -69,7 +69,8 @@ def timing(directory):
     for model, name, passes in [(0, "adv", 2), (0, "scale", 2)] + [
             (k, f"model_{k}", 1) for k in range(1, 5)]:
         for repeat in range(passes):
-            data = read(directory, f"arm_{name}_{repeat}_platform")
+            suffix = f"_{repeat}" if model == 0 else ""
+            data = read(directory, f"arm_{name}{suffix}_platform")
             for learn in (0, 1):
                 cells = sorted((r for r in data if r["learn"] == learn), key=lambda r: r["columns"])
                 assert [c["columns"] for c in cells] == list(CAPS if model < 2 else (16,) if model == 2 else (0,))
@@ -82,10 +83,10 @@ def timing(directory):
 
 
 def plot(directory, life, ood, sym, timing_rows, phys):
-    plt.rcParams.update({"font.size": 10, "axes.titlesize": 11, "axes.titleweight": "semibold",
+    plt.rcParams.update({"font.size": 10, "axes.titlesize": 11, "axes.titleweight": "bold",
                          "legend.fontsize": 8, "axes.labelcolor": "#28323c", "text.color": "#28323c"})
     fig, ax = plt.subplots(2, 4, figsize=(17.5, 8.1), layout="constrained")
-    fig.suptitle("EdgeSelfGen-Adv on local ARM64 N1X", fontsize=18, fontweight="semibold")
+    fig.suptitle("EdgeSelfGen-Adv on local ARM64 N1X", fontsize=18, fontweight="bold")
     for suite in (1, 2):
         p = ax[0, suite-1]
         for kind, name in enumerate(SHORT):
@@ -133,7 +134,7 @@ def plot(directory, life, ood, sym, timing_rows, phys):
                       label=label if fault == 0 else None, edgecolors="white", linewidth=.5, s=59, zorder=4)
     p.axhline(0, lw=.7, color="#78818a")
     p.axvline(0, lw=.7, color="#78818a")
-    p.set(title="F  Held-out lesions", xlabel="Recall loss (pp)", ylabel="Tracking RMSE increase")
+    p.set(title="F  Active-column lesions", xlabel="Recall loss (pp)", ylabel="Tracking RMSE increase")
     p.legend(frameon=False, loc="upper right", title="○ Nominal   □ Glare", title_fontsize=8)
     for learn in (0, 1):
         p = ax[1, 2+learn]
@@ -172,8 +173,8 @@ def report(directory, life, ood, sym, topo, timing_rows, phys, parity, mac, sym_
     lines = [
         "# EdgeSelfGen-Adv adversarial stress test",
         "",
-        "**Verdict. The full adversarial result does not support promoting Scale as-is.** Its physical-statistics router has no regime signal in Suite I, and its slow column is predefined. With the joint router and the original warm-start roles, Adv reached "
-        f"**{cell(f3[0])}** under F3 in Suite I and **{cell(f3[1])}** in Suite II. The symmetric variant passed the directional lesion test in **{global_wins[0]}/3 nominal** and **{global_wins[1]}/3 glare** seeds for the global timescale extrema. Among columns active at least 5% of discovery ticks, it passed in **{wins[0]}/3** and **{wins[1]}/3**, respectively.",
+        "**The full adversarial result does not support promoting Scale as-is.** Its physical-statistics router has no regime signal in Suite I, and its slow column is predefined. With the joint router and the original warm-start roles, Adv reached "
+        f"**{cell(f3[0])}** under F3 in Suite I and **{cell(f3[1])}** in Suite II. The symmetric variant passed the directional lesion test in **{global_wins[0]}/3 nominal** and **{global_wins[1]}/3 glare** seeds for the global timescale extrema. Among columns active at least 5% of discovery ticks, it passed in **{wins[0]}/3** and **{wins[1]}/3**, respectively. [Architecture decision and gaps 1–2](../../ARCHITECTURE_DECISION.md)",
         "",
         f"Local ARM64 parity passed **{len(base_case)}/150** primary API cases at **{worst:.3g}** maximum absolute FP32 error across the primary and symmetry cases. The Adv latency margins held in **{sum(r['flat'] for r in flat)}/{len(flat)}** API × measurement-pass cells. All data in this report were generated on local WSL2 N1X.",
         "",
@@ -282,7 +283,7 @@ def report(directory, life, ood, sym, topo, timing_rows, phys, parity, mac, sym_
         lines.append(f"| {row['seed']} | {' | '.join(measures)} |")
     lines += [
         "",
-        "τ is computed from mean retention between writes. Inactive columns hold their state. These are active-update timescales. The spread and lesion directions provide evidence of specialization under the shared task and routing objective. Routing exposure differs across lesion targets, and the range alone does not establish a bimodal distribution or isolate τ as the sole cause.",
+        "τ is computed from the mean retention coefficient across all between-write discovery contexts. Inactive columns hold their state, so τ describes the timescale of state updates. The spread and lesion directions provide evidence of specialization under the shared task and routing objective. Routing exposure differs across lesion targets, and the range alone does not establish a bimodal distribution or isolate τ as the sole cause.",
         "",
         "| Seed | Global fastest / slowest column | Discovery usage fast / slow | Nominal recall loss pp | Nominal ΔRMSE | Glare recall loss pp | Glare ΔRMSE | Pass nominal / glare |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
@@ -298,7 +299,7 @@ def report(directory, life, ood, sym, topo, timing_rows, phys, parity, mac, sym_
         lines.append(f"| {row['seed']} | {' | '.join(measures)} |")
     lines += [
         "",
-        "The global analysis includes dormant columns. When an extreme is rarely routed, its learned retention can have little bearing on either held-out task.",
+        "The global analysis includes dormant columns. Seed 1's global slowest column was never selected in discovery, and removing it changed neither held-out metric. Its retention did not translate into a causal memory role.",
         "",
         "The 4,096-draw null relabels source nodes within each column, retaining target stubs, their weights and the source-degree distribution. Holm correction covers two measures across the three seeds. Developmental edge selection uses projection amplitudes, so the null measures alignment under that growth rule.",
         "",
@@ -338,8 +339,10 @@ def report(directory, life, ood, sym, topo, timing_rows, phys, parity, mac, sym_
     for kind, ref, name in ((1, False, SHORT[1]), (3, False, SHORT[3]), (4, False, SHORT[4]), (0, True, "Scale")):
         other = scale if ref else ood_metrics(ood, kind)
         paired = sum(adv[0][s] > other[0][s] and adv[1][s] < other[1][s] for s in range(3))
+        rmse_change = 100 * (mean(adv[1]) / mean(other[1]) - 1)
+        rmse_text = f"{rmse_change:+.1f}%" if abs(rmse_change) >= .05 else "≈0.0%"
         lines.append(f"| {name} | {100*(mean(adv[0])-mean(other[0])):+.2f} pp | "
-                     f"{100*(mean(adv[1])/mean(other[1])-1):+.1f}% | {paired}/3 |")
+                     f"{rmse_text} | {paired}/3 |")
     lines += [
         "",
         f"The three Adv fault cohorts contain "
@@ -362,16 +365,27 @@ def report(directory, life, ood, sym, topo, timing_rows, phys, parity, mac, sym_
         op = "step_and_learn" if row["learn"] else "step"
         lines.append(f"| `{op}()` | {row['repeat']+1} | {vals(row)} | {vals(ref)} | "
                      f"{100*row['p50_spread']:.1f}% / {100*row['p99_spread']:.1f}% | {'pass' if row['flat'] else 'fail'} |")
+    worst_tail = max(flat, key=lambda r: r["p99_spread"])
+    first_p99 = worst_tail["cells"][0]["ns"][2]
+    tail_cell = max(worst_tail["cells"], key=lambda c: abs(c["ns"][2] - first_p99))
+    tail_change = 100 * (tail_cell["ns"][2] / first_p99 - 1)
+    tail_api = "step_and_learn" if worst_tail["learn"] else "step"
     lines += [
         "",
         "The comparison uses Scale's ±10% p50 and ±20% p99 margins relative to the corresponding 16-column measurement. K=3, the five-slot bank bound and the two-tick cue schedule bound steady inference work. Ready slots affect cue-event work within that bound. Resident bytes rise from "
         f"{flat[0]['cells'][0]['bytes']:,} to {flat[0]['cells'][-1]['bytes']:,}. "
         "Creation of a new group is outside timing. Scheduler and virtualization effects remain in tails. Synchronized CPU temperature, frequency and power and proven worst-case execution time are unavailable. [All timing cells, baseline sizes, p50/p95/p99/max and event tails](timing_summary.json)",
         "",
+        f"The largest tail deviation was {tail_change:+.1f}% at {tail_cell['columns']} columns in "
+        f"pass {worst_tail['repeat']+1} of `{tail_api}()`. "
+        + ("Both APIs met the median and tail margins in both passes. " if all(r["flat"] for r in flat)
+           else "The flat-latency margins did not hold in every pass. ")
+        + "The per-call nanosecond files are retained in the local scratch directory.",
+        "",
         f"ARM64 native `step()` and `step_and_learn()` passed independent NumPy FP32 traces for all five models × three seeds × five requested capacities, with an absolute limit of **< 1e-5** for every float and exact integer routing and learner counters. "
         f"The three extra symmetric `step()` traces passed. Fixed baselines keep the same physical size across capacity requests. [Per-field parity and checkpoint SHA-256s](parity.json)",
         "",
-        "The initial parity attempt exceeded the threshold on one Mamba logit by reaching 1.38 × 10⁻⁵ absolute error. The FP32 reference now evaluates Mamba's elementary functions in double precision and rounds their results to FP32 before state updates. This removes the NumPy float-vector approximation discrepancy. The native binary, validation stimuli and tolerance were unchanged by this reference correction.",
+        "The initial parity attempt exceeded the threshold on one Mamba logit by reaching 1.38 × 10⁻⁵ absolute error. The FP32 reference now evaluates Mamba's elementary functions in double precision and rounds their results to FP32 before state updates. This removes the NumPy float-vector approximation discrepancy. The native Mamba step, validation stimuli and tolerance stayed the same.",
         "",
         "## Reproduction and scope",
         "",
