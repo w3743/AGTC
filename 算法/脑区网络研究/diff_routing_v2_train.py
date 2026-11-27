@@ -165,7 +165,7 @@ def fit(seed, kind, data, positions, rows, initialization, resume, source_commit
                         projection=model.proj.weight.detach().cpu().numpy().reshape(16, W, X))
     support_hist = support.tolist() if kind else [0, 0, STEPS * BATCH * 128] + [0] * 13
     # Log locally retained curves, plus compact 64-step means for tracked evidence.
-    windows = np.array([piece.mean(0) for piece in np.array_split(curve, STEPS // 64)])
+    windows = np.array([piece.mean(0) for piece in np.array_split(curve, len(curve) // 64)])
     record = {"seed": seed, "model": kind, "name": names[kind], "temperature": float(model.temperature), "router_lr": router_lr,
               "training_native_fast_support": support_hist,
               "training_fast_visits": visits.tolist() if kind else None,

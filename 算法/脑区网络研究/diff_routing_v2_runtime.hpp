@@ -145,11 +145,13 @@ struct RoutingAudit {
 
 enum class MGUCentring { gate_and_drive, gate_only, none };
 
-template<int BoundedKind, MGUCentring Centring = MGUCentring::gate_and_drive, int FastGateFloorPercent = 0>
+template<int BoundedKind, MGUCentring Centring = MGUCentring::gate_and_drive,
+         int FastGateFloorPercent = 0, bool Tanh = false>
 struct CandidateImpl {
     static constexpr bool convex_mgu = BoundedKind == diff_routing_v5::kind;
     static_assert(FastGateFloorPercent >= 0 && FastGateFloorPercent < 100);
     static_assert(!FastGateFloorPercent || convex_mgu);
+    static_assert(!Tanh || convex_mgu);
     static constexpr float fast_gate_floor = FastGateFloorPercent / 100.f;
     static constexpr bool centered = BoundedKind == diff_routing_v4::kind || convex_mgu;
     static constexpr bool center_gate = centered && (!convex_mgu || Centring != MGUCentring::none);
@@ -365,7 +367,7 @@ struct CandidateImpl {
             for (int j = 0; j < width; ++j) {
                 const float gain = m.rate[j] * gate;
                 if constexpr (convex_mgu)
-                    state[j] = diff_routing_v5::update(state[j], drive[j], gain);
+                    state[j] = diff_routing_v5::update<Tanh>(state[j], drive[j], gain);
                 else
                     state[j] += gain * (drive[j] - state[j]);
             }

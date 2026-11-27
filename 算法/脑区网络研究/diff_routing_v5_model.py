@@ -13,6 +13,9 @@ class EntmaxMGU(v2.Modular):
     def gate_modulation(self, x):
         return self.gate(x).sigmoid()
 
+    def candidate(self, drive):
+        return drive / (1. + drive.abs())
+
     def gated_scan(self, x, projected, update):
         # Stage 0 fits group 0 only. Recruited fast columns center input in C++.
         exposure = F.pad(update.clamp_max(1.), (0, 1), value=1.)
@@ -25,7 +28,7 @@ class EntmaxMGU(v2.Modular):
         states = []
         for drive, alpha in zip(projected.unbind(1), gain.unbind(1)):
             preactivation = drive.scatter_add(-1, dest, state.gather(-1, origin) * weights)
-            candidate = preactivation / (1. + preactivation.abs())
+            candidate = self.candidate(preactivation)
             state = (state + alpha * (candidate - state)).clamp(-1., 1.)
             states.append(state)
         return torch.stack(states, dim=1)

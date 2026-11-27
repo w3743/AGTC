@@ -4,7 +4,10 @@
 #undef main
 #include "diff_routing_v2_runtime.hpp"
 
-#if defined(DIFF_ROUTING_V7)
+#if defined(DIFF_ROUTING_V8)
+using Candidate = diff_routing_v2::CandidateImpl<diff_routing_v5::kind,
+    diff_routing_v2::MGUCentring::gate_only, 55, DIFF_ROUTING_V8>;
+#elif defined(DIFF_ROUTING_V7)
 using Candidate = diff_routing_v2::CandidateImpl<diff_routing_v5::kind,
     diff_routing_v2::MGUCentring::gate_only, DIFF_ROUTING_V7>;
 #elif defined(DIFF_ROUTING_V6)
@@ -21,11 +24,14 @@ using diff_routing_v2::Candidate;
 #endif
 
 #if defined(DIFF_ROUTING_V3) || defined(DIFF_ROUTING_V4) || defined(DIFF_ROUTING_V5) \
- || defined(DIFF_ROUTING_V6) || defined(DIFF_ROUTING_V7)
+ || defined(DIFF_ROUTING_V6) || defined(DIFF_ROUTING_V7) || defined(DIFF_ROUTING_V8)
 #define DIFF_ROUTING_AUDIT_BOUNDS
 #endif
-#if defined(DIFF_ROUTING_V6) || defined(DIFF_ROUTING_V7)
+#if defined(DIFF_ROUTING_V6) || defined(DIFF_ROUTING_V7) || defined(DIFF_ROUTING_V8)
 #define DIFF_ROUTING_AUDIT_TRANSITION
+#endif
+#if defined(DIFF_ROUTING_V7) || defined(DIFF_ROUTING_V8)
+#define DIFF_ROUTING_AUDIT_GATE_FLOOR
 #endif
 
 void audit_route(diff_routing_v2::RoutingAudit& audit, const Candidate& model) {
@@ -181,7 +187,7 @@ struct TransitionProbe {
     Metric base, no_intercept;
     uint64_t fast_gates = 0, sigmoid_tails = 0;
     std::array<double, 2> intercept_squares{};
-#ifdef DIFF_ROUTING_V7
+#ifdef DIFF_ROUTING_AUDIT_GATE_FLOOR
     uint64_t sigmoid_low_tails = 0;
     float min_modulation = 1.f, max_modulation = 0.f;
 #endif
@@ -205,7 +211,7 @@ struct TransitionProbe {
             const float gate = sigmoid(slot.modulation[id].gate(gate_input)[0]);
             ++fast_gates;
             sigmoid_tails += gate <= .05f || gate >= .95f;
-#ifdef DIFF_ROUTING_V7
+#ifdef DIFF_ROUTING_AUDIT_GATE_FLOOR
             sigmoid_low_tails += gate <= .05f;
             const float modulation = model.fast_gate_modulation(gate);
             min_modulation = std::min(min_modulation, modulation);
@@ -222,7 +228,7 @@ struct TransitionProbe {
         out << ",\"intercept_rms_by_axis\":[" << std::sqrt(intercept_squares[0] / base.count)
             << ',' << std::sqrt(intercept_squares[1] / base.count) << ']'
             << ",\"recruited_fast_gates\":" << fast_gates << ",\"sigmoid_tail_gates\":" << sigmoid_tails;
-#ifdef DIFF_ROUTING_V7
+#ifdef DIFF_ROUTING_AUDIT_GATE_FLOOR
         out << ",\"sigmoid_low_tail_gates\":" << sigmoid_low_tails;
         if (fast_gates)
             out << ",\"min_gate_modulation\":" << min_modulation
@@ -232,8 +238,35 @@ struct TransitionProbe {
 };
 #endif
 
-void diff_lifetime(const fs::path& weights, unsigned seed) {
+#ifdef DIFF_ROUTING_V8
+bool same_fast_weights(const diff_routing_v2::Slot& bank, int index,
+                       const diff_routing_v2::Slot& stage0, int source) {
+    const auto& a = bank.columns[index];
+    const auto& b = stage0.columns[source];
+    const auto& m = bank.modulation[index];
+    const auto& n = stage0.modulation[source];
+    const auto equal = [](const auto& x, const auto& y) { return std::memcmp(&x, &y, sizeof(x)) == 0; };
+    return equal(a.drive.weight, b.drive.weight) && equal(a.drive.bias, b.drive.bias)
+        && equal(a.edges, b.edges) && equal(m.gate.weight, n.gate.weight)
+        && equal(m.gate.bias, n.gate.bias) && equal(m.rate, n.rate);
+}
+#endif
+
+void diff_lifetime(const fs::path& weights, unsigned seed
+#ifdef DIFF_ROUTING_V8
+                   , const fs::path& donor_weights = {}
+#endif
+                   ) {
     auto model = load_candidate(weights);
+#ifdef DIFF_ROUTING_V8
+    std::unique_ptr<Candidate> donor;
+    if (!donor_weights.empty()) {
+        donor.reset(new Candidate(load_candidate(donor_weights)));
+        if (!model.bounded() || !donor->bounded())
+            throw std::runtime_error("fast-weight control requires two MGU checkpoints");
+    }
+    unsigned exact_copies = 0, donor_copies = 0;
+#endif
     World world(7654419u + seed * 92393u);
     Random schedule{(5932441u + seed * 49297u) | 1u};
     std::array<int, groups> order{0, 1, 2, 3, 4}, group_for_regime{};
@@ -250,7 +283,28 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
             const auto before = model.allocated;
             const auto y = model.step_and_learn(o.frame, {o.target, o.label});
             audit_route(audit, model);
-            if (model.allocated > before) formation_at[model.allocated - 1] = world.tick;
+            if (model.allocated > before) {
+                auto group = model.allocated - 1;
+                formation_at[group] = world.tick;
+#ifdef DIFF_ROUTING_V8
+                if (model.bounded()) {
+                    auto& bank = model.slot[group];
+                    for (int i = 0; i < 3; ++i) {
+                        const int source = diff_routing_v2::templates[i];
+                        if (!same_fast_weights(bank, i, model.slot[0], source))
+                            throw std::runtime_error("recruited fast weights differ from Stage 0");
+                        ++exact_copies;
+                        if (donor) {
+                            bank.columns[i] = donor->slot[0].columns[source];
+                            bank.modulation[i] = donor->slot[0].modulation[source];
+                            if (!same_fast_weights(bank, i, donor->slot[0], source))
+                                throw std::runtime_error("fast-weight swap differs from donor");
+                            ++donor_copies;
+                        }
+                    }
+                }
+#endif
+            }
             for (unsigned g = 0; g < model.allocated; ++g) {
                 if (model.slot[g].frozen && !frozen_at[g]) {
                     frozen_at[g] = world.tick;
@@ -363,6 +417,11 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
     std::cout << "],\"columns\":" << model.columns() << ",\"bytes\":" << model.bytes()
               << ",\"switches\":" << model.switches << ",\"activity\":";
     routing_report(audit);
+#ifdef DIFF_ROUTING_V8
+    if (model.bounded())
+        std::cout << ",\"recruitment\":{\"exact_stage0_fast_columns\":" << exact_copies
+                  << ",\"donor_fast_columns\":" << donor_copies << '}';
+#endif
     std::cout << "}\n";
 }
 
@@ -550,6 +609,9 @@ int main(int argc, char** argv) try {
     else if (mode == "ood" && argc == 8)
         diff_ood(argv[2], std::stoul(argv[3]), std::stoi(argv[4]), std::stoi(argv[5]), std::stoul(argv[6]), std::stoi(argv[7]));
     else if (mode == "lifetime" && argc == 4) diff_lifetime(argv[2], std::stoul(argv[3]));
+#ifdef DIFF_ROUTING_V8
+    else if (mode == "lifetime" && argc == 5) diff_lifetime(argv[2], std::stoul(argv[3]), argv[4]);
+#endif
     else if (mode == "trace" && argc == 6) diff_trace(argv[2], argv[3], argv[4], std::stoul(argv[5]));
     else if (mode == "growth" && argc == 4) diff_growth(argv[2], std::stoul(argv[3]));
     else if (mode == "bench" && argc == 6) diff_bench(argv[2], argv[3], std::stoul(argv[4]), std::stoul(argv[5]));
