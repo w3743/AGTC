@@ -111,12 +111,21 @@ Vec<2> target_sigma(bool mixed, int regime) {
     return result;
 }
 
-std::string protected_bytes(const Adversarial& model, unsigned group) {
-    std::string bytes = frozen_bytes(model.backbone.slot[group]);
+template <typename Model>
+std::string protected_bytes(const Model& model, unsigned group) {
+    std::string bytes;
     const auto& g = model.bank[group];
     auto append = [&](const auto& value) {
         bytes.append(reinterpret_cast<const char*>(&value), sizeof(value));
     };
+    if constexpr (std::is_same_v<Model, Adversarial>) {
+        bytes = frozen_bytes(model.backbone.slot[group]);
+    } else {
+        for (const auto& c : model.backbone.slot[group].columns) {
+            append(c.drive.weight); append(c.drive.bias); append(c.route); append(c.gate);
+            append(c.route_bias); append(c.logit); append(c.edge);
+        }
+    }
     append(g.learner.center); append(g.learner.hits); append(g.learner.correction);
     append(g.learner.covariance); append(g.learner.physical); append(g.learner.labels);
     append(g.learner.clipped); append(g.learner.discounted); append(g.learner.covered);
@@ -150,8 +159,9 @@ struct Visit {
     }
 };
 
+template <typename Model = Adversarial>
 void lifetime(const fs::path& weights, unsigned seed, bool mixed, unsigned tier, Routing router) {
-    auto model = load_as<Adversarial>(weights);
+    auto model = load_as<Model>(weights);
     model.routing = router;
     adv::LifetimeWorld world(2605901u + seed * 38959u, mixed);
     Random schedule{(878983u + seed * 54347u) | 1u};
@@ -231,7 +241,7 @@ void lifetime(const fs::path& weights, unsigned seed, bool mixed, unsigned tier,
 
 template <typename Model>
 Output dense(Model& model, const Observation& o, unsigned t) {
-    if constexpr (std::is_same_v<Model, Adversarial>) {
+    if constexpr (!std::is_same_v<Model, Runtime>) {
         Delivery d{t, true, o.target, o.label};
         return model.step_and_learn(o.frame, &d);
     } else {
@@ -242,24 +252,39 @@ Output dense(Model& model, const Observation& o, unsigned t) {
 template <typename Model>
 void ood(const fs::path& weights, unsigned seed, unsigned kind, Fault fault) {
     auto model = load_as<Model>(weights);
-    if constexpr (std::is_same_v<Model, Adversarial>) model.growth = false;
+    if constexpr (!std::is_same_v<Model, Runtime>) model.growth = model.consolidate = false;
     World calibration(8521971u + seed * 4019u);
     for (unsigned t = 0; t < 4100; ++t) dense(model, calibration.next(0), t);
     World world(1723283u + seed * 4289u, fault);
     Metric full, in_fault, physical_hold;
+    unsigned nonzero_visual_writes = 0, nonzero_visual_queries = 0;
     for (unsigned t = 0; t < 16384; ++t) {
         auto o = world.next(0);
         const auto y = model.step(o.frame);
         full.add(y, o);
         if (t % 240 < 120) physical_hold.add(y, o);
         if (fault == Fault::freeze && (t % 240 >= 120 || world.last_write <= t / 240 * 240)) o.label = -1;
-        if (fault != Fault::nominal) in_fault.add(y, o);
+        if (fault != Fault::nominal) {
+            in_fault.add(y, o);
+            const bool nonzero = std::any_of(o.frame.begin() + 31, o.frame.begin() + 44,
+                                             [](float value) { return value != 0.f; });
+            nonzero_visual_writes += nonzero && o.frame[47] > .5f &&
+                (fault != Fault::freeze || (t % 240 < 120 && world.last_write > t / 240 * 240 &&
+                 world.last_write + write_length <= t / 240 * 240 + 120));
+            nonzero_visual_queries += nonzero && o.label >= 0;
+        }
     }
     std::cout << "{\"seed\":" << seed << ",\"model\":" << kind << ",\"fault\":" << static_cast<int>(fault)
               << ",\"reference\":" << std::is_same_v<Model, Runtime> << ",\"full\":";
     full.print(std::cout);
     std::cout << ",\"physical_hold\":"; physical_hold.print(std::cout);
-    if (fault != Fault::nominal) { std::cout << ",\"in_fault\":"; in_fault.print(std::cout); }
+    if (fault != Fault::nominal) {
+        if (!nonzero_visual_writes || nonzero_visual_queries != in_fault.queries)
+            throw std::runtime_error("missing nonzero visual fault coverage");
+        std::cout << ",\"in_fault\":"; in_fault.print(std::cout);
+        std::cout << ",\"nonzero_visual_writes\":" << nonzero_visual_writes
+                  << ",\"nonzero_visual_queries\":" << nonzero_visual_queries;
+    }
     std::cout << ",\"dropout\":" << world.dropped << ",\"impulses\":" << world.impulses
               << ",\"frozen\":" << world.frozen << ",\"slots\":" << world.observed_slots << '}';
 }
@@ -286,8 +311,20 @@ void physical_probe(const fs::path& path) {
             }
         }
     }
+    constexpr unsigned independent = 4000;
+    for (unsigned trial = 0; trial < independent; ++trial) {
+        adv::LifetimeWorld world(47093287u + trial * 871733u, false);
+        for (unsigned t = 0; t < 384; ++t) {
+            const auto o = world.next(trial % groups);
+            if (t < 256) continue;
+            Vec<18> x;
+            std::copy_n(o.frame.begin(), x.size(), x.begin());
+            write(out, x);
+        }
+    }
     if (!out) throw std::runtime_error("physical fixture write failed");
-    std::cout << "{\"paired_streams\":500,\"window\":128,\"channels\":18,\"mismatched_frames\":"
+    std::cout << "{\"paired_streams\":500,\"independent_windows\":" << independent
+              << ",\"window\":128,\"channels\":18,\"mismatched_frames\":"
               << mismatches << ",\"overlap_error\":" << overlap_error << "}\n";
 }
 
@@ -300,13 +337,13 @@ void symmetry(const fs::path& weights, unsigned seed) {
     constexpr unsigned n = 8192;
     for (unsigned t = 0; t < n; ++t) {
         const auto raw = discovery.next(0).frame;
-        scout.evaluate(raw);
-        const auto ctx = adv::SymmetricRuntime::context(raw);
-        for (int i : scout.selected) ++used[i];
+        scout.step(raw);
+        const auto ctx = adv::SymmetricBackbone::context(raw, Runtime::observed_context(raw));
+        for (int i : scout.backbone.selected) ++used[i];
         const auto writing = raw[47] > .5f;
         writes += writing;
         for (unsigned i = 0; i < used.size(); ++i) {
-            const auto& c = scout.columns[i];
+            const auto& c = scout.backbone.slot[0].columns[i];
             const float a = sigmoid(c.logit + dot(c.gate, ctx));
             retention[i] += a / n;
             (writing ? per_write : between_writes)[i] += a;
@@ -323,8 +360,16 @@ void symmetry(const fs::path& weights, unsigned seed) {
         return between_writes[a] < between_writes[b];
     });
     const unsigned fast_column = eligible.front(), slow_column = eligible.back();
-    const std::array<uint32_t, 3> masks{0, 1u << fast_column, 1u << slow_column};
+    const auto [min_retention, max_retention] = std::minmax_element(between_writes.begin(), between_writes.end());
+    const unsigned global_fast = min_retention - between_writes.begin();
+    const unsigned global_slow = max_retention - between_writes.begin();
+    std::vector<uint32_t> masks{0, 1u << fast_column, 1u << slow_column};
+    for (unsigned column : {global_fast, global_slow}) {
+        const auto mask = 1u << column;
+        if (std::ranges::find(masks, mask) == masks.end()) masks.push_back(mask);
+    }
     std::cout << "{\"seed\":" << seed << ",\"fast\":" << fast_column << ",\"slow\":" << slow_column
+              << ",\"global_fast\":" << global_fast << ",\"global_slow\":" << global_slow
               << ",\"discovery_ticks\":" << n << ",\"usage\":"; array_json(used);
     std::cout << ",\"retention\":"; array_json(retention);
     std::cout << ",\"write_retention\":"; array_json(per_write);
@@ -335,19 +380,16 @@ void symmetry(const fs::path& weights, unsigned seed) {
         for (const auto mask : masks) {
             auto model = load_as<adv::SymmetricRuntime>(weights);
             World calibration(5157871u + seed * 5939u);
-            for (unsigned t = 0; t < 4100; ++t) {
-                const auto o = calibration.next(0);
-                const Feedback f{o.target, o.label};
-                model.evaluate(o.frame, &f);
-            }
-            model.lesion = mask;
+            model.growth = model.consolidate = false;
+            for (unsigned t = 0; t < 4100; ++t) dense(model, calibration.next(0), t);
+            model.backbone.lesion = mask;
             World held_out(2877283u + seed * 6257u, fault);
             Metric result;
             std::array<unsigned, 16> eval_used{};
             for (unsigned t = 0; t < 32768; ++t) {
                 const auto o = held_out.next(0);
-                result.add(model.evaluate(o.frame), o);
-                for (auto i : model.selected) ++eval_used[i];
+                result.add(model.step(o.frame), o);
+                for (auto i : model.backbone.selected) ++eval_used[i];
             }
             if (!first) std::cout << ',';
             first = false;
@@ -374,25 +416,26 @@ void seed_slots(Adversarial& model, unsigned capacity, bool same_cue = false) {
 }
 
 template <typename Model>
-void benchmark(const fs::path& weights, const fs::path& raw, bool reverse) {
+void benchmark(const fs::path& weights, const fs::path& raw, bool reverse, unsigned kind = 0) {
     std::ofstream samples(raw, std::ios::binary);
     std::cout << '[';
     bool first = true;
     double checksum = 0.;
-    for (unsigned cell = 0; cell < 5; ++cell) {
-        const unsigned cap = reverse ? 5 - cell : 1 + cell;
+    const unsigned sizes = kind < 2 ? 5 : 1;
+    for (unsigned cell = 0; cell < sizes; ++cell) {
+        const unsigned cap = reverse ? sizes - cell : 1 + cell;
         for (unsigned learn = 0; learn < 2; ++learn) {
             std::vector<uint64_t> times;
             std::vector<uint64_t> event_times, non_event_times;
-            constexpr unsigned warm = 4096, n = 16384, repetitions = 3;
+            constexpr unsigned warm = 8192, n = 16384, repetitions = 3;
             size_t bytes = 0;
             for (unsigned seed = 0; seed < 3; ++seed) {
                 for (unsigned repeat = 0; repeat < repetitions; ++repeat) {
-                    auto model = load_as<Model>(checkpoint(weights, seed, 0));
+                    auto model = load_as<Model>(checkpoint(weights, seed, kind));
                     if constexpr (std::is_same_v<Model, Adversarial>) {
-                        seed_slots(model, cap, true);
+                        if (model.competes()) seed_slots(model, cap, true);
                         model.growth = model.consolidate = false;
-                        bytes = model.backbone.bytes() + sizeof(model) - sizeof(Runtime);
+                        bytes = model.backbone.bytes() + sizeof(model) - sizeof(adv::MatchedRuntime);
                     } else {
                         for (unsigned g = 1; g < cap; ++g) {
                             model.reserve();
@@ -404,12 +447,19 @@ void benchmark(const fs::path& weights, const fs::path& raw, bool reverse) {
                     }
                     World world(1520093u + seed * 6173u);
                     unsigned write_age = 0;
+                    bool prev_event = false;
                     for (unsigned t = 0; t < warm + n; ++t) {
                         const auto o = world.next(0);
                         const bool writing = o.frame[47] > .5f;
-                        const bool event = (write_age && !writing) || (write_age == 2 && writing);
+                        const bool cue_boundary = (write_age && !writing) || (write_age == 2 && writing);
+                        const bool event = cue_boundary || prev_event;
+                        prev_event = cue_boundary;
                         write_age = writing ? write_age + 1 : 0;
                         const Delivery d{t, true, o.target, o.label};
+                        if (t < warm) {
+                            dense(model, o, t);
+                            continue;
+                        }
                         const auto start = std::chrono::steady_clock::now();
                         Output y;
                         if constexpr (std::is_same_v<Model, Adversarial>)
@@ -418,10 +468,18 @@ void benchmark(const fs::path& weights, const fs::path& raw, bool reverse) {
                             y = learn ? model.step_and_learn(o.frame, {d.target, d.label}) : model.step(o.frame);
                         const auto end = std::chrono::steady_clock::now();
                         checksum += y[0];
-                        if (t < warm) continue;
                         const uint64_t elapsed = std::chrono::duration_cast<std::chrono::nanoseconds>(end - start).count();
                         times.push_back(elapsed);
                         (event ? event_times : non_event_times).push_back(elapsed);
+                    }
+                    if constexpr (std::is_same_v<Model, Adversarial>) {
+                        if (model.backbone.chosen != 0 || model.bank[0].learner.covered != classes ||
+                            model.bank[0].learner.physical != warm + n * learn)
+                            throw std::runtime_error("invalid Adv timing route or learner workload");
+                    } else {
+                        if (model.chosen != 0 || model.slot[0].learner.samples != warm + n * learn ||
+                            std::ranges::any_of(model.slot[0].learner.hits, [](unsigned hit) { return hit == 0; }))
+                            throw std::runtime_error("invalid Scale timing route or learner workload");
                     }
                 }
             }
@@ -433,7 +491,8 @@ void benchmark(const fs::path& weights, const fs::path& raw, bool reverse) {
             };
             if (!first) std::cout << ',';
             first = false;
-            std::cout << "{\"columns\":" << 12 + 4 * cap << ",\"learn\":" << learn << ",\"bytes\":" << bytes
+            const unsigned columns = kind < 3 ? 12 + 4 * cap : 0;
+            std::cout << "{\"model\":" << kind << ",\"columns\":" << columns << ",\"learn\":" << learn << ",\"bytes\":" << bytes
                       << ",\"n\":" << times.size() << ",\"event_n\":" << event_times.size() << ",\"ns\":";
             array_json(stats(times));
             std::cout << ",\"event_ns\":"; array_json(stats(event_times));
@@ -484,8 +543,8 @@ void trace_sym(const fs::path& weights, const fs::path& fixture, const fs::path&
     std::ofstream out(trace, std::ios::binary);
     Frame raw;
     while (in.read(reinterpret_cast<char*>(raw.data()), sizeof(raw))) {
-        const auto y = model.evaluate(raw);
-        write(out, y); write(out, model.last_feature); write(out, model.selected);
+        const auto y = model.step(raw);
+        write(out, y); write(out, model.backbone.last_feature); write(out, model.backbone.selected);
     }
     if (!out) throw std::runtime_error("symmetry trace output failed");
 }
@@ -503,17 +562,40 @@ int main(int argc, char** argv) try {
         ~Redirect() { std::cout.rdbuf(original); }
     } redirect{std::cout.rdbuf(json.rdbuf())};
     std::cout << std::setprecision(10);
-    if (mode == "bench" && argc == 6) benchmark<Adversarial>(dir, argv[4], std::stoi(argv[5]) != 0);
+    if (mode == "bench" && argc == 7) {
+        const unsigned kind = std::stoul(argv[6]);
+        if (kind >= groups) throw std::runtime_error("invalid benchmark model");
+        benchmark<Adversarial>(dir, argv[4], std::stoi(argv[5]) != 0, kind);
+    }
     else if (mode == "bench-scale" && argc == 6) benchmark<Runtime>(dir, argv[4], std::stoi(argv[5]) != 0);
     else if (mode == "probe" && argc == 5) physical_probe(argv[4]);
+    else if (mode == "macs") {
+        std::cout << "{\"normal_upper_bound\":";
+        array_json(adv::ordinary_macs);
+        std::cout << ",\"event_upper_bound\":";
+        array_json(adv::peak_macs);
+        std::cout << "}\n";
+    }
     else {
         std::cout << "[\n";
         bool first = true;
         auto separate = [&] { if (!first) std::cout << ",\n"; first = false; };
         for (unsigned seed = 0; seed < 3; ++seed) {
+            const auto sym_weights = dir / ("sym_s" + std::to_string(seed) + ".bin");
             if (mode == "symmetry") {
                 separate();
-                symmetry(dir / ("sym_s" + std::to_string(seed) + ".bin"), seed);
+                symmetry(sym_weights, seed);
+            } else if (mode == "symmetry-lifetime") {
+                for (unsigned suite : {1, 2})
+                    for (unsigned tier : {1, 2, 3}) {
+                        separate();
+                        lifetime<adv::SymmetricRuntime>(sym_weights, seed, suite == 2, tier, Routing::joint);
+                    }
+            } else if (mode == "symmetry-ood") {
+                for (unsigned impairment = 0; impairment < 4; ++impairment) {
+                    separate();
+                    ood<adv::SymmetricRuntime>(sym_weights, seed, 0, static_cast<Fault>(impairment));
+                }
             } else if (mode == "lifetime") {
                 for (unsigned suite : {1, 2}) {
                     for (unsigned tier : {1, 2, 3}) {
@@ -531,7 +613,9 @@ int main(int argc, char** argv) try {
                         const auto fault = static_cast<Fault>(impairment);
                         const auto weights = checkpoint(dir, seed, model);
                         separate(); ood<Adversarial>(weights, seed, model, fault);
-                        separate(); ood<Runtime>(weights, seed, model, fault);
+                        if (model == 0) {
+                            separate(); ood<Runtime>(weights, seed, model, fault);
+                        }
                     }
             } else throw std::runtime_error("unknown mode");
         }

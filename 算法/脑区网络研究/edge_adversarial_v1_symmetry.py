@@ -1,4 +1,4 @@
-"""Nominal-only offline training for exchangeable K=3 columns on the RTX host."""
+"""Nominal-only offline training for exchangeable K=3 columns on local N1X."""
 import argparse
 import hashlib
 import json
@@ -32,6 +32,8 @@ class Symmetric(nn.Module):
         self.route_bias = nn.Parameter(torch.empty(COLS).normal_(std=.005))
         self.logit = nn.Parameter(torch.full((COLS,), NEUTRAL))
         self.gate = nn.Parameter(torch.zeros(COLS, ROUTE))
+        self.edge_rng = rng
+        self.count = 8
         self.register_buffer("edges", torch.from_numpy(np.stack([
             rng.choice(WIDTH**2, EDGES, replace=False) for _ in range(COLS)])))
 
@@ -45,9 +47,10 @@ class Symmetric(nn.Module):
         hard = torch.zeros_like(scores).scatter_(-1, ids, 1.)
         mask = hard + ACTIVE * (probs - probs.detach())
         projection = self.drive(x).reshape(b, t, COLS, WIDTH)
-        origin = (self.edges // WIDTH).expand(b, t, -1, -1)
-        dest = (self.edges % WIDTH).expand_as(origin)
-        drive = projection.scatter_add(-1, dest, projection.gather(-1, origin) * self.edge)
+        edges = self.edges[:, :self.count]
+        origin = (edges // WIDTH).expand(b, t, -1, -1)
+        dest = (edges % WIDTH).expand_as(origin)
+        drive = projection.scatter_add(-1, dest, projection.gather(-1, origin) * self.edge[:, :self.count])
         retention = torch.sigmoid(self.logit + context @ self.gate.T)
         loading = (1. - retention) * mask
         state = affine_scan((1. - loading).unsqueeze(-1), loading.unsqueeze(-1) * drive.tanh())
@@ -66,6 +69,18 @@ class Symmetric(nn.Module):
         balance = (marginal * (COLS * marginal).clamp_min(1e-8).log()).sum()
         load = COLS * (usage * marginal).sum() - 1.
         return self.head(z), information, balance, load, usage
+
+    @torch.no_grad()
+    def grow(self, count):
+        response = np.linalg.norm(self.drive.weight.cpu().numpy().reshape(COLS, WIDTH, 48), axis=-1)
+        for col, magnitude in enumerate(response):
+            score = (magnitude[:, None] * magnitude[None, :]).ravel()
+            score += self.edge_rng.random(score.shape) * .004
+            score[self.edges[col, :self.count].cpu().numpy()] = -np.inf
+            ids = np.argsort(score)[-(count - self.count):]
+            self.edges[col, self.count:count] = torch.as_tensor(ids, device=self.edges.device)
+        self.edge[:, self.count:count].zero_()
+        self.count = count
 
 
 def export(model, path):
@@ -103,7 +118,12 @@ def train(seed, data_path, out, steps):
     batch = 24
     rows = torch.arange(batch, device='cuda')
     curve, pending = [], []
+    growth = []
     for step in range(1, steps + 1):
+        if step in (128, 256, 384):
+            count = 8 + step // 16
+            model.grow(count)
+            growth.append(dict(step=step, edges_per_column=count))
         indices = torch.as_tensor(rng.integers(len(data), size=batch), device='cuda')
         d = data[indices]
         y, mi, balance, load, usage = model(d[..., :48], d[..., 48:96])
@@ -134,7 +154,7 @@ def train(seed, data_path, out, steps):
     record = dict(seed=seed, torch=str(torch.__version__), cuda=torch.version.cuda, gpu=torch.cuda.get_device_name(0),
                   steps=steps, batch=batch, episodes=len(data), duration_s=time.perf_counter()-started,
                   dataset_sha256=hashlib.file_digest(data_path.open('rb'), 'sha256').hexdigest(),
-                  initial_retention=initial_retention, initial_gate=0., curve=curve)
+                  initial_retention=initial_retention, initial_gate=0., curve=curve, devgrow=growth)
     (out / f'sym_train_s{seed}.json').write_text(json.dumps(record, indent=2), encoding='utf-8')
 
 
@@ -145,8 +165,8 @@ def main():
     parser.add_argument('--steps', type=int, default=640)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    if not torch.cuda.is_available() or '5070 Ti' not in torch.cuda.get_device_name(0):
-        raise RuntimeError('RTX 5070 Ti required')
+    if not torch.cuda.is_available() or 'N1X' not in torch.cuda.get_device_name(0):
+        raise RuntimeError('Local N1X required')
     torch.set_num_threads(2)
     torch.set_float32_matmul_precision('highest')
     torch.backends.cuda.matmul.allow_tf32 = False

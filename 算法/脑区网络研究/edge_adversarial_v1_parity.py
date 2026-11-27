@@ -3,13 +3,16 @@ import argparse
 import hashlib
 import json
 import subprocess
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 
 from edge_scale_v1_gate import Mirror, Predictor, sig
-from edge_scale_v1_model import X, W, C, O, E, R, S, A, H
+from edge_scale_v1_model import X, W, C, O, E, R, A
+
+S, H = 59, 20
 
 F = np.float32
 EDGES = np.dtype([("src", "<u4"), ("dst", "<u4"), ("weight", "<f4")])
@@ -35,6 +38,16 @@ def serial_sum(x):
 
 def inv_norm(x):
     return F(1) / np.sqrt(max(serial_sum(x * x), F(1.e-7)))
+
+
+def rounded_sigmoid(x):
+    # Round the elementary function result before the FP32 reciprocal.
+    # NumPy's vector expf approximation can differ from scalar libm.
+    return F(1) / (F(1) + np.exp(-x.astype(np.float64)).astype(F))
+
+
+def rounded_tanh(x):
+    return np.tanh(x.astype(np.float64)).astype(F)
 
 
 def digest(path):
@@ -124,6 +137,8 @@ class Competition:
         self.energy = np.array([.05, .01], dtype=F)
         self.previous = np.zeros(4, F)
         self.window = []
+        self.pending_cue = None
+        self.pending_complete = False
         self.have_cue = False
         self.match = np.zeros(5, F)
         self.residual = np.zeros((capacity, 2), F)
@@ -143,7 +158,7 @@ class Competition:
         if write:
             self.window.append(raw[18:44].copy())
         complete = bool(self.window) and not write
-        cue = None
+        next_cue = None
         if complete or (write and len(self.window) == 3):
             w = np.array(self.window, F)
             keep = (w != 0) & (abs(w) <= F(2.35))
@@ -152,12 +167,16 @@ class Competition:
             if serial_sum(x*x) >= F(.25):
                 if serial_sum(x*visual) * inv_norm(x) * inv_norm(visual) > F(.56):
                     x = x + F(.30) * visual
-                cue = x * inv_norm(x)
-                self.have_cue = True
-                for g, centers in enumerate(self.centers):
-                    self.match[g] = max(abs(serial_sum(c*cue)) for c in centers)
+                next_cue = x * inv_norm(x)
         if complete:
             self.window.clear()
+        cue = self.pending_cue
+        complete, self.pending_complete = self.pending_complete, complete
+        self.pending_cue = next_cue
+        if cue is not None:
+            self.have_cue = True
+            for g, centers in enumerate(self.centers):
+                self.match[g] = max(abs(serial_sum(c*cue)) for c in centers)
         physical = np.square((residual - self.residual) / np.array([.075, .23], F)).sum(axis=1)
         cue_cost = F(15) * (F(.70) - self.match[:len(physical)]).clip(min=0) if self.have_cue else 0
         winner = int(np.argmin(cue_cost + physical.clip(max=F(4))))
@@ -179,6 +198,7 @@ class Reference(Mirror):
         stored, weights = Checkpoint(path).load()
         assert stored == kind
         super().__init__(SimpleNamespace(state_dict=lambda: {}, count=E), kind, capacity)
+        self.ssm_state = np.zeros(S, F)
         self.weights = weights
         self.competition = Competition(capacity) if kind < 2 else None
         self.learners = np.zeros(5, LEARNER)
@@ -188,6 +208,13 @@ class Reference(Mirror):
     def layer(self, name, x):
         product = self.weights[name + ".weight"] * x
         return np.cumsum(product, axis=1, dtype=F)[:, -1] + self.weights[name + ".bias"]
+
+    def mamba_features(self, raw):
+        stem = rounded_tanh(self.layer("stem", raw))
+        dt = rounded_sigmoid(self.layer("time", stem))
+        retention = F(1) - (F(1) - rounded_sigmoid(self.weights["decay"])) * dt
+        self.ssm_state = retention * self.ssm_state + dt * rounded_tanh(self.layer("drive", stem))
+        return self.layer("mix", self.ssm_state * rounded_sigmoid(self.layer("gate", stem)))
 
     def transformer_features(self, raw):
         stem = self.layer("stem", raw)
@@ -252,6 +279,8 @@ class Reference(Mirror):
         self.centers[group] = 0
         if self.kind == 4:
             z, columns = self.transformer_features(raw), np.zeros(3, dtype=np.int32)
+        elif self.kind == 3:
+            z, columns = self.mamba_features(raw), np.zeros(3, dtype=np.int32)
         else:
             z, found, columns = self.features(raw)
             assert found == group
@@ -350,14 +379,8 @@ def symmetry_trace(exe, work, path, seed):
     return compare(np.fromfile(output, SYM_TRACE), np.array(expected, dtype=SYM_TRACE))
 
 
-def main():
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("exe", type=Path)
-    cli.add_argument("scale", type=Path)
-    cli.add_argument("sym", type=Path)
-    cli.add_argument("work", type=Path)
-    args = cli.parse_args()
-    exe, work = args.exe.resolve(), args.work.resolve()
+def gate(args, work):
+    exe = args.exe.resolve()
     source, output = work / "gate_input.bin", work / "gate_output.bin"
     results, hashes = [], {}
     for seed in range(3):
@@ -384,8 +407,20 @@ def main():
         hashes[path.name] = digest(path)
         results.append(dict(seed=seed, model="symmetric", api="step", errors=symmetry_trace(exe, work, path, seed)))
         print(f"FP32 parity seed {seed} passed", flush=True)
-    (work / "parity.json").write_text(json.dumps(dict(limit=1.e-5, executable=digest(exe),
-                                                     weights=hashes, cases=results), indent=2), encoding="utf-8")
+    (args.work / "parity.json").write_text(json.dumps(dict(limit=1.e-5, executable=digest(exe),
+                                                          weights=hashes, cases=results), indent=2), encoding="utf-8")
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("exe", type=Path)
+    cli.add_argument("scale", type=Path)
+    cli.add_argument("sym", type=Path)
+    cli.add_argument("work", type=Path)
+    args = cli.parse_args()
+    # Per-case traces are disposable and can exceed 15 MB.
+    with TemporaryDirectory(prefix="edge_adversarial_v1_parity_") as scratch:
+        gate(args, Path(scratch))
 
 
 if __name__ == "__main__":

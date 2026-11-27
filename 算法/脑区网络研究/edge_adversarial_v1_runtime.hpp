@@ -2,12 +2,39 @@
 
 #include "edge_scale_v1_runtime.hpp"
 #include "edge_adversarial_v1_world.hpp"
+#include <type_traits>
+#include <vector>
 
 namespace edge_adversarial {
 
 using Cue = Vec<13>;
 using Residual = Vec<2>;
+constexpr int matched_ssm = 59, matched_hidden = 20;
+using MatchedRuntime = RuntimeCore<matched_ssm, matched_hidden>;
 constexpr unsigned feedback_delay = 8, max_age = 8400, min_age = 3600, min_physical = 600;
+
+// Forward weighted accumulations at full readout, cache and cue bank.
+// The event bound assumes the experiment's 12-tick writes, so preview and
+// completion are separated. Prototype fitting and feedback are update work.
+constexpr int readout_macs = width * (outputs + 2 + classes + 1) + classes;
+constexpr int sparse_macs = active * (inputs * width + edge_count + 2 * width)
+    + 15 * 4 + 2 * width + readout_macs;
+constexpr int predcode_macs = 4 * 3 + 18 + 26;
+constexpr int residual_macs = 6 + 8 + 4 + 3 * groups;
+constexpr int cue_macs = 6 * 13 + groups * (classes / 2) * 13;
+constexpr int mamba_macs = inputs * rank + 3 * rank * matched_ssm + matched_ssm * width
+    + 3 * matched_ssm + readout_macs;
+constexpr int transformer_macs = inputs * width + 4 * width * attention
+    + 2 * width * matched_hidden + 2 * window * attention + readout_macs;
+inline constexpr std::array<int, groups> ordinary_macs{
+    sparse_macs + predcode_macs + residual_macs, sparse_macs + residual_macs,
+    sparse_macs, mamba_macs, transformer_macs
+};
+inline constexpr std::array<int, groups> peak_macs{
+    ordinary_macs[0] + cue_macs, ordinary_macs[1] + cue_macs,
+    ordinary_macs[2], ordinary_macs[3], ordinary_macs[4]
+};
+static_assert(100 * std::ranges::max(peak_macs) <= 105 * std::ranges::min(ordinary_macs));
 
 template <size_t N>
 float inverse_norm(const std::array<float, N>& x) {
@@ -95,9 +122,10 @@ struct CueBank {
     std::array<Cue, 8> center{};
     unsigned size = 0;
 
-    float similarity(const Cue& cue) const {
+    float similarity(const Cue& cue, unsigned first = 0, unsigned last = classes) const {
         float closest = 0.f;
-        for (unsigned i = 0; i < size; ++i) closest = std::max(closest, std::abs(dot(center[i], cue)));
+        for (unsigned i = first; i < std::min(size, last); ++i)
+            closest = std::max(closest, std::abs(dot(center[i], cue)));
         return closest;
     }
 
@@ -202,20 +230,22 @@ struct Ticket {
 
 enum class Routing { joint, cues_only, residual_only, disabled };
 
-struct Adversarial {
-    Runtime backbone;
+template <typename Backbone>
+struct AdversarialCore {
+    Backbone backbone;
     std::array<Group, groups> bank;
     std::array<Ticket, feedback_delay + 1> tickets;
     CueWindow event;
     Innovations innovations;
     Cue latest{}, candidate{};
     Residual pending_residual{};
-    Vec<groups> match{};
+    Vec<groups> match{}, partial_match{};
+    CueWindow::Event pending_cue = CueWindow::Event::none;
     unsigned tick = 0, novelty = 0, stale = 0, frozen_deliveries = 0;
     bool have_cue = false, growth = true, consolidate = true;
     Routing routing = Routing::joint;
 
-    explicit Adversarial(std::istream& in) : backbone(in) {}
+    explicit AdversarialCore(std::istream& in) : backbone(in) {}
 
     bool competes() const { return backbone.dynamic() && routing != Routing::disabled; }
 
@@ -237,11 +267,21 @@ struct Adversarial {
 
     void compete(const Frame& raw, const Context& observed, bool learn) {
         const auto residual = innovations.step(observed);
-        const auto update = event.step(raw, latest);
-        const bool completed = update == CueWindow::Event::complete;
-        if (update != CueWindow::Event::none) {
+        Cue cue{};
+        const auto update = event.step(raw, cue);
+        const bool completed = pending_cue == CueWindow::Event::complete;
+        // Score four centers per bank on each of two consecutive ticks.
+        // New scores become visible atomically on the second tick.
+        if (pending_cue != CueWindow::Event::none) {
             have_cue = true;
-            for (unsigned g = 0; g < backbone.allocated; ++g) match[g] = bank[g].cues.similarity(latest);
+            for (unsigned g = 0; g < groups; ++g)
+                match[g] = std::max(partial_match[g], bank[g].cues.similarity(latest, classes / 2));
+        }
+        pending_cue = update;
+        if (update != CueWindow::Event::none) {
+            latest = cue;
+            for (unsigned g = 0; g < groups; ++g)
+                partial_match[g] = bank[g].cues.similarity(latest, 0, classes / 2);
         }
         unsigned winner = 0;
         float best = std::numeric_limits<float>::infinity();
@@ -300,9 +340,13 @@ struct Adversarial {
         if (competes()) compete(raw, sample, learn);
         const Frame x = backbone.kind == 0 ? backbone.predictor.apply(raw) : raw;
         Feature z;
-        if (backbone.kind < 3) z = backbone.sparse(x, sample);
-        else if (backbone.mamba) z = backbone.mamba->step(x);
-        else z = backbone.transformer->step(x);
+        if constexpr (std::is_same_v<Backbone, MatchedRuntime>) {
+            if (backbone.kind < 3) z = backbone.sparse(x, sample);
+            else if (backbone.mamba) z = backbone.mamba->step(x);
+            else z = backbone.transformer->step(x);
+        } else {
+            z = backbone.sparse(x, raw, sample);
+        }
         const unsigned g = backbone.chosen;
         const auto base = backbone.head(z);
         const auto y = bank[g].learner.predict(base, z);
@@ -337,6 +381,7 @@ struct Adversarial {
     Output step_and_learn(const Frame& raw, const Delivery* delivered) { return evaluate(raw, true, delivered); }
 };
 
+using Adversarial = AdversarialCore<MatchedRuntime>;
 constexpr int symmetry_inputs = 6;
 using SymmetryContext = Vec<symmetry_inputs>;
 
@@ -348,22 +393,30 @@ struct SymmetricColumn {
     Feature state{};
 };
 
-struct SymmetricRuntime {
+struct SymmetricSlot {
+    std::vector<SymmetricColumn> columns;
+    bool ready = false;
+};
+
+struct SymmetricBackbone {
+    static constexpr int kind = 0;
     Linear<width, outputs> head;
-    std::array<SymmetricColumn, 16> columns;
+    std::array<SymmetricSlot, groups> slot;
+    unsigned open_group = 0, chosen = 0, allocated = 1, switches = 0;
     PredictiveCoding predictor;
-    RobustReadout learner;
     std::array<int, active> selected{};
     Feature last_feature{};
     uint32_t lesion = 0;
 
-    explicit SymmetricRuntime(std::istream& in) {
+    explicit SymmetricBackbone(std::istream& in) {
         char magic[8]{};
         in.read(magic, sizeof(magic));
         if (std::memcmp(magic, "EDADV001", sizeof(magic)) != 0) throw std::runtime_error("invalid symmetric checkpoint");
         head.load(in);
         auto read = [&](auto& value) { in.read(reinterpret_cast<char*>(&value), sizeof(value)); };
-        for (auto& col : columns) {
+        slot[0].columns.resize(16);
+        slot[0].ready = true;
+        for (auto& col : slot[0].columns) {
             col.drive.load(in);
             read(col.route); read(col.route_bias); read(col.logit); read(col.gate); read(col.edge);
             for (const auto& e : col.edge)
@@ -372,16 +425,34 @@ struct SymmetricRuntime {
         if (!in) throw std::runtime_error("truncated symmetric checkpoint");
     }
 
-    static SymmetryContext context(const Frame& raw) {
-        const auto physical = Runtime::observed_context(raw);
+    bool dynamic() const { return true; }
+    unsigned columns() const { return 12 + 4 * allocated; }
+
+    void reserve() {
+        if (allocated == groups) throw std::runtime_error("growth limit");
+        auto& dst = slot[allocated].columns;
+        dst.reserve(4);
+        for (unsigned i = 0; i < 4; ++i) {
+            auto& col = dst.emplace_back(slot[0].columns[(allocated - 1) * 4 + i]);
+            col.state = {};
+        }
+        ++allocated;
+    }
+
+    void activate(unsigned index, const Context&) {
+        slot[index].ready = true;
+        open_group = index;
+    }
+
+    static SymmetryContext context(const Frame& raw, const Context& physical) {
         float cue = 0.f;
         for (int j = 18; j < 31; ++j) cue += std::min(2.35f, std::abs(raw[j]));
         return {physical[0], physical[1], physical[2], physical[3], raw[47], cue / 13.f};
     }
 
-    Output evaluate(const Frame& raw, const edge_scale::Feedback* feedback = nullptr) {
-        const auto ctx = context(raw);
-        const Frame x = predictor.apply(raw);
+    Feature sparse(const Frame& x, const Frame& raw, const Context& physical) {
+        const auto ctx = context(raw, physical);
+        auto& columns = slot[chosen].columns;
         Vec<active> value;
         value.fill(-std::numeric_limits<float>::infinity());
         for (unsigned i = 0; i < columns.size(); ++i) {
@@ -408,14 +479,9 @@ struct SymmetricRuntime {
             const float inv = 1.f / (static_cast<float>(active) * std::sqrt(dot(col.state, col.state) / width + .0025f));
             for (int j = 0; j < width; ++j) z[j] += inv * col.state[j];
         }
-        last_feature = z;
-        const Output base = head(z), y = learner.predict(base, z);
-        if (feedback) {
-            learner.learn_physical(feedback->tracking, z, base);
-            if (feedback->memory >= 0) learner.learn_label(feedback->memory, z);
-        }
-        return y;
+        return z;
     }
 };
 
+using SymmetricRuntime = AdversarialCore<SymmetricBackbone>;
 }  // namespace edge_adversarial
