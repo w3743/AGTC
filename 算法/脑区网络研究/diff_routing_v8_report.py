@@ -1,6 +1,8 @@
 """Score the v8 gates and generate the promotion evidence and figure."""
 from statistics import mean as average
 
+import numpy as np
+
 from diff_routing_v2_report import CAPACITIES, OPS, aggregate_timing, mark, mean, table
 from diff_routing_v5_report import RETURN, decisions, figure
 from diff_routing_v6_report import GATE_LABELS, quality_row
@@ -31,17 +33,28 @@ def screen_rows(screen):
                f"{row['fit']['duration_seconds']:.1f}" if "fit" in row else "Reused")
 
 
-def report(paired, train, parity, transition, timing, timings, decision, screen, recruitment):
+def report(paired, train, parity, native, transition, timing, timings, decision, screen, recruitment):
     models = paired["models"]
     candidate = models[1]
     rows = {(r["stream"], r["model"]): r for r in transition["rows"]}
     limits = decision["paired_quality_limits"]
     verdict = ("The candidate met the offline promotion criteria." if decision["promotion"]
                else "The promotion gate remains closed.")
-    screen_eligible = ", ".join(screen["eligible_activations"]) or "Neither activation"
+    eligible = screen["eligible_activations"]
+    screen_eligibility = ("Activations meeting all screen quality targets were " + ", ".join(eligible) + "."
+                          if eligible else "Both activations missed at least one screen quality target.")
     activation = train["candidate_activation"]
     baseline = v7.read("paired_summary")["models"][1]
-    misses = [k for k, passed in decision["gates"].items() if not passed]
+    wrong_head_losses = sum(
+        row["arms"]["v8_exact"]["wrong_base_rmse"] is not None
+        and row["arms"]["main"]["wrong_base_rmse"] is not None
+        and row["arms"]["v8_exact"]["wrong_base_rmse"] > row["arms"]["main"]["wrong_base_rmse"]
+        for row in recruitment["rows"])
+
+    def fault_metrics(kind, fault):
+        metrics = [r["full"] for r in native["ood"] if (r["model"], r["fault"]) == (kind, fault)]
+        assert len(metrics) == 3
+        return f"{average(r['recall'] for r in metrics):.2%} / {f(average(r['rmse'] for r in metrics))}"
 
     lines = [
         "# diff_routing_v8 | End-to-end retrained floored MGU", "",
@@ -55,8 +68,6 @@ def report(paired, train, parity, transition, timing, timings, decision, screen,
         f"Early-return limits were {limits['return_rmse']:.8f} and {limits['fresh_return_rmse']:.8f}. "
         "Each gate uses the stricter of the mission threshold and the exact paired Main result.", "",
     ]
-    if misses:
-        lines += ["Missed gates are " + ", ".join(misses) + ".", ""]
     lines += [
         "## Seed 1 activation screen", "",
         f"Each candidate ran the first {screen['optimizer_steps_per_candidate']} AdamW steps of the "
@@ -65,7 +76,7 @@ def report(paired, train, parity, transition, timing, timings, decision, screen,
         "The Main row uses the complete archived fit.", "",
         table(("Activation", "Nominal recall / RMSE", "Strict OOD recall / RMSE", "Stream 1 early return",
                "R4 wrong-group base-head RMSE", "Fit seconds"), screen_rows(screen)), "",
-        f"Quality qualifiers were {screen_eligible.lower() if not screen['eligible_activations'] else screen_eligible}. "
+        f"{screen_eligibility} "
         f"The predeclared rule selected **{activation}**. {screen['selection']} "
         "Stream 1 and Seed 1 quality overlap the formal protocol. Streams 10–12 were held out from selection.", "",
         "## Stage 0 and lifetime", "",
@@ -78,7 +89,8 @@ def report(paired, train, parity, transition, timing, timings, decision, screen,
         "one multiply-add per active fast gate for the floor.", "",
         "The fits used 3,072 nominal episodes per seed, 640 AdamW steps, batch 24, 10% dropout and zero OOD "
         "curriculum. All three dataset and batch-order hashes matched v2. The archived Main weights and curves "
-        "matched their recorded hashes and all 30 paired native Main cohorts replayed exactly.", "",
+        "matched their recorded hashes and all 30 paired native Main cohorts replayed exactly. The selected "
+        "screen curve and the fresh formal Seed 1 curve matched bit-for-bit over the first 128 logged steps.", "",
         "Early return is the first 20% of each visit with learning disabled. Suite aggregates weight seeds and "
         "regimes equally. OOD aggregates weight seeds and faults equally.", "",
         table(("Model", "Seed", "Nominal RMSE", "OOD recall / RMSE", "Streams 0–2", "Streams 10–12",
@@ -86,6 +98,9 @@ def report(paired, train, parity, transition, timing, timings, decision, screen,
               [(m["name"], s["seed"], f(s["nominal_rmse"]), f"{s['ood_recall']:.2%} / {f(s['ood_rmse'])}",
                 *(f(s[k]) for k in RETURN), f"{s['intact_frozen_groups']}/5 · {s['fresh_intact_frozen_groups']}/5")
                for m in models for s in m["seeds"]]), "",
+        table(("Strict OOD cohort", "Main recall / RMSE", "v8 recall / RMSE"),
+              [(name, fault_metrics(0, fault), fault_metrics(MGU, fault))
+               for fault, name in enumerate(("Glare", "Mud", "Freeze"), 1)]), "",
         "## Seed 1 recruited fast-weight control", "",
         "At recruitment, native code checks bit equality of drive, edges, gate and rate for the three fast "
         "templates in each new bank. The control swaps those parameters for the Seed 1 v5 templates before "
@@ -98,9 +113,10 @@ def report(paired, train, parity, transition, timing, timings, decision, screen,
                 f"{arm['recruitment']['exact_stage0_fast_columns']} / {arm['recruitment']['donor_fast_columns']}"
                 if arm["recruitment"] else "—")
                for r in recruitment["rows"] for label, arm in r["arms"].items()]), "",
-        ("The exact v8 copies matched or improved on paired Main wrong-group base-head RMSE on both streams."
-         if recruitment["exact_copy_matches_main_wrong_base_rmse_both"]
-         else "Wrong-group base-head RMSE with exact v8 copies exceeded paired Main on at least one stream."), "",
+        f"Wrong-group base-head RMSE with exact v8 copies exceeded paired Main on "
+        f"{wrong_head_losses}/{len(recruitment['rows'])} streams. "
+        "The v5-donor arm isolates the effect of recruited fast weights from changes shared across the retrained "
+        "v8 backbone and activation.", "",
         "## Routing, stress, parity and topology", "",
         f"Maximum paired MAC spread was {decision['maximum_paired_mac_spread']:.3%}. "
         f"Minimum native support ≤2 was {decision['min_training_native_le2']:.3%} in training and "
@@ -127,7 +143,10 @@ def report(paired, train, parity, transition, timing, timings, decision, screen,
         "capacity and API after three 4,096-call warmups per cell. Timing uses group 0 at each resident "
         "capacity. The gate uses medians of cell quantiles, paired wins or ties, ≤1.05× Main and p99 ≤11.5 µs. "
         "The timing JSON retains CPU and guest telemetry, percentile cells, raw sample hashes and observed maxima. "
-        "Capacity results exclude device thermal qualification and worst-case guarantees.", "",
+        "The guest exposed GPU and memory telemetry. CPU temperature and frequency were unavailable.", "",
+        "Candidate/Main aggregate p99 ratios were "
+        f"{decision['latency_us']['step']['ratio']['p99']:.3f}× for `step()` and "
+        f"{decision['latency_us']['step_and_learn']['ratio']['p99']:.3f}× for `step_and_learn()`.", "",
         "## Reproduction and deployment scope", "",
         f"Training source commit `{train['source_commit']}` and measurement commit "
         f"`{timing['measurement_commit']}`. Formal candidate fit times averaged "
@@ -156,17 +175,24 @@ def report(paired, train, parity, transition, timing, timings, decision, screen,
 
 def main():
     io.require_n1x()
-    paired, train, parity, topology, transition, timing, screen, recruitment = map(io.read, (
-        "paired_summary", "training_summary", "trained_parity", "topology_audit", "transition_audit",
+    paired, train, parity, topology, native, transition, timing, screen, recruitment = map(io.read, (
+        "paired_summary", "training_summary", "trained_parity", "topology_audit", "native_summary", "transition_audit",
         "arm64_timing_summary", "screen_summary", "recruitment_audit"))
     assert train["source_sha256"] == parity["source_sha256"] == io.source_hashes()
     assert timing["executable_sha256"] == recruitment["executable_sha256"] == io.digest(io.EXE)
     assert timing["flags"] == parity["flags"] == io.flags(train["candidate_activation"])
     assert screen["selected_activation"] == train["candidate_activation"]
+    screen_dir = io.RAW / f"screen_{train['candidate_activation']}"
+    curve = f"curve_s{screen['seed']}_m{MGU}.npy"
+    prefix = np.load(screen_dir / curve)
+    formal = np.load(io.RAW / curve)
+    steps = screen["optimizer_steps_per_candidate"]
+    assert len(prefix) == steps and prefix.tobytes() == formal[:steps].tobytes()
     timings = aggregate_timing(timing, tuple(NAMES))
     decision = score(paired, train, parity, topology, transition, timings)
+    decision["formal_seed1_screen_prefix_bit_exact"] = True
     io.save(io.RUN / "promotion_gate.json", decision)
-    report(paired, train, parity, transition, timing, timings, decision, screen, recruitment)
+    report(paired, train, parity, native, transition, timing, timings, decision, screen, recruitment)
     print(f"{sum(decision['gates'].values())}/10 gates passed")
     for name, passed in decision["gates"].items():
         print(f"{mark(passed)} {name}")
