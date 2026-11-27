@@ -173,6 +173,8 @@ def report(models, native, train, parity, transition, timing, timings, decision,
     headline = ("RouteAB v4 clears every offline promotion gate." if decision["promotion"]
                 else "Keep the current brain/main architecture. RouteAB v4 missed promotion gates.")
     r4 = {(r["stream"], r["model"]): r for r in transition["rows"]}
+    r4_table = list(r4_rows(r4))
+    shares = ", ".join(row[6] for row in r4_table if row[1] == NAMES[CENTERED])
     lines = [
         "# diff_routing_v4 | Prototype-centered fast drive and full readout", "", f"**{headline}**", "",
         "![Paired nominal, strict OOD, lifetime and ARM64 timing results](diff_routing_v4_results.png)", "",
@@ -204,7 +206,8 @@ def report(models, native, train, parity, transition, timing, timings, decision,
         table(("Stream", "v4 R4 gate tail", "v4 mean drive slope", "v4 uncentered mean drive slope",
                "v3 R4 Diag-RLS weight RMS", "v4 R4 Diag-RLS weight RMS"), learned_r4_rows(diagnosis, affine)), "",
         "The trained v4 probe uses the same replay and measurement windows with the v4 drive derivative. "
-        "Weight RMS covers both tracking correction vectors without their intercepts.", "",
+        "Weight RMS covers both tracking correction vectors without their intercepts. "
+        "The v3 and v4 weight RMS ranges overlap and individual streams move in both directions.", "",
         f"Maximum paired MAC spread was **{decision['maximum_paired_mac_spread']:.2%}**. The weakest "
         f"training and evaluation native ≤2 fractions were **{decision['min_training_native_le2']:.3%}** and "
         f"**{decision['min_runtime_native_le2']:.3%}**. The weakest evaluated seed/cohort reached "
@@ -219,7 +222,9 @@ def report(models, native, train, parity, transition, timing, timings, decision,
             for m in models for s in m["seeds"]]), "",
         "## Regime 4 early returns", "",
         table(("Stream", "Model", "Wrong ticks", "Early RMSE", "Wrong-group RMSE", "Correct-group RMSE",
-               "Wrong-group share of squared error", "Peak correct feature RMS"), r4_rows(r4)), "",
+               "Wrong-group share of squared error", "Peak correct feature RMS"), r4_table), "",
+        f"On v4, wrongly routed ticks contributed {shares} of squared early-return error in streams 1, 11 and 2, "
+        "respectively. The wrong-tick counts match Main in those streams.", "",
         "## ARM64 C++20 timing and parity", "",
         table(("Model", "API", *CAPACITIES, "Across capacities"), [
             (name, op, *(f"{c['p50']:.2f} / {c['p99']:.2f}" for c in timings[kind, op]["capacity"]),
@@ -252,7 +257,9 @@ def report(models, native, train, parity, transition, timing, timings, decision,
         f"and brain/main provenance `{train['baseline_sha']}`. All 30 Main native replay records matched v2. "
         "All three training dataset and batch-order hashes matched v2. Trained Main exports and curves were reused. "
         "Stage 0 uses the v2 World, 3,072 nominal episodes, 640 AdamW updates per seed, 10% dropout and zero OOD curriculum. "
-        "The manifests record source and binary SHA-256 fingerprints.", "",
+        f"Trained parity ran from `{parity['source_commit']}`. "
+        "Training began before the implementation commit. Its source fingerprints match that commit, and the "
+        "manifests record the native binary SHA-256.", "",
         "Training uses Python/PyTorch/CUDA offline. Inference and the online learner use C++20. "
         "These are **offline N1X WSL2 ARM64 research benchmarks**. **RK3588 real-board validation is pending.** "
         "Vehicle workloads and deadlines, sustained power and thermal performance, and worst-case latency remain pending.", "",
