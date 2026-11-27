@@ -43,6 +43,9 @@ class Mirror(scale.Mirror):
     def gated_update(self, state, drive, gain):
         state[:] = (F(1) - gain) * state + gain * drive
 
+    def gate_modulation(self, gate, slow):
+        return gate
+
     def combine(self, z, state, p, slow):
         z += p * state
 
@@ -107,7 +110,8 @@ class Mirror(scale.Mirror):
             source = state if self.variant == 2 else v
             np.add.at(drive, edges % W, self.weights["edge"][col, :self.model.count] * source[edges // W])
             if self.variant == 2:
-                gate = exposure * scale.sig(self.weights["gate.weight"][col] @ local + self.weights["gate.bias"][col])
+                gate = scale.sig(self.weights["gate.weight"][col] @ local + self.weights["gate.bias"][col])
+                gate = exposure * self.gate_modulation(gate, slow)
                 gain = gate * scale.sig(self.weights["rate_logit"][col])
                 self.gated_update(state, drive, gain)
                 self.combine(z, state, p, slow)

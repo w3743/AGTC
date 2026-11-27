@@ -123,7 +123,8 @@ struct RoutingAudit {
     std::array<uint64_t, 15> initial_visits{};
     uint64_t forward_macs = 0;
 
-    void record(const Route& route, const Slot& s, bool gated, bool ent, bool bounded = false) {
+    void record(const Route& route, const Slot& s, bool gated, bool ent, bool bounded = false,
+                bool floored_fast_gate = false) {
         const unsigned count = 3 - (route.ids[1] == -1);
         ++active_histogram[count];
         ++native_histogram[route.native_fast];
@@ -132,7 +133,8 @@ struct RoutingAudit {
         // Prefix sum of squares and squared mean, plus the squared top-2 roots.
         const auto solver = ent ? 2 * (route.native_fast - 1) + count - 1 : 0;
         forward_macs += fixed_mac + 4 * (s.size - 1) + solver
-                      + count * (column_mac + (gated ? inputs + width : 0));
+                      + count * (column_mac + (gated ? inputs + width : 0))
+                      + (floored_fast_gate ? count - 1 : 0);
         if (bounded) {
             // The softsign denominator replaces the second blend product in
             // the delta-form update. Count the fast norm and normalized merge.
@@ -143,9 +145,12 @@ struct RoutingAudit {
 
 enum class MGUCentring { gate_and_drive, gate_only, none };
 
-template<int BoundedKind, MGUCentring Centring = MGUCentring::gate_and_drive>
+template<int BoundedKind, MGUCentring Centring = MGUCentring::gate_and_drive, int FastGateFloorPercent = 0>
 struct CandidateImpl {
     static constexpr bool convex_mgu = BoundedKind == diff_routing_v5::kind;
+    static_assert(FastGateFloorPercent >= 0 && FastGateFloorPercent < 100);
+    static_assert(!FastGateFloorPercent || convex_mgu);
+    static constexpr float fast_gate_floor = FastGateFloorPercent / 100.f;
     static constexpr bool centered = BoundedKind == diff_routing_v4::kind || convex_mgu;
     static constexpr bool center_gate = centered && (!convex_mgu || Centring != MGUCentring::none);
     static constexpr bool center_drive = centered && (!convex_mgu || Centring == MGUCentring::gate_and_drive);
@@ -208,6 +213,7 @@ struct CandidateImpl {
     bool gated() const { return kind == 2 || bounded(); }
     bool bounded() const { return BoundedKind != 0 && kind == BoundedKind; }
     bool normalized_readout() const { return BoundedKind == bounded_kind && bounded(); }
+    bool floored_fast_gate() const { return FastGateFloorPercent != 0 && bounded(); }
     unsigned columns() const { return 16 + 4 * (allocated - 1); }
 
     size_t bytes() const {
@@ -327,6 +333,12 @@ struct CandidateImpl {
         return x;
     }
 
+    static float fast_gate_modulation(float gate) {
+        if constexpr (FastGateFloorPercent != 0)
+            return fast_gate_floor + (1.f - fast_gate_floor) * gate;
+        return gate;
+    }
+
     Feature bounded_sparse(const Frame& x, Slot& s) {
         Feature fast{};
         Frame local;
@@ -347,7 +359,9 @@ struct CandidateImpl {
             for (const auto& e : c.edges) drive[e.target] += e.weight * state[e.source];
             const float remainder = 1.f - w;
             const float exposure = slow ? 1.f : w * (2.f - w) * (1.f + remainder * remainder);
-            const float gate = (convex_mgu ? std::min(exposure, 1.f) : exposure) * sigmoid(m.gate(gate_input)[0]);
+            const float raw_gate = sigmoid(m.gate(gate_input)[0]);
+            const float modulation = slow ? raw_gate : fast_gate_modulation(raw_gate);
+            const float gate = (convex_mgu ? std::min(exposure, 1.f) : exposure) * modulation;
             for (int j = 0; j < width; ++j) {
                 const float gain = m.rate[j] * gate;
                 if constexpr (convex_mgu)

@@ -58,8 +58,8 @@ def stress(weights, seed, *, io=io):
 
 
 @torch.no_grad()
-def native_cap(*, io=io, mirror_type=Mirror):
-    model = make(MGU, 0).eval()
+def native_cap(*, io=io, mirror_type=Mirror, make_model=make):
+    model = make_model(MGU, 0).eval()
     model.routing.zero_()
     model.route_bias.zero_()
     model.temperature.fill_(1.)
@@ -76,7 +76,7 @@ def native_cap(*, io=io, mirror_type=Mirror):
             "weights": [.5, .5, 1.], "max_error": max(errors.values()), **evidence}
 
 
-def main(*, io=io, mirror_type=Mirror):
+def main(*, io=io, mirror_type=Mirror, make_model=make):
     parser = argparse.ArgumentParser()
     parser.add_argument("--trained", action="store_true")
     parser.add_argument("--skip-build", action="store_true")
@@ -96,15 +96,15 @@ def main(*, io=io, mirror_type=Mirror):
     manifest = {
         "baseline_sha": BASE, "source_commit": io.git("rev-parse", "HEAD"),
         "source_sha256": io.source_hashes(), "compiler": compiler, "flags": io.FLAGS,
-        "entmax": {**v2.check_entmax(make_model=make, kinds=(MGU,)), "uses_ste": False},
-        "native_cap": native_cap(io=io, mirror_type=mirror_type),
+        "entmax": {**v2.check_entmax(make_model=make_model, kinds=(MGU,)), "uses_ste": False},
+        "native_cap": native_cap(io=io, mirror_type=mirror_type, make_model=make_model),
         "world": world, "anti_shortcut": scale.anti_shortcut(),
         "state_bound": STATE_BOUND, "feature_bound": 2 * STATE_BOUND,
         "cases": [], "growth": [], "gate_budget": [], "stress": [], "export_checks": [],
     }
     for seed in range(3):
         for kind in NAMES:
-            model = make(kind, seed).eval()
+            model = make_model(kind, seed).eval()
             weights = io.RAW / "gate_weights.bin"
             if args.trained:
                 checkpoint = torch.load(io.RAW / f"model_s{seed}_m{kind}.pt", weights_only=True,

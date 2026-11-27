@@ -4,7 +4,10 @@
 #undef main
 #include "diff_routing_v2_runtime.hpp"
 
-#if defined(DIFF_ROUTING_V6)
+#if defined(DIFF_ROUTING_V7)
+using Candidate = diff_routing_v2::CandidateImpl<diff_routing_v5::kind,
+    diff_routing_v2::MGUCentring::gate_only, DIFF_ROUTING_V7>;
+#elif defined(DIFF_ROUTING_V6)
 using Candidate = diff_routing_v2::CandidateImpl<diff_routing_v5::kind,
     diff_routing_v2::MGUCentring::DIFF_ROUTING_V6>;
 #elif defined(DIFF_ROUTING_V5)
@@ -17,9 +20,18 @@ using Candidate = diff_routing_v2::CandidateImpl<diff_routing_v2::bounded_kind>;
 using diff_routing_v2::Candidate;
 #endif
 
-#if defined(DIFF_ROUTING_V3) || defined(DIFF_ROUTING_V4) || defined(DIFF_ROUTING_V5) || defined(DIFF_ROUTING_V6)
+#if defined(DIFF_ROUTING_V3) || defined(DIFF_ROUTING_V4) || defined(DIFF_ROUTING_V5) \
+ || defined(DIFF_ROUTING_V6) || defined(DIFF_ROUTING_V7)
 #define DIFF_ROUTING_AUDIT_BOUNDS
 #endif
+#if defined(DIFF_ROUTING_V6) || defined(DIFF_ROUTING_V7)
+#define DIFF_ROUTING_AUDIT_TRANSITION
+#endif
+
+void audit_route(diff_routing_v2::RoutingAudit& audit, const Candidate& model) {
+    audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax(),
+                 model.normalized_readout(), model.floored_fast_gate());
+}
 
 Candidate load_candidate(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
@@ -124,7 +136,7 @@ void diff_ood(const fs::path& weights, unsigned seed, int impairment, int lesion
         const auto impulse_count = world.impulses;
         const auto o = world.next(0);
         const auto y = model.step(o.frame);
-        audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax(), model.normalized_readout());
+        audit_route(audit, model);
         full.add(y, o);
         if (world.impulses > impulse_count) impulse.add(y, o);
         if (t % 240 < 120) phase.add(y, o);
@@ -164,11 +176,15 @@ void diff_ood(const fs::path& weights, unsigned seed, int impairment, int lesion
     std::cout << "}\n";
 }
 
-#ifdef DIFF_ROUTING_V6
+#ifdef DIFF_ROUTING_AUDIT_TRANSITION
 struct TransitionProbe {
     Metric base, no_intercept;
     uint64_t fast_gates = 0, sigmoid_tails = 0;
     std::array<double, 2> intercept_squares{};
+#ifdef DIFF_ROUTING_V7
+    uint64_t sigmoid_low_tails = 0;
+    float min_modulation = 1.f, max_modulation = 0.f;
+#endif
 
     void record(const Candidate& model, const Frame& x, const Output& y, const Observation& o) {
         const auto& slot = model.slot[model.chosen];
@@ -189,6 +205,12 @@ struct TransitionProbe {
             const float gate = sigmoid(slot.modulation[id].gate(gate_input)[0]);
             ++fast_gates;
             sigmoid_tails += gate <= .05f || gate >= .95f;
+#ifdef DIFF_ROUTING_V7
+            sigmoid_low_tails += gate <= .05f;
+            const float modulation = model.fast_gate_modulation(gate);
+            min_modulation = std::min(min_modulation, modulation);
+            max_modulation = std::max(max_modulation, modulation);
+#endif
         }
     }
 
@@ -200,6 +222,12 @@ struct TransitionProbe {
         out << ",\"intercept_rms_by_axis\":[" << std::sqrt(intercept_squares[0] / base.count)
             << ',' << std::sqrt(intercept_squares[1] / base.count) << ']'
             << ",\"recruited_fast_gates\":" << fast_gates << ",\"sigmoid_tail_gates\":" << sigmoid_tails;
+#ifdef DIFF_ROUTING_V7
+        out << ",\"sigmoid_low_tail_gates\":" << sigmoid_low_tails;
+        if (fast_gates)
+            out << ",\"min_gate_modulation\":" << min_modulation
+                << ",\"max_gate_modulation\":" << max_modulation;
+#endif
     }
 };
 #endif
@@ -221,7 +249,7 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
             const auto o = world.next(regime);
             const auto before = model.allocated;
             const auto y = model.step_and_learn(o.frame, {o.target, o.label});
-            audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax(), model.normalized_readout());
+            audit_route(audit, model);
             if (model.allocated > before) formation_at[model.allocated - 1] = world.tick;
             for (unsigned g = 0; g < model.allocated; ++g) {
                 if (model.slot[g].frozen && !frozen_at[g]) {
@@ -249,17 +277,17 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
         std::array<Metric, 2> routing_split{};
         std::array<float, 2> state_max{}, feature_max{}, feature_rms_max{}, tracking_max{};
 #endif
-#ifdef DIFF_ROUTING_V6
+#ifdef DIFF_ROUTING_AUDIT_TRANSITION
         std::array<TransitionProbe, 2> probes{};
 #endif
         unsigned wrong = 0, first_correct = n;
         for (int t = 0; t < n; ++t) {
             const auto o = world.next(regime);
-#ifdef DIFF_ROUTING_V6
+#ifdef DIFF_ROUTING_AUDIT_TRANSITION
             auto predictor_before_step = model.predictor;
 #endif
             const auto y = model.step(o.frame);
-            audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax(), model.normalized_readout());
+            audit_route(audit, model);
             const bool right = model.chosen == static_cast<unsigned>(group_for_regime[regime]);
             if (right && first_correct == static_cast<unsigned>(n)) first_correct = t;
             full.add(y, o);
@@ -279,7 +307,7 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
                 for (int j = 0; j < 2; ++j)
                     tracking_max[right] = std::max(tracking_max[right], std::abs(y[classes + j] - o.target[j]));
 #endif
-#ifdef DIFF_ROUTING_V6
+#ifdef DIFF_ROUTING_AUDIT_TRANSITION
                 probes[right].record(model, predictor_before_step.apply(o.frame), y, o);
 #endif
             }
@@ -308,7 +336,7 @@ void diff_lifetime(const fs::path& weights, unsigned seed) {
                       << ",\"max_abs_feature\":" << feature_max[right]
                       << ",\"max_feature_rms\":" << feature_rms_max[right]
                       << ",\"max_abs_tracking_error\":" << tracking_max[right];
-#ifdef DIFF_ROUTING_V6
+#ifdef DIFF_ROUTING_AUDIT_TRANSITION
             probes[right].print(std::cout);
 #endif
             std::cout << '}';
@@ -463,7 +491,7 @@ void diff_bench(const fs::path& weights, const fs::path& raw, unsigned seed, uns
                     sink = y[classes];
                     if (t >= warm) {
                         times.push_back(static_cast<uint32_t>(elapsed));
-                        audit.record(model.last_route, model.slot[model.chosen], model.gated(), model.entmax(), model.normalized_readout());
+                        audit_route(audit, model);
                     }
                 }
                 if (model.chosen != 0 || (online && model.slot[0].learner.samples != warm + samples))
