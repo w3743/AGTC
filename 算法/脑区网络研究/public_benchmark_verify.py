@@ -4,7 +4,7 @@ import numpy as np
 import torch
 
 from public_benchmark import ROOT, TASKS, Observation, make_env, model_for, write_json
-from public_benchmark_models import MODELS, entmax15
+from public_benchmark_models import MODELS, entmax15, predcode
 from public_benchmark_tour import Bank, MemoryCurve, S_CONS
 
 
@@ -55,6 +55,18 @@ def lifecycle():
     return dict(consolidated_death_idle_tick=108001, boosted_stability=boosted)
 
 
+def input_ownership():
+    obs = torch.tensor([[.2, -.3]])
+    expected = obs.clone()
+    reset = torch.tensor([True])
+    continuous = torch.tensor([True, True])
+    _, state = predcode(obs, reset, (torch.zeros_like(obs),) * 5, continuous)
+    obs.copy_(torch.tensor([[.4, -.1]]))
+    assert torch.equal(state[3], expected)
+    _, state = predcode(obs, ~reset, state, continuous)
+    assert torch.equal(state[4], torch.zeros_like(obs))
+
+
 def main():
     torch.set_num_threads(1)
     torch.manual_seed(123)
@@ -63,8 +75,9 @@ def main():
     assert torch.autograd.gradcheck(entmax15, (scores,))
     assert torch.allclose(entmax15(scores).sum(-1), torch.ones(3, dtype=scores.dtype))
     assert entmax15(torch.tensor([[13., 0., -13.]])).tolist() == [[1., 0., 0.]]
+    input_ownership()
     result = dict(cpu_stream_sequence_max_error=parity, entmax_float64_gradcheck=True,
-                  lifecycle=lifecycle())
+                  predcode_input_buffer_ownership=True, lifecycle=lifecycle())
     write_json(ROOT / "verification.json", result)
     print(result)
 

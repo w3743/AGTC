@@ -44,7 +44,8 @@ def predcode(x, reset, state, continuous):
     velocity = .72 * velocity + .16 * innovation
     # The residual path keeps a valid sharp observation visible to the policy.
     clean = torch.where(valid, level + .55 * (x - level), level)
-    return torch.where(continuous, clean, x), (level, velocity, scale, x, hold)
+    # The simulator can reuse its input buffer immediately after this step.
+    return torch.where(continuous, clean, x), (level, velocity, scale, x.clone(), hold)
 
 
 class Policy(nn.Module):
