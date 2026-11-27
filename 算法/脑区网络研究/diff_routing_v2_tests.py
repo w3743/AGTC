@@ -11,7 +11,8 @@ from torch.autograd import gradcheck
 
 import edge_scale_v1_gate as scale
 from diff_routing_v2_io import EXE, FLAGS, RAW, ROOT, RUN, digest, git, model_path, native, save, source_hashes
-from diff_routing_v2_model import BASE, NAMES, W, X, entmax15, export, make, runtime_weights
+from diff_routing_v2_model import BASE, NAMES, O, W, X, entmax15, export, make, runtime_weights
+from edge_scale_v1_model import E
 
 F = np.float32
 TRACE = np.dtype(scale.TRACE.descr[:4] + [("weights", "<f4", 3), ("native_fast", "<u4")] + scale.TRACE.descr[4:])
@@ -214,6 +215,29 @@ def load_trained(seed, kind):
     return model.eval()
 
 
+def verify_export(actual_path, mirror_path, kind):
+    if kind != 2:
+        assert digest(actual_path) == digest(mirror_path)
+        return 0.
+    actual, mirror = actual_path.read_bytes(), mirror_path.read_bytes()
+    header = 12 + 4 * (O * W + O) + 8
+    column = 4 * (X * W + W + 2 + X + 1 + W) + 8 * 5 + 12 * E
+    assert len(actual) == len(mirror) == header + column * 16
+    assert actual[:header] == mirror[:header]
+    maximum = 0.
+    for col in range(16):
+        start = header + col * column
+        end = start + column
+        rate = end - 4 * W
+        assert actual[start:rate] == mirror[start:rate]
+        cpu_rate = np.frombuffer(mirror[rate:end], dtype="<f4")
+        cuda_rate = np.frombuffer(actual[rate:end], dtype="<f4")
+        maximum = max(maximum, float(np.max(np.abs(cpu_rate - cuda_rate))))
+    # The training export evaluates sigmoid on CUDA and this mirror uses ARM64.
+    assert maximum <= 2 * np.finfo(np.float32).eps, maximum
+    return maximum
+
+
 @torch.no_grad()
 def gate_budget(model):
     edges = model.connect % W
@@ -279,7 +303,8 @@ def main():
                 "architecture": os.uname().machine, "compiler": compiler, "flags": FLAGS,
                 "entmax": check_entmax(), "native_cap": check_native_cap(),
                 "world": world, "anti_shortcut": scale.anti_shortcut(),
-                "cases": [], "growth": [], "gate_budget": []}
+                "cases": [], "growth": [], "gate_budget": [], "router_geometry": [],
+                "export_checks": []}
     for seed in range(3):
         for kind in range(len(NAMES)):
             if args.trained:
@@ -287,7 +312,9 @@ def main():
                 weights = model_path(seed, kind)
                 mirror_weights = RAW / "parity_reexport.bin"
                 export(mirror_weights, model)
-                assert digest(weights) == digest(mirror_weights)
+                rate_error = verify_export(weights, mirror_weights, kind)
+                manifest["export_checks"].append({"seed": seed, "model": kind,
+                                                  "weight_sha256": digest(weights), "rate_max_error": rate_error})
             else:
                 model = make(kind, seed).eval()
                 weights = RAW / "gate_weights.bin"
@@ -300,6 +327,14 @@ def main():
                                        "bounded_coverage": coverage})
             if kind == 2:
                 manifest["gate_budget"].append({"seed": seed, **gate_budget(model)})
+            if args.trained and kind:
+                rows = model.routing[:15].detach().numpy()
+                bias = model.route_bias[:15].detach().numpy()
+                rank = int(np.linalg.matrix_rank(rows - rows.mean(0)))
+                unique = len(np.unique(np.c_[rows, bias], axis=0))
+                assert rank == 4 and unique == 15
+                manifest["router_geometry"].append({"seed": seed, "model": kind, "shape": list(rows.shape),
+                                                     "centered_linear_rank": rank, "distinct_affine_rows": unique})
             for size in range(1, 6):
                 record = {"seed": seed, "model": kind, "capacity": 12 + 4 * size,
                           "torch_max_error": torch_error}

@@ -158,7 +158,7 @@ def figure(models, timings):
 
 
 def table(headers, rows):
-    return "\n".join(["| " + " | ".join(headers) + " |",
+    return "\n".join(["| " + " | ".join(map(str, headers)) + " |",
                       "| " + " | ".join("---" for _ in headers) + " |",
                       *("| " + " | ".join(map(str, row)) + " |" for row in rows)])
 
@@ -171,7 +171,7 @@ def scores(model, prefix):
     return f"{100 * mean(model, prefix + '_recall'):.2f}% / {mean(model, prefix + '_rmse'):.5f}"
 
 
-def report(paired, train, parity, topology, timing, timings, decision):
+def report(paired, train, parity, native, topology, timing, timings, decision):
     models = paired["models"]
     decisions = decision["models"]
     promoted = [d["name"] for d in decisions if d["recommend_promotion"]]
@@ -187,6 +187,13 @@ def report(paired, train, parity, topology, timing, timings, decision):
                   "ARM64 p50/p99 and paired 10% margin", "FP32 parity <1e−5")
     gate_rows = [[name, *[mark(d["gates"][key]) for d in decisions[1:]]]
                  for name, key in zip(gate_names, gates)]
+    def delta(model, metric):
+        return mean(model, metric) - mean(models[0], metric)
+
+    deltas = [[model["name"], f"{delta(model, 'nominal_rmse'):+.8f}",
+               f"{100 * delta(model, 'ood_recall'):+.2f} pp", f"{delta(model, 'ood_rmse'):+.5f}",
+               f"{delta(model, 'return_rmse'):+.5f}", f"{delta(model, 'fresh_return_rmse'):+.5f}"]
+              for model in models[1:]]
     lines = [
         "# diff_routing_v2 | Exact full-15D Entmax and bounded gated linear columns", "",
         f"**{verdict}**", "",
@@ -198,6 +205,8 @@ def report(paired, train, parity, topology, timing, timings, decision):
         "on every seed. Both lifetime stream sets must clear the retention and early-return gates. Impulse RMSE "
         "uses ticks with at least one newly injected impulse.", "",
         table(("Promotion gate", "Route A", "Route AB-Lite"), gate_rows), "",
+        table(("Paired change vs Main", "Nominal ΔRMSE", "OOD Δrecall", "OOD ΔRMSE",
+               "Lifetime return ΔRMSE", "Independent return ΔRMSE"), deltas), "",
         "## Router, column recurrence and active work", "",
         "The candidates score all 15 initial fast columns using independent trainable affine rows over the same four "
         "causal sensor-context inputs as the reference. The initial rows come from eight four-dimensional nominal "
@@ -211,12 +220,16 @@ def report(paired, train, parity, topology, timing, timings, decision):
         "two, the runtime retains the two largest probabilities and renormalizes them. Exact score ties favor lower "
         "column IDs. Clipping is evaluated separately from the continuously differentiable training map. "
         "[Entmax-1.5 paper](https://aclanthology.org/P19-1146/)", "",
+        "The trained affine matrices have centered rank four and 15 distinct affine rows on every candidate/seed. "
+        "Entmax affine scores and thresholds use FP64 intermediates to resolve near ties at the calibrated "
+        "temperature. Routing weights, column states, learner arithmetic and outputs use FP32. Timings include "
+        "the FP64 router.", "",
         "Fast-state exposure is `1 - (1 - p)^4` and vanishes at zero probability. Recruited banks clone three fast "
         "templates and one slow column. Entmax recruits center the inherited pair's affine difference on the "
         "local prototype and use the third template for large local excursions. The seed-0 pilot exposed excessive "
         "one-fast-column activity in recruited banks. The final experiment uses the revised affine initialization "
-        "and faster nonzero exposure for both candidates. The pilot inspected stream 10; streams 11 and 12 "
-        "were first inspected after the revision.", "",
+        "and faster nonzero exposure for both candidates. The pilot inspected seed-0 quality and stream 10. "
+        "The evaluation cohorts for seeds 1 and 2 and streams 11 and 12 were first inspected after the revision.", "",
         "AB-Lite uses a sigmoid per active column from PredCode's denoised input alone. Per-channel rates and "
         "exposure multiply the sigmoid. Each state update blends the previous state with an affine input plus "
         "the sparse **previous-state** drive. The learned slow gate uses the causal write flag to initialize a sharper "
@@ -234,7 +247,7 @@ def report(paired, train, parity, topology, timing, timings, decision):
         f"Across paired seed/workload cells, observed mean forward work spans {budget['min_mean_forward_macs']:,.0f} "
         f"to {budget['max_mean_forward_macs']:,.0f} MACs and the maximum spread is "
         f"{100 * budget['max_mean_mac_spread']:.2f}%. Counts include executed projections, recurrent edges, "
-        "state and learner readout arithmetic, and router arithmetic. Sort comparisons, divisions, square roots "
+        "state and fully initialized learner readout arithmetic, and router arithmetic. Sort comparisons, divisions, square roots "
         "and nonlinearities are reflected in timing. Zero-weight fast lanes skip column computation.", "",
         "The AB-Lite recurrent row-sum maxima by seed were "
         + "/".join(f"{g['recurrent_max_abs_row_sum']:.3f}" for g in gate_budget)
@@ -275,13 +288,28 @@ def report(paired, train, parity, topology, timing, timings, decision):
         table(("Model", "Seed", "Nominal", "OOD", "Nonvisual glare/mud/freeze", "Return", "Independent return",
                "Bit-exact groups"), detail), "",
         "Each fit uses 3,072 nominal episodes, 640 AdamW steps, identical batches within each seed, and 10% "
-        "training dropout. Native evaluation calibrates with 4,100 nominal feedback ticks and uses frozen holdouts "
+        "training dropout. The dataset and batch-order hashes match v1 for all three seeds. Native evaluation "
+        "calibrates with 4,100 nominal feedback ticks and uses frozen holdouts "
         "with 35% dropout and 5% ±7 impulses on nonheld sensors, plus 120-tick sensor holds. Nonvisual freeze "
         "recall requires the write and query to occur within the same frozen window.", "",
         "The five-regime tour expands to 32 columns via 16→20→24→28→32 on each completed trajectory. A group may "
         "freeze after 4,100 updates and class coverage, with a 5,900-update cap. Bit checks cover the frozen "
         "prototype, router, column parameters and learner. Recurrent state continues evolving on inference. "
         "The independent suite pairs training seeds 0–2 with streams 10–12.", "",
+    ]
+    tours = {(r["model"], r["seed"], visit["regime"]): visit
+             for cohort in ("lifetime", "fresh_lifetime") for r in native[cohort] for visit in r["tour"]}
+    diagnostic = [
+        [seed, f"R{regime}", *[f"{tours[k, seed, regime]['early']['rmse']:.4f}" for k in range(3)],
+         "/".join(str(tours[k, seed, regime]["early_misroutes"]) for k in range(3))]
+        for _, seed, regime in sorted(
+            ((tours[2, s, r]["early"]["rmse"] - tours[0, s, r]["early"]["rmse"], s, r)
+             for s in (0, 1, 2, 10, 11, 12) for r in range(5)), reverse=True)[:3]
+    ]
+    lines += [
+        "The largest AB-Lite early-return RMSE gaps concentrate in a few stream/regime pairs. "
+        "The wrong-group tick counts are shown in Main / A / AB-Lite order.", "",
+        table(("Stream", "Regime", "Main RMSE", "A RMSE", "AB-Lite RMSE", "Wrong-group ticks"), diagnostic), "",
     ]
     fit_rows = []
     for k, label in enumerate(NAMES):
@@ -349,13 +377,14 @@ def report(paired, train, parity, topology, timing, timings, decision):
 
 
 def main():
-    paired, train, parity, topology, timing = (read(name) for name in (
-        "paired_summary", "training_summary", "trained_parity", "topology_audit", "arm64_timing_summary"))
+    paired, train, parity, native, topology, timing = (read(name) for name in (
+        "paired_summary", "training_summary", "trained_parity", "native_summary", "topology_audit",
+        "arm64_timing_summary"))
     timings = aggregate_timing(timing)
     decision = promotion(paired, train, parity, timings)
     save(RUN / "promotion.json", decision)
     figure(paired["models"], timings)
-    report(paired, train, parity, topology, timing, timings, decision)
+    report(paired, train, parity, native, topology, timing, timings, decision)
 
 
 if __name__ == "__main__":
