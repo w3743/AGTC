@@ -6,6 +6,7 @@ import importlib.metadata
 import json
 import os
 import platform
+import shutil
 import time
 from pathlib import Path
 
@@ -39,6 +40,7 @@ REGIMES = (
 TRAIN = dict(envs=64, horizon=32, epochs=4, batch_envs=32, lr=.0003, gamma=.99,
              gae=.95, clip=.2, entropy=.01, value=.5, grad=.5)
 UPDATES = dict(cards=192, repeat=192, cart=192, lunar=384)
+CARDS_EXTENDED_UPDATES = 768
 
 
 class Observation:
@@ -356,7 +358,7 @@ def path_for(task, family, seed):
     return RAW / f"{task}-{family}-s{seed}"
 
 
-def train(task, family, seed, device, updates=None, use_graph=True):
+def train(task, family, seed, device, updates=None, use_graph=True, continuation=False):
     start_time = time.perf_counter()
     torch.manual_seed(seed)
     env = make_env(task)
@@ -368,21 +370,39 @@ def train(task, family, seed, device, updates=None, use_graph=True):
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, eps=1e-5, fused=device == "cuda",
                                  capturable=device == "cuda")
     updater = PPOUpdater(model, optimizer, device, use_graph)
-    generator = torch.Generator().manual_seed(21 + seed)
-    policy_rng = torch.Generator().manual_seed(41 + seed)
-    rollout = Rollout(task, inference, seed)
+    offset = 50 if continuation else 0
+    generator = torch.Generator().manual_seed(21 + seed + offset)
+    policy_rng = torch.Generator().manual_seed(41 + seed + offset)
     dest = path_for(task, family, seed)
     dest.mkdir(parents=True, exist_ok=True)
     curves = []
     iterations = UPDATES[task] if updates is None else updates
     checkpoint = dest / "checkpoint.pt"
+    begin = 0
     if checkpoint.exists():
         data = torch.load(checkpoint, map_location=device, weights_only=True)
-        if data["updates"] == iterations:
+        if data["updates"] >= iterations:
             return
-    for k in range(iterations):
+        if continuation:
+            begin = data["updates"]
+            if begin != UPDATES["cards"] or task != "cards":
+                raise ValueError(f"Unexpected continuation checkpoint at {begin} updates")
+            backup = checkpoint.with_name("checkpoint-initial.pt")
+            if not backup.exists():
+                shutil.copyfile(checkpoint, backup)
+            model.load_state_dict(data["model"])
+            inference.load_state_dict(data["model"])
+            optimizer.load_state_dict(data["optimizer"])
+            if device == "cuda":
+                optimizer.param_groups[0]["lr"] = lr
+            curves.extend(data["curves"])
+    elif continuation:
+        raise FileNotFoundError(checkpoint)
+    rollout = Rollout(task, inference, seed + offset)
+    for k in range(begin, iterations):
         batch, initial, finished = rollout.collect(policy_rng, TRAIN["horizon"])
-        lr_now = TRAIN["lr"] * (1 - .85 * k / iterations)
+        fraction = (k - begin) / (iterations - begin)
+        lr_now = TRAIN["lr"] * (1 - .85 * fraction)
         if isinstance(lr, torch.Tensor):
             lr.fill_(lr_now)
         else:
@@ -397,7 +417,7 @@ def train(task, family, seed, device, updates=None, use_graph=True):
             recent = [row["mean"] for row in curves[-8:] if row["mean"] is not None]
             print(f"{task} {family} seed={seed} {k+1}/{iterations} steps={total_steps:,} "
                   f"train_R={np.mean(recent) if recent else float('nan'):.2f} "
-                  f"{total_steps / elapsed:.0f} steps/s", flush=True)
+                  f"{(k + 1 - begin) * TRAIN['envs'] * TRAIN['horizon'] / elapsed:.0f} steps/s", flush=True)
             write_json(dest / "progress.json", curves)
     rollout.close()
     tmp = checkpoint.with_suffix(".tmp")
@@ -443,7 +463,7 @@ def smoke():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("smoke", "train"))
+    parser.add_argument("command", choices=("smoke", "train", "extend-cards"))
     parser.add_argument("--task", choices=TASKS, nargs="+", default=list(TASKS))
     parser.add_argument("--family", choices=MODELS, nargs="+", default=list(MODELS))
     parser.add_argument("--seed", type=int, nargs="+", default=[0, 1, 2])
@@ -456,6 +476,11 @@ def main():
     torch.set_float32_matmul_precision("high")
     if args.command == "smoke":
         smoke()
+    elif args.command == "extend-cards":
+        for seed in args.seed:
+            for family in args.family:
+                train("cards", family, seed, args.device, CARDS_EXTENDED_UPDATES,
+                      not args.eager, continuation=True)
     else:
         for task in args.task:
             for seed in args.seed:

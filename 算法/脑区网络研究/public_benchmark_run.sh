@@ -8,8 +8,8 @@ workers=${PUBLIC_BENCH_WORKERS:-8}
 phase=${1:-train}
 logdir=.cache/public_logs
 mkdir -p "$logdir"
-if [[ "$phase" != "train" && "$phase" != "tour" ]]; then
-    printf 'Usage: %s [train|tour]\n' "$0" >&2
+if [[ "$phase" != "train" && "$phase" != "tour" && "$phase" != "extend-cards" ]]; then
+    printf 'Usage: %s [train|tour|extend-cards]\n' "$0" >&2
     exit 2
 fi
 {
@@ -23,6 +23,7 @@ fi
 export python_bin logdir phase
 tasks=(lunar repeat cards cart)
 if [[ "$phase" == "tour" ]]; then tasks=(lunar); fi
+if [[ "$phase" == "extend-cards" ]]; then tasks=(cards); fi
 for task in "${tasks[@]}"; do
     for seed in 0 1 2; do
         for family in FreeTopo MambaSSM CausalTransformer GRU; do
@@ -32,7 +33,9 @@ for task in "${tasks[@]}"; do
 done | xargs -n3 -P "$workers" bash -c '
     if [[ "$phase" == "train" ]]; then
         "$python_bin" public_benchmark.py train --task "$1" --family "$2" --seed "$3"
-    else
+    elif [[ "$phase" == "tour" ]]; then
         "$python_bin" public_benchmark_tour.py "$2" "$3"
+    else
+        "$python_bin" public_benchmark.py extend-cards --family "$2" --seed "$3"
     fi > "$logdir/$phase-$1-$2-s$3.log" 2>&1
 ' run_case
