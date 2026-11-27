@@ -360,6 +360,15 @@ def path_for(task, family, seed):
 
 def train(task, family, seed, device, updates=None, use_graph=True, continuation=False):
     start_time = time.perf_counter()
+    dest = path_for(task, family, seed)
+    dest.mkdir(parents=True, exist_ok=True)
+    checkpoint = dest / "checkpoint.pt"
+    iterations = UPDATES[task] if updates is None else updates
+    data = torch.load(checkpoint, map_location="cpu", weights_only=True) if checkpoint.exists() else None
+    if data is not None and data["updates"] >= iterations:
+        return
+    if continuation and data is None:
+        raise FileNotFoundError(checkpoint)
     torch.manual_seed(seed)
     env = make_env(task)
     encoding = Observation(env.observation_space)
@@ -373,31 +382,21 @@ def train(task, family, seed, device, updates=None, use_graph=True, continuation
     offset = 50 if continuation else 0
     generator = torch.Generator().manual_seed(21 + seed + offset)
     policy_rng = torch.Generator().manual_seed(41 + seed + offset)
-    dest = path_for(task, family, seed)
-    dest.mkdir(parents=True, exist_ok=True)
     curves = []
-    iterations = UPDATES[task] if updates is None else updates
-    checkpoint = dest / "checkpoint.pt"
     begin = 0
-    if checkpoint.exists():
-        data = torch.load(checkpoint, map_location=device, weights_only=True)
-        if data["updates"] >= iterations:
-            return
-        if continuation:
-            begin = data["updates"]
-            if begin != UPDATES["cards"] or task != "cards":
-                raise ValueError(f"Unexpected continuation checkpoint at {begin} updates")
-            backup = checkpoint.with_name("checkpoint-initial.pt")
-            if not backup.exists():
-                shutil.copyfile(checkpoint, backup)
-            model.load_state_dict(data["model"])
-            inference.load_state_dict(data["model"])
-            optimizer.load_state_dict(data["optimizer"])
-            if device == "cuda":
-                optimizer.param_groups[0]["lr"] = lr
-            curves.extend(data["curves"])
-    elif continuation:
-        raise FileNotFoundError(checkpoint)
+    if continuation:
+        begin = data["updates"]
+        if begin != UPDATES["cards"] or task != "cards":
+            raise ValueError(f"Unexpected continuation checkpoint at {begin} updates")
+        backup = checkpoint.with_name("checkpoint-initial.pt")
+        if not backup.exists():
+            shutil.copyfile(checkpoint, backup)
+        model.load_state_dict(data["model"])
+        inference.load_state_dict(data["model"])
+        optimizer.load_state_dict(data["optimizer"])
+        if device == "cuda":
+            optimizer.param_groups[0]["lr"] = lr
+        curves.extend(data["curves"])
     rollout = Rollout(task, inference, seed + offset)
     for k in range(begin, iterations):
         batch, initial, finished = rollout.collect(policy_rng, TRAIN["horizon"])

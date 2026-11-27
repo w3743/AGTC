@@ -243,12 +243,12 @@ class Policy(nn.Module):
         return self.actor(head), self.value(head).squeeze(-1), updated
 
     def cost(self):
-        """Batch 1 steady-state dense MAC estimate; exclude gates, sorting and norms."""
+        """Batch 1 steady-state MACs for dot products and recurrence updates."""
         parameters = sum(p.numel() for p in self.parameters())
         macs = sum(m.in_features * m.out_features for m in self.modules()
                    if isinstance(m, nn.Linear))
         if self.family == "GRU":
-            macs += 3 * self.hidden * (ENC + self.hidden)
+            macs += 3 * self.hidden * (ENC + self.hidden) + self.hidden
         elif self.family == "MambaSSM":
             macs += 4 * self.hidden + 2 * self.hidden * self.state_size
         elif self.family == "CausalTransformer":

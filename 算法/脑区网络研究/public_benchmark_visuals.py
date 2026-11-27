@@ -83,17 +83,25 @@ def chart(data):
     ax.axhline(200, linestyle="--", linewidth=1, color="#485770")
     ax.set_title("Frozen policies | 32 episodes per seed")
 
-    ax = fig.add_subplot(grid[2])
-    values = []
+    row = grid[2].subgridspec(1, 2, width_ratios=[1.25, 1])
+    values, after = [], []
     for family in MODELS:
         trials = data["tasks"]["lunar"]["models"][family]["trials"]
         values.append([[s["mean"] for s in trial["tour"]["returned"]] for trial in trials])
-    values = np.array(values)
+        after.append([[s["mean"] for s in trial["tour"]["after"]] for trial in trials])
+    values, after = np.array(values), np.array(after)
+    delta = values - after
     values = np.concatenate((values, values.mean(-1, keepdims=True)), axis=-1)
-    grouped(ax, ["R0 · Nominal", "R1 · Heavy + wind", "R2 · Low g + turbulence",
-                 "R3 · Side fault + wind", "Macro mean"], values.mean(1), values.std(1, ddof=1))
-    ax.set_title("C · Four-regime return tour | Frozen policies after sequential online PPO")
+    delta = np.concatenate((delta, delta.mean(-1, keepdims=True)), axis=-1)
+    labels = ["R0\nNominal", "R1\nHeavy + wind", "R2\nLow g", "R3\nThruster fault", "Macro\nmean"]
+    ax = fig.add_subplot(row[0])
+    grouped(ax, labels, values.mean(1), values.std(1, ddof=1))
+    ax.set_title("C · Frozen four-regime return tour")
     ax.axhline(200, linestyle="--", linewidth=1, color="#485770")
+    ax = fig.add_subplot(row[1])
+    grouped(ax, labels, delta.mean(1), delta.std(1, ddof=1), "Change in episodic return")
+    ax.set_title("Retention | Return minus just after acquisition")
+    ax.axhline(0, linewidth=1, color="#485770")
 
     row = grid[3].subgridspec(1, 2)
     for i, field in enumerate(("parameters", "latency")):
@@ -122,7 +130,7 @@ def replay_data():
     for family in MODELS:
         model, _ = load("lunar", family, 0)
         for idx in range(2):
-            _, trace = evaluate("lunar", model, 0, episodes=1, trace=True, corrupt=idx == 1, onset=26)
+            _, trace = evaluate("lunar", model, 0, episodes=1, trace=True, corrupt=idx == 1, onset=25)
             traces[idx].append(trace[0])
         toured, curve = load_tour(family, 0)
         for regime in range(2):
@@ -138,7 +146,7 @@ def replay_data():
 def tile(scene, step, width, font, small):
     w = width // 2
     height = round(w * 2 / 3)
-    band = 33
+    band = 43
     board = Image.new("RGB", (width, 2 * (height + band) + 19), "#121f32")
     draw = ImageDraw.Draw(board)
     draw.text((6, 2), f"{SCENES[scene[0]]}  /  seed 90000000  /  step {step + 1}",
@@ -150,13 +158,18 @@ def tile(scene, step, width, font, small):
         board.paste(panel, (x + 1, y))
         text_y = y + height
         color = "#80edbe" if status == "LANDED" else "#ffab9a" if status == "CRASHED" else "#edf4fd"
-        draw.text((x + 5, text_y + 1), f"{MODELS[i]}  {status}", font=font, fill=color)
-        extra = ""
-        if i == 0:
-            b, r, s = meta if meta is not None else (0, 1., 12000.)
-            extra = f"   b{b} R{r:.2f} S{s:.0f}"
-        draw.text((x + 5, text_y + 17), f"r {reward:+.1f}   Σ {total:+.1f}{extra}",
+        title = f"{MODELS[i]}  {status}"
+        title_font = font if draw.textlength(title, font=font) < w - 10 else small
+        draw.text((x + 5, text_y + 1), title, font=title_font, fill=color)
+        draw.text((x + 5, text_y + 16), f"r {reward:+.1f}   Σ {total:+.1f}",
                   font=small, fill="#c7d7e9")
+        if i == 0:
+            if meta is None:
+                expert = "Base policy · R/S off"
+            else:
+                b, r, s = meta
+                expert = f"Bank {b}   R {r:.2f}   S {s:.0f}"
+            draw.text((x + 5, text_y + 29), expert, font=small, fill="#c7d7e9")
     return board
 
 
@@ -237,9 +250,9 @@ function cardPanel(trace,name){
   const [obs,action,reward,total,status,matched]=trace[Math.min(index,trace.length-1)];
   const matchedSet=new Set(matched);
   const board=obs.map((v,pos)=>{
-    const cls='card '+(matchedSet.has(pos)?'matched ':'')+(v===2?'back ':v===0?'red ':'')+
+    const cls='card '+(matchedSet.has(pos)?'matched ':'')+(v===2?'back ':v===1?'red ':'')+
       (pos===action?'last':'');
-    return '<span class="'+cls+'" title="Card '+(pos+1)+'">'+(v===2?'':v===0?'♥':'♠')+'</span>';
+    return '<span class="'+cls+'" title="Card '+(pos+1)+'">'+(v===2?'':v===1?'♥':'♠')+'</span>';
   }).join('');
   return '<section><h2>'+name+'</h2><p>Latest flip '+(action+1)+' · reward '+reward.toFixed(3)+
     ' · total '+total.toFixed(3)+' · pairs '+matched.length/2+' '+escStatus(status)+'</p><div class="deck">'+

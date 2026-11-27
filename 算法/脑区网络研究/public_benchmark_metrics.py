@@ -10,9 +10,9 @@ import time
 import numpy as np
 import torch
 
-from public_benchmark import (CARDS_EXTENDED_UPDATES, ROOT, TASKS, TRAIN, UPDATES, Observation,
+from public_benchmark import (CARDS_EXTENDED_UPDATES, ROOT, TASKS, TRAIN, UPDATES, Faults, Observation,
                               evaluate, load, make_env, path_for, write_json)
-from public_benchmark_models import MODELS
+from public_benchmark_models import MODELS, predcode
 from public_benchmark_tour import TOUR_UPDATES
 
 
@@ -22,6 +22,41 @@ EPISODES = 32
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+@torch.inference_mode()
+def sensor_audit(task):
+    """Paired observation-only check, independent of policy or training rewards."""
+    env = make_env(task)
+    encoding = Observation(env.observation_space)
+    channels = torch.tensor(encoding.continuous)
+    errors = np.zeros((3, len(channels)), np.float64)
+    count = 0
+    for seed in range(16):
+        seed += 92_000_000
+        faults = Faults(task, encoding, seed + 7)
+        rng = np.random.default_rng(seed + 11)
+        obs = env.reset(seed=seed)[0]
+        states = [(torch.zeros(1, len(channels)),) * 5 for _ in range(2)]
+        k = 0
+        while True:
+            clean = encoding(obs)
+            noisy = faults(clean)
+            reset = torch.tensor([k == 0])
+            filtered = []
+            for i, x in enumerate((clean, noisy)):
+                y, states[i] = predcode(torch.from_numpy(x)[None], reset, states[i], channels)
+                filtered.append(y[0].numpy())
+            errors += np.stack((filtered[0] - clean, noisy - clean, filtered[1] - clean)) ** 2
+            count += 1
+            obs, _, term, trunc, _ = env.step(int(rng.integers(env.action_space.n)))
+            k += 1
+            if term or trunc:
+                break
+    env.close()
+    return dict(samples=count, labels=["clean_filtered", "fault_raw", "fault_filtered"],
+                channel_rmse=np.sqrt(errors / count).tolist(),
+                overall_rmse=np.sqrt(errors.mean(1) / count).tolist())
 
 
 @torch.inference_mode()
@@ -101,6 +136,8 @@ def summarize(phase="all", tasks=None):
         "packages": {p: importlib.metadata.version(p) for p in (
             "numpy", "gymnasium", "box2d-py", "popgym", "pygame", "imageio", "matplotlib", "pillow")},
     }
+    if phase == "all":
+        data["sensor_audit"] = {task: sensor_audit(task) for task in ("cart", "lunar")}
     # Training curves remain compact after binning 16 PPO updates, with episode weighting.
     for task_data in data["tasks"].values():
         for model in task_data["models"].values():

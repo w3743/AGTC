@@ -4,13 +4,19 @@ cd "$(dirname "$0")"
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy MPLBACKEND=Agg
 export PYTHONUNBUFFERED=1
 python_bin=${PUBLIC_BENCH_PYTHON:-.cache/public_bench_venv/bin/python}
-workers=${PUBLIC_BENCH_WORKERS:-8}
+workers=${PUBLIC_BENCH_WORKERS:-4}
 phase=${1:-train}
 logdir=.cache/public_logs
 mkdir -p "$logdir"
 if [[ "$phase" != "train" && "$phase" != "tour" && "$phase" != "extend-cards" ]]; then
     printf 'Usage: %s [train|tour|extend-cards]\n' "$0" >&2
     exit 2
+fi
+exec 9>"$logdir/runs.lock"
+flock 9
+provenance="$logdir/provenance-$phase.log"
+if [[ -e "$provenance" ]]; then
+    provenance="$logdir/provenance-$phase-retry-$(date +%s).log"
 fi
 {
     git rev-parse HEAD
@@ -19,7 +25,7 @@ fi
     printf 'phase=%s workers=%s\n' "$phase" "$workers"
     uname -a
     nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
-} > "$logdir/provenance-$phase.log"
+} > "$provenance"
 export python_bin logdir phase
 tasks=(lunar repeat cards cart)
 if [[ "$phase" == "tour" ]]; then tasks=(lunar); fi
