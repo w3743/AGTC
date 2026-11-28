@@ -10,7 +10,7 @@ from torch import nn
 from torch.nn import functional as F
 from torchvision.datasets import MNIST
 
-from common import accuracy, cache_write, checkpoint, configure, provenance
+from common import accuracy, cache_write, checkpoint, configure, provenance, trial_lock
 from models import AttentionBlock, AxiomBackbone, parameters
 
 FAMILIES = ("AxiomNet", "MambaSSM", "CausalTransformer", "GRU")
@@ -175,11 +175,16 @@ def run(args):
     if args.prepare:
         mnist(args)
         return
-    data = mnist(args) if args.task == "psmnist" else None
-    model = Sequence(args.family, args.task).to(args.device)
     name = f"{args.task}{args.length if args.task == 'mqar' else ''}-{args.family}-s{args.seed}"
     dest = args.cache / name
-    dest.mkdir(parents=True, exist_ok=True)
+    with trial_lock(dest):
+        if not (dest / "summary.json").is_file():
+            train_case(args, name, dest)
+
+
+def train_case(args, name, dest):
+    data = mnist(args) if args.task == "psmnist" else None
+    model = Sequence(args.family, args.task).to(args.device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=.001, weight_decay=.01, fused=args.device == "cuda")
     epochs = 1 if args.task == "mqar" else args.epochs
     batches = args.mqar_steps if args.task == "mqar" else math.ceil(len(data[0][0]) / args.batch)
