@@ -64,7 +64,7 @@ def format_cell(cell, scale=1., digits=2, seed_values=True):
 
 def outcome_rows(args):
     sequence, control, vision, archive, audits = {}, {}, {}, {}, {}
-    sources = {}
+    sources, carry = {}, {}
     for label, case, test in SEQUENCE:
         sequence[label] = {}
         for family in FAMILIES:
@@ -88,7 +88,10 @@ def outcome_rows(args):
         sources[key] = [row.get("provenance") for row in runs]
     for task in ("bipedal", "lunar"):
         runs = [get(args.cache, f"control-{task}-AxiomNet-s{{seed}}", seed) for seed in SEED]
-        audits[task] = [row.get("regimes", {}).get("sensor_faults", {}).get("surprise_audit") for row in runs]
+        lesions = [read(args.cache / f"control-{task}-AxiomNet-s{seed}" / "gate_audit.json") for seed in SEED]
+        audits[task] = [lesion.get("surprise") or run.get("regimes", {}).get("sensor_faults", {}).get("surprise_audit")
+                        for lesion, run in zip(lesions, runs)]
+        carry[task] = [lesion.get("without_persistent_matrix") for lesion in lesions]
     for family in IMAGES:
         key = f"vision-{family}-s{{seed}}"
         runs = [get(args.cache, key, seed, args.vision_cache, True) for seed in SEED]
@@ -102,8 +105,16 @@ def outcome_rows(args):
     for family in IMAGES:
         runs = [get(args.cache, f"vision-{family}-s{{seed}}", seed, args.vision_cache, True) for seed in SEED]
         comparisons[family] = [row.get("continual") for row in runs]
+    overwrite = {}
+    for length in (128, 256):
+        for metric, title in (("overwritten", "Latest value"), ("stale", "Stale value"), ("other", "Other queries")):
+            overwrite[f"{length} · {title}"] = {}
+            for family in FAMILIES:
+                paths = [args.cache / f"mqar{length}-{family}-s{seed}" / "overwrite_audit.json" for seed in SEED]
+                overwrite[f"{length} · {title}"][family] = stats([read(path).get(metric) for path in paths])
     return dict(sequence=sequence, control=control, vision=vision, archive=archive, audits=audits,
-                continual=comparisons, provenance=sources)
+                overwrite=overwrite,
+                continual=comparisons, carry_ablation=carry, provenance=sources)
 
 
 def figure(args, data, costs):
@@ -198,21 +209,24 @@ def table(rows, families, scale, digits=2):
 
 
 def gate_summary(audits):
-    out = ["| Task | Seed | Spike steps | Mean β clean | Mean β spike | Paired Δβ on spike steps | Heads with uβ < 0 |",
-           "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
+    out = ["| Task | Seed | Spike steps | Mean β clean | Mean β spike | Paired Δβ on spike steps | Direct surprise Δβ | β < .05 on spike steps | Heads with uβ < 0 |",
+           "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for task, rows in audits.items():
         for seed, data in zip(SEED, rows):
             if data is None or "spike_steps" not in data:
-                out.append(f"| {task} | {seed} | Pending | — | — | — | — |")
+                out.append(f"| {task} | {seed} | Pending | — | — | — | — | — | — |")
                 continue
             spikes = data["spike_steps"]
             clean = data.get("strict_clean_steps")
             mean_clean = f'{np.asarray(clean["mean"])[..., 2].mean():.4f}' if clean else "—"
             k = np.asarray(data["coefficients"])[..., 1]
+            near_zero = spikes["beta_hist"][0] / sum(spikes["beta_hist"])
+            direct = spikes.get("direct_surprise_beta_delta")
+            direct_mean = f"{np.mean(direct):+.4f}" if direct is not None else "—"
             out.append(f'| {task} | {seed} | {spikes["count"]} | {mean_clean} | '
                        f'{np.asarray(spikes["mean"])[..., 2].mean():.4f} | '
                        f'{np.asarray(spikes["paired_delta"])[..., 2].mean():+.4f} | '
-                       f'{(k < 0).sum()}/{k.size} |')
+                       f'{direct_mean} | {near_zero:.2%} | {(k < 0).sum()}/{k.size} |')
     return "\n".join(out)
 
 
@@ -258,6 +272,25 @@ def report(args, data, costs):
                                          ("Control", "control", FAMILIES, 1),
                                          ("Vision", "vision", IMAGES, 100)):
         report.extend([f"## {title}", "", best(data[key]), "", table(data[key], families, scale), ""])
+    report.extend(["## MQAR last-write audit", "",
+                   "Each OOD sample adds one new value for an existing key before any query. "
+                   "The latest value is the target. The stale row measures retrieval of the original value. "
+                   "The other-queries row measures recall for unchanged bindings.", "",
+                   table(data["overwrite"], FAMILIES, 100), ""])
+    report.extend(["## Split-CIFAR-10 crossed training controls", "",
+                   "Every column reports the cumulative accuracy across labels seen through that task, in %. "
+                   "The same backbone is evaluated with both incremental methods.", "",
+                   "| Backbone | Training method | Task 1 | Task 2 | Task 3 | Task 4 | Task 5 | Forgetting |",
+                   "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |"])
+    for family in IMAGES:
+        runs = data["continual"][family]
+        for mode in ("prototype", "finetune"):
+            rows = [run.get(mode) if run else None for run in runs]
+            metrics = [stats([row["seen_accuracy"][task] if row else None for row in rows]) for task in range(5)]
+            metrics.append(stats([row["forgetting"] if row else None for row in rows]))
+            cells = " | ".join(format_cell(cell, 100.) for cell in metrics)
+            report.append(f"| {family} | {mode} | {cells} |")
+    report.append("")
     other = {}
     for name, cell in data["archive"].items():
         base = "Lunar sensor" if name == "Lunar sensor, BypassGuard" else name
@@ -272,6 +305,18 @@ def report(args, data, costs):
                    "Paired Δβ replays the clean observation with the same pre-step memory and convolution state on the faulted trajectory. "
                    "Negative values mean lower writes during the same injected spike. Gate coefficients, per-layer/head means, "
                    "quantiles and histograms are in the seed evidence.", ""])
+    carry = {}
+    for label, task, regime in CONTROLS:
+        if task not in data["carry_ablation"]:
+            continue
+        values = [row.get(regime, {}).get("mean") if row else None for row in data["carry_ablation"][task]]
+        carry[label] = {"Full AxiomNet": data["control"][label]["AxiomNet"],
+                        "Clear matrix each tick": stats(values)}
+    report.extend(["## Persistent fast-matrix ablation", "",
+                   "The lesion clears the matrix before each step and retains the causal convolution and current-token read. "
+                   "Both policies use the same learned weights and paired seeds. Direct surprise Δβ above varies the "
+                   "surprise term in the write logit while holding its same-step input projection fixed.", "",
+                   table(carry, ("Full AxiomNet", "Clear matrix each tick"), 1), ""])
     budget = []
     for group in ("sequence", "control", "vision"):
         section = costs.get(group, {})

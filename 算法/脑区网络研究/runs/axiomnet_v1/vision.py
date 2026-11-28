@@ -2,6 +2,9 @@
 import argparse
 import copy
 import math
+import os
+import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import torch
@@ -189,6 +192,25 @@ def continual(args, model, train, test, frozen):
                 average_incremental=sum(seen_accuracy) / 5, forgetting=sum(forgetting) / 4)
 
 
+@contextmanager
+def trial_lock(path):
+    # Local POSIX/Windows locks are released if a runner exits mid-trial.
+    with (path / "trial.lock").open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+            while True:
+                lock.seek(0)
+                try:
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except PermissionError:
+                    time.sleep(10)
+        else:
+            import fcntl
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        yield
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--family", choices=FAMILIES, default="AxiomNet")
@@ -210,6 +232,12 @@ def main():
     key = f"vision-{args.family}-s{args.seed}"
     path = args.cache / key
     path.mkdir(parents=True, exist_ok=True)
+    with trial_lock(path):
+        if not (path / "summary.json").is_file():
+            train_case(args, train, test, path)
+
+
+def train_case(args, train, test, path):
     result = dict(provenance=provenance(args))
     clean_model = Vision(args.family, not args.reference).to(args.device)
     result["parameters"] = parameters(clean_model)

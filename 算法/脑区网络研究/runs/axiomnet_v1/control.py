@@ -367,7 +367,7 @@ def select_archived_sources():
 
 
 @torch.inference_mode()
-def evaluate(args, model, regime, capture=False, episodes=None, guarded=False):
+def evaluate(args, model, regime, capture=False, episodes=None, guarded=False, persistent=True):
     n = episodes or args.episodes
     arenas = [Arena(args.task, regime, render=capture and i == 0) for i in range(n)]
     scores, done = np.zeros(n), np.zeros(n, bool)
@@ -375,6 +375,9 @@ def evaluate(args, model, regime, capture=False, episodes=None, guarded=False):
     seeds = [90_000_000 + 10_000 * args.seed + i for i in range(n)]
     uniforms = np.stack([np.random.default_rng(s + 131071).random(1601, dtype=np.float32) for s in seeds])
     state = model.initial(n, "cpu")
+    if not persistent and model.family != "AxiomNet":
+        raise ValueError("Fast-matrix carry ablation requires AxiomNet")
+    zero = state[::2] if not persistent else None
     audit, frame_data, frames = [], [], []
     guard = None
     if guarded:
@@ -386,6 +389,8 @@ def evaluate(args, model, regime, capture=False, episodes=None, guarded=False):
         for t in range(1601):
             obs, events, raw = (np.stack(x) for x in zip(*current))
             cut = torch.full((n, 1), t == 0, dtype=torch.bool)
+            if zero is not None:
+                state = tuple(part for pair in zip(zero, state[1::2]) for part in pair)
             pre = state
             if guard is not None:
                 obs, _ = guard.step(obs, cut[:, 0].numpy())
@@ -396,7 +401,7 @@ def evaluate(args, model, regime, capture=False, episodes=None, guarded=False):
             else:
                 probs = logits[:, 0].softmax(-1).numpy()
                 actions = np.minimum((uniforms[:, t, None] > probs.cumsum(-1)).sum(-1), probs.shape[-1]-1)
-            if traces is not None and regime == "sensor_faults":
+            if traces is not None and regime == "sensor_faults" and persistent:
                 same_state = torch.from_numpy(raw[:, None])
                 _, _, _, clean = model(same_state, cut, pre, trace=True)
                 active = ~done
@@ -443,7 +448,15 @@ def summarize_gates(audit, model):
                             paired_delta=(group - pair).mean(0).tolist(),
                             beta_quantiles=np.quantile(group[..., 2], [.05, .5, .95]).tolist(),
                             beta_hist=np.histogram(group[..., 2], bins=np.linspace(0, 1, 21))[0].tolist())
-    output["coefficients"] = [b.surprise.detach().tolist() for b in model.core.blocks]
+    coefficients = np.asarray([b.surprise.detach().tolist() for b in model.core.blocks])
+    output["coefficients"] = coefficients.tolist()
+    if spike.any():
+        beta = np.clip(observed[spike, ..., 2].astype(np.float64), 1e-9, 1 - 1e-9)
+        logit = np.log(beta) - np.log1p(-beta)
+        change = np.log1p(observed[spike, ..., 0]) - np.log1p(counterfactual[spike, ..., 0])
+        fixed_surprise_logit = logit - coefficients[..., 1] * change
+        fixed_beta = 1 / (1 + np.exp(-fixed_surprise_logit))
+        output["spike_steps"]["direct_surprise_beta_delta"] = (beta - fixed_beta).mean(0).tolist()
     return output
 
 

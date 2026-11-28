@@ -19,10 +19,11 @@ VOCAB = 128
 
 class MambaBlock(nn.Module):
     """Mamba-1-style input-selective diagonal SSM, with the repository CUDA scan."""
-    def __init__(self, width, inner, state=16):
+    def __init__(self, width, inner, state=16, fused_scan=False):
         super().__init__()
         self.norm = nn.RMSNorm(width)
         self.state, self.rank = state, math.ceil(width / 16)
+        self.fused_scan = fused_scan
         self.input = nn.Linear(width, inner * 2, bias=False)
         self.conv = nn.Conv1d(inner, inner, 4, padding=3, groups=inner)
         self.select = nn.Linear(inner, self.rank + 2 * state, bias=False)
@@ -39,6 +40,10 @@ class MambaBlock(nn.Module):
         z = F.silu(self.conv(input.transpose(1, 2))[..., :x.shape[1]].transpose(1, 2))
         dt, bv, cv = self.select(z).split((self.rank, self.state, self.state), dim=-1)
         dt = F.softplus(self.delta(dt).float())
+        if x.is_cuda and self.fused_scan:
+            from mamba_scan import scan
+            y = scan(z, dt, -self.log_a.exp(), bv, cv) + z * self.skip
+            return x + self.out(y.to(z.dtype) * F.silu(gate))
         a = torch.exp(-dt[..., None] * self.log_a.exp())
         v = (dt * z.float())[..., None] * bv.float()[:, :, None]
         start = torch.zeros_like(v[:, 0])
@@ -75,7 +80,8 @@ class Sequence(nn.Module):
         if family == "AxiomNet":
             self.core = AxiomBackbone(width, 5, 2)
         elif family == "MambaSSM":
-            self.core = nn.Sequential(MambaBlock(width, 136), MambaBlock(width, 136))
+            self.core = nn.Sequential(*(MambaBlock(width, 136, fused_scan=task == "psmnist")
+                                        for _ in range(2)))
         elif family == "CausalTransformer":
             self.core = nn.Sequential(AttentionBlock(width, 4, True), AttentionBlock(width, 4, True))
         else:
@@ -100,14 +106,16 @@ class Sequence(nn.Module):
         return self.readout(self.norm(hidden))
 
 
-def mqar(length, count, rng, device, noise=False):
+def mqar(length, count, rng, device, noise=False, overwrite=False):
     pairs = length // 8
     # Uniform unique key/value draws, followed by power-law query positions,
     # following Zoology's generator. Keep its disjoint key/value token spaces.
     keys = torch.rand(count, VOCAB//2 - 1, generator=rng, device=device).argsort(1)[:, :pairs] + 1
     values = torch.rand(count, VOCAB//2, generator=rng, device=device).argsort(1)[:, :pairs]
-    weights = torch.arange(1, (length - 2*pairs)//2 + 1, device=device).float().pow(-.99)
-    queries = 2 * torch.multinomial(weights.expand(count, -1), pairs, generator=rng) + 2*pairs
+    offset = 2 * int(overwrite)
+    query_start = 2 * pairs + offset
+    weights = torch.arange(1, (length - query_start)//2 + 1, device=device).float().pow(-.99)
+    queries = 2 * torch.multinomial(weights.expand(count, -1), pairs, generator=rng) + query_start
     x = torch.randint(VOCAB, (count, length), device=device, generator=rng)
     if noise:
         mask = torch.rand(count, length, device=device, generator=rng) < .25
@@ -117,6 +125,15 @@ def mqar(length, count, rng, device, noise=False):
     x[:, :2*pairs:2] = keys
     x[:, 1:2*pairs:2] = values + VOCAB//2
     x.scatter_(1, queries, keys)
+    if overwrite:
+        rows = torch.arange(count, device=device)
+        index = torch.randint(pairs, (count,), generator=rng, device=device)
+        delta = torch.randint(1, VOCAB//2, (count,), generator=rng, device=device)
+        next_value = (values[rows, index] + delta) % (VOCAB//2)
+        x[:, 2*pairs] = keys[rows, index]
+        x[:, 2*pairs+1] = next_value + VOCAB//2
+        values[rows, index] = next_value
+        return x, values, queries, index
     return x, values, queries
 
 

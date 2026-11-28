@@ -64,12 +64,41 @@ def checks(device):
                 max_retained_norm_minus_alpha=(retained - alpha.flatten().cpu()).max().item())
 
 
+def mamba_checks():
+    from mamba_scan import scan
+
+    configure(50653, "cuda", 1)
+    rows = []
+    for batch, length, width in ((2, 73, 9), (8, 784, 136)):
+        z = torch.randn(batch, length, width, device="cuda")
+        dt = torch.rand_like(z) * .09 + .001
+        a = -torch.rand(width, 16, device="cuda") * 12
+        b = torch.randn(batch, length, 16, device="cuda") * .1
+        c = torch.randn_like(b) * .1
+        inputs = tuple(x.requires_grad_() for x in (z, dt, a, b, c))
+        state = torch.zeros(batch, width, 16, device="cuda")
+        output = []
+        for t in range(length):
+            state = (dt[:, t, :, None] * a).exp() * state + (dt[:, t] * z[:, t])[..., None] * b[:, t, None]
+            output.append((state * c[:, t, None]).sum(-1))
+        expected = torch.stack(output, 1)
+        gradient = torch.randn_like(expected) / 1000
+        expected_grads = torch.autograd.grad((expected * gradient).sum(), inputs)
+        actual = scan(*inputs)
+        actual_grads = torch.autograd.grad((actual * gradient).sum(), inputs)
+        diff = (actual - expected).abs().max().item()
+        grad_diff = max((actual - expected).abs().max().item() for actual, expected in zip(actual_grads, expected_grads))
+        assert max(diff, grad_diff) < 1e-5, (diff, grad_diff)
+        rows.append(dict(batch=batch, length=length, width=width, max_forward=diff, max_gradient=grad_diff))
+    return dict(torch=torch.__version__, gpu=torch.cuda.get_device_name(), parity=rows)
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--mamba", action="store_true")
     args = parser.parse_args()
-    result = checks(args.device)
+    result = mamba_checks() if args.mamba else checks(args.device)
     print(json.dumps(result, indent=2), flush=True)
     if args.output:
         cache_write(args.output, result)

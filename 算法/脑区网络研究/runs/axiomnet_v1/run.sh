@@ -19,6 +19,14 @@ sample() {
     if [[ -s "$cache/$key/summary.json" ]]; then
         return 0
     fi
+    local available
+    while :; do
+        available=$(awk '$1 == "MemAvailable:" { print $2 }' /proc/meminfo)
+        if (( available >= ${AXIOM_MIN_AVAILABLE_KB:-0} )); then
+            break
+        fi
+        sleep 25
+    done
     if ! "$python" "$dir/$module.py" --cache "$cache" "$@" >"$cache/logs/$key.log" 2>&1; then
         printf '%s failed; see %s\n' "$key" "$cache/logs/$key.log" >&2
         return 1
