@@ -9,7 +9,7 @@ import wave
 import numpy as np
 import torch
 from torch.nn import functional as F
-from torch.utils.data import Dataset, DataLoader
+from torch.utils.data import Dataset, DataLoader, Sampler
 from torchvision.transforms import v2
 
 from data import DATA, SPEECH
@@ -27,8 +27,26 @@ class CifarImages(Dataset):
         return len(self.y)
 
     def __getitem__(self, index):
-        x = self.x[index]
-        return (self.transform(x) if self.transform else x), self.y[index]
+        if self.transform is None:
+            return self.x[index], self.y[index]
+        index, aug_seed = index
+        with torch.random.fork_rng(devices=[]):
+            torch.random.default_generator.manual_seed(aug_seed)
+            x = self.transform(self.x[index])
+        return x, self.y[index]
+
+
+class CifarSampler(Sampler):
+    def __init__(self, size):
+        self.size = size
+        self.rng = None
+
+    def __iter__(self):
+        epoch_seed = self.rng.initial_seed() << 32
+        return ((i, epoch_seed + i) for i in torch.randperm(self.size, generator=self.rng).tolist())
+
+    def __len__(self):
+        return self.size
 
 
 class CifarData:
@@ -60,14 +78,18 @@ class CifarData:
             self.splits["valid"] = CifarImages(training.x[order[:5000]], training.y[order[:5000]], False)
             self.splits["train"] = CifarImages(training.x[order[5000:]], training.y[order[5000:]], True)
         self.training_loader = None
+        self.sampler = CifarSampler(len(self.splits["train"]))
 
     def batches(self, split, batch, rng, **unused):
         if split == "train":
+            self.sampler.rng = rng
             if self.training_loader is None:
+                workers = int(os.environ.get("AXIOM_CIFAR_WORKERS", "4"))
                 self.training_loader = DataLoader(
-                    self.splits[split], batch_size=batch, shuffle=True, generator=rng,
-                    num_workers=int(os.environ.get("AXIOM_CIFAR_WORKERS", "4")),
-                    pin_memory=True, drop_last=False,
+                    self.splits[split], batch_size=batch, sampler=self.sampler,
+                    generator=generator(82795, "cpu"), num_workers=workers,
+                    multiprocessing_context="spawn" if workers else None,
+                    persistent_workers=bool(workers),
                 )
             loader = self.training_loader
         else:

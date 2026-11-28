@@ -208,8 +208,6 @@ def run_supervised(name, family, seed, lr, stage, directory):
         model.train()
         set_seed(4_000_000 * seed + epoch)
         rng = generator(8_000_000 * seed + epoch, "cpu" if task.group == "vision" else "cuda")
-        if task.group == "vision" and data.training_loader is not None:
-            data.training_loader.generator.manual_seed(rng.initial_seed())
         aug = generator(6_000_000 * seed + epoch + 1729)
         np_rng = np.random.default_rng(6_000_000 * seed + epoch + 901)
         progress = (epoch - config.warmup) / max(1, config.epochs - config.warmup - 1)

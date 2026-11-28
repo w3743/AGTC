@@ -10,7 +10,7 @@ The explicit matrix expands to **17 benchmarks, 20 task and horizon configuratio
 
 - The four sequence families use equal depth, pre-RMSNorm, residual mixers, a second pre-normalized SwiGLU residual sublayer and the same task-head design. Mamba-1 uses expansion 2, convolution width 4 and 16 SSM states per channel. The RoPE Transformer uses causal SDPA. GRU uses a residual recurrent layer and SwiGLU. AxiomNet uses its original four-tap convolution, gated delta update and SwiGLU. Width selection checks ±10% against the target and a maximum pairwise ratio of 1.10 on complete trainable parameter counts. DLinear and PatchTST are independently sized forecasting anchors. [Mamba](https://arxiv.org/abs/2312.00752) · [RoFormer](https://arxiv.org/abs/2104.09864)
 - The FP32 audit disables CUDA TF32 and compares full sequence, cached chunk, token stepping and isolated segments after asynchronous lane resets. It also compares fused Mamba gradients with its differentiable recurrence. CPU timings use a fixed single thread and task-native shapes, including one observation per RL request and an entire image for vision. For each family the fused CUDA path and host implementation are separately identifiable from the workload.
-- Each supervised sequence or forecasting family selects its own learning rate on validation data with seed 0. Sequence and speech trials use 3e−4, 1e−3 and 3e−3. Forecasting trials use 1e−4, 5e−4 and 1e−3. All three final seeds use the selected LR. The MQAR Transformer, POPGym GRU and Transformer, and three MuJoCo GRU checkpoints can carry forward from a passed seed-0 sanity check with the same schedule and learning rate. The gate episodes and synthetic samples use validation streams. CIFAR-10 ViT uses a fixed 5,000-image holdout from training for its gate, then final models train from scratch on all 50,000 images.
+- Each supervised sequence or forecasting family selects its own learning rate on validation data with seed 0. Sequence and speech trials use 3e−4, 1e−3 and 3e−3. Forecasting trials use 1e−4, 5e−4 and 1e−3. All three final seeds use the selected LR. The MQAR Transformer, POPGym GRU and Transformer, and three MuJoCo GRU checkpoints can carry forward from a passed seed-0 sanity check with the same schedule and learning rate. The gate episodes and synthetic samples use validation streams. CIFAR-10 ViT uses a fixed 5,000-image holdout from training for its gate, then final models train from scratch on all 50,000 images. CIFAR augments each image with a seed derived from its index, epoch and training seed. Spawned data workers preserve augmentation draws on resume.
 - The scheduler holds all final 3-seed training until preflight, every independent LR sweep and all sanity gates pass. Gate criteria are 90% MQAR validation recall, 0.85 RepeatPrevious return for both GRU and Transformer, MuJoCo GRU returns above 1,500/1,000/1,000 for HalfCheetah/Hopper/Walker2d, and 87% CIFAR-10 ViT validation top-1. A gate failure leaves its metrics visible and holds the final matrix. The CIFAR pilot threshold is the low end of the requested target range.
 
 ## Dataset and task protocols
@@ -75,9 +75,9 @@ Resubmitting the same command skips each completed `summary.json` and resumes re
 | MQAR-256 | CausalTransformer | ≥ 90.00% | 100.00% | passed |
 | RepeatPrevious | GRU | ≥ 0.85 | 0.939 | passed |
 | RepeatPrevious | CausalTransformer | ≥ 0.85 | 0.98 | passed |
-| HalfCheetah-v5 | GRU | > 1.5e+03 | pending | pending |
+| HalfCheetah-v5 | GRU | > 1.5e+03 | 1.58e+03 | passed |
 | Hopper-v5 | GRU | > 1e+03 | 3.23e+03 | passed |
-| Walker2d-v5 | GRU | > 1e+03 | pending | pending |
+| Walker2d-v5 | GRU | > 1e+03 | 1.09e+03 | passed |
 | CIFAR-10 | ViT | ≥ 87.00% | pending | pending |
 
 ### Earlier sanity attempts
