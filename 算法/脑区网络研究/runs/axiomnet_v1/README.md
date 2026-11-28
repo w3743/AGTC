@@ -2,7 +2,9 @@
 
 [Scorecard](axiomnet_v1_results.png) · [Seed evidence](benchmark_summary.json) · [Host cost](cost_audit.json) · [CPU parity](cpu_verification.json)
 
-Complete three-seed cells across the primary tables: **52/76**. Cells show mean ± sample SD followed by seed 0, 1, 2 values. A lone seed has no SD. Accuracy and forgetting use percentage points. Returns are undiscounted.
+Complete three-seed cells across the primary tables: **69/76**. Cells show mean ± sample SD followed by seed 0, 1, 2 values. A lone seed has no SD. Accuracy and forgetting use percentage points. Returns are undiscounted.
+
+[Four-policy GIF](bipedal_and_lunar_splitscreen.gif) · [Standalone interactive replay](axiomnet_replay.html) · [Replay evidence](replay_manifest.json)
 
 ## Sequence
 
@@ -14,22 +16,22 @@ AxiomNet trailed CausalTransformer on MQAR 128. AxiomNet led on MQAR 256. AxiomN
 | MQAR 256 | 25.44 ± 24.16 [6.63, 17.01, 52.68] | 1.57 ± 0.02 [1.57, 1.54, 1.59] | 3.44 ± 0.30 [3.21, 3.31, 3.78] | 1.74 ± 0.07 [1.79, 1.77, 1.66] |
 | 128 → 256 | 34.19 ± 25.36 [4.92, 48.02, 49.63] | 3.14 ± 0.06 [3.07, 3.16, 3.19] | 49.88 ± 0.31 [49.67, 49.74, 50.23] | 3.20 ± 0.04 [3.15, 3.22, 3.22] |
 | 128 + noise | 66.43 ± 48.83 [10.08, 92.90, 96.32] | 6.94 ± 0.25 [6.70, 6.94, 7.19] | 98.61 ± 0.14 [98.48, 98.62, 98.75] | 6.71 ± 0.17 [6.78, 6.52, 6.84] |
-| psMNIST | 96.85 [96.85, —, —] | Pending | Pending | Pending |
+| psMNIST | 96.85 ± 0.00 [96.85, 96.85, —] | 94.25 [94.25, —, —] | 90.53 [90.53, —, —] | 91.87 [91.87, —, —] |
 
 ## Control
 
-No complete three-seed comparisons were available for this table.
+AxiomNet led on Lunar clean. AxiomNet trailed MambaSSM on Lunar sensor. AxiomNet trailed CausalTransformer on Lunar heavy/wind. AxiomNet trailed CausalTransformer on Lunar composite. AxiomNet led on RepeatPrevious.
 
 | Metric | AxiomNet | MambaSSM | CausalTransformer | GRU |
 | --- | --- | --- | --- | --- |
-| Walker clean | -98.31 ± 14.20 [-93.72, -86.97, -114.24] | Pending | Pending | Pending |
-| Walker sensor | -80.98 ± 11.51 [-69.77, -92.77, -80.39] | Pending | Pending | Pending |
-| Walker weak leg | -99.69 ± 9.60 [-91.87, -110.40, -96.81] | Pending | Pending | Pending |
-| Lunar clean | 192.25 ± 13.49 [205.18, 193.31, 178.27] | Pending | 103.64 ± 46.90 [113.16, 52.71, 145.06] | Pending |
-| Lunar sensor | 20.33 ± 14.09 [29.39, 4.10, 27.51] | Pending | 46.22 ± 38.90 [89.52, 34.89, 14.24] | Pending |
-| Lunar heavy/wind | 51.91 ± 47.73 [90.74, 66.38, -1.37] | Pending | 56.42 ± 32.61 [92.25, 48.51, 28.50] | Pending |
-| Lunar composite | -20.84 ± 31.97 [15.69, -43.69, -34.53] | Pending | -15.89 ± 39.67 [9.33, 4.63, -61.61] | Pending |
-| RepeatPrevious | 0.987 ± 0.009 [0.977, 0.991, 0.992] | 0.965 ± 0.017 [0.977, 0.953, —] | -0.207 [-0.207, —, —] | 0.111 [0.111, —, —] |
+| Walker clean | -98.31 ± 14.20 [-93.72, -86.97, -114.24] | -94.81 ± 22.71 [-91.10, -74.19, -119.15] | -102.16 ± 40.36 [-55.58, -124.30, -126.61] | 55.08 [55.08, —, —] |
+| Walker sensor | -80.98 ± 11.51 [-69.77, -92.77, -80.39] | -79.90 ± 17.64 [-99.18, -64.59, -75.93] | -93.20 ± 31.05 [-64.65, -88.69, -126.26] | 10.87 [10.87, —, —] |
+| Walker weak leg | -99.69 ± 9.60 [-91.87, -110.40, -96.81] | -56.69 ± 33.42 [-89.41, -58.07, -22.61] | -88.33 ± 47.94 [-34.58, -103.77, -126.65] | 59.08 [59.08, —, —] |
+| Lunar clean | 192.25 ± 13.49 [205.18, 193.31, 178.27] | 40.08 ± 72.44 [79.46, 84.29, -43.52] | 103.64 ± 46.90 [113.16, 52.71, 145.06] | 66.14 ± 83.07 [-18.19, 147.88, 68.74] |
+| Lunar sensor | 20.33 ± 14.09 [29.39, 4.10, 27.51] | 65.13 ± 45.45 [72.10, 106.69, 16.59] | 46.22 ± 38.90 [89.52, 34.89, 14.24] | -31.11 ± 21.03 [-55.14, -22.11, -16.08] |
+| Lunar heavy/wind | 51.91 ± 47.73 [90.74, 66.38, -1.37] | -38.03 ± 52.82 [-4.79, -10.36, -98.94] | 56.42 ± 32.61 [92.25, 48.51, 28.50] | -11.84 ± 33.24 [-46.81, 19.35, -8.05] |
+| Lunar composite | -20.84 ± 31.97 [15.69, -43.69, -34.53] | -23.63 ± 16.40 [-41.28, -8.88, -20.73] | -15.89 ± 39.67 [9.33, 4.63, -61.61] | -72.07 ± 6.45 [-68.82, -67.89, -79.49] |
+| RepeatPrevious | 0.987 ± 0.009 [0.977, 0.991, 0.992] | 0.973 ± 0.018 [0.977, 0.953, 0.990] | -0.378 ± 0.153 [-0.207, -0.504, -0.422] | 0.083 ± 0.098 [0.111, -0.026, 0.164] |
 
 ## Vision
 
@@ -91,11 +93,11 @@ bipedal suppressed its average write gate on 1/3 measured seeds with paired mean
 
 | Task | Seed | Spike steps | Mean β clean | Mean β spike | Paired Δβ on spike steps | Direct surprise Δβ | β < .05 on spike steps | Heads with uβ < 0 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| bipedal | 0 | 20938 | 0.5229 | 0.5069 | +0.0007 | — | 0.00% | 3/8 |
-| bipedal | 1 | 20874 | 0.4826 | 0.4777 | -0.0029 | — | 0.00% | 3/8 |
-| bipedal | 2 | 23184 | 0.4776 | 0.4796 | +0.0150 | — | 0.00% | 2/8 |
-| lunar | 0 | 2026 | 0.4770 | 0.4772 | -0.0033 | — | 0.00% | 8/8 |
-| lunar | 1 | 1591 | 0.4075 | 0.4621 | +0.0489 | — | 0.00% | 7/8 |
+| bipedal | 0 | 20938 | 0.5229 | 0.5069 | +0.0007 | +0.0003 | 0.00% | 3/8 |
+| bipedal | 1 | 20874 | 0.4826 | 0.4777 | -0.0029 | +0.0005 | 0.00% | 3/8 |
+| bipedal | 2 | 23184 | 0.4776 | 0.4796 | +0.0150 | +0.0003 | 0.00% | 2/8 |
+| lunar | 0 | 2026 | 0.4770 | 0.4772 | -0.0033 | -0.0049 | 0.00% | 8/8 |
+| lunar | 1 | 1591 | 0.4075 | 0.4621 | +0.0489 | -0.0043 | 0.00% | 7/8 |
 | lunar | 2 | 2567 | 0.4137 | 0.4652 | +0.0527 | -0.0036 | 0.00% | 8/8 |
 
 Paired Δβ replays the clean observation with the same pre-step memory and convolution state on the faulted trajectory. Negative values mean lower writes during the same injected spike. Gate coefficients, per-layer/head means, quantiles and histograms are in the seed evidence.
@@ -106,13 +108,13 @@ The lesion clears the matrix before each step and retains the causal convolution
 
 | Metric | Full AxiomNet | Clear matrix each tick |
 | --- | --- | --- |
-| Walker clean | -98.31 ± 14.20 [-93.72, -86.97, -114.24] | Pending |
-| Walker sensor | -80.98 ± 11.51 [-69.77, -92.77, -80.39] | Pending |
-| Walker weak leg | -99.69 ± 9.60 [-91.87, -110.40, -96.81] | Pending |
-| Lunar clean | 192.25 ± 13.49 [205.18, 193.31, 178.27] | 90.48 [—, —, 90.48] |
-| Lunar sensor | 20.33 ± 14.09 [29.39, 4.10, 27.51] | -8.89 [—, —, -8.89] |
-| Lunar heavy/wind | 51.91 ± 47.73 [90.74, 66.38, -1.37] | -12.90 [—, —, -12.90] |
-| Lunar composite | -20.84 ± 31.97 [15.69, -43.69, -34.53] | -31.49 [—, —, -31.49] |
+| Walker clean | -98.31 ± 14.20 [-93.72, -86.97, -114.24] | -84.29 ± 12.18 [-70.46, -89.03, -93.39] |
+| Walker sensor | -80.98 ± 11.51 [-69.77, -92.77, -80.39] | -72.69 ± 9.73 [-73.76, -81.83, -62.47] |
+| Walker weak leg | -99.69 ± 9.60 [-91.87, -110.40, -96.81] | -74.20 ± 10.58 [-62.13, -78.60, -81.86] |
+| Lunar clean | 192.25 ± 13.49 [205.18, 193.31, 178.27] | 111.39 ± 75.21 [194.84, 48.85, 90.48] |
+| Lunar sensor | 20.33 ± 14.09 [29.39, 4.10, 27.51] | -21.98 ± 17.02 [-15.81, -41.22, -8.89] |
+| Lunar heavy/wind | 51.91 ± 47.73 [90.74, 66.38, -1.37] | -2.76 ± 25.30 [26.03, -21.42, -12.90] |
+| Lunar composite | -20.84 ± 31.97 [15.69, -43.69, -34.53] | -42.94 ± 19.82 [-31.50, -65.83, -31.49] |
 
 ## Complete-model costs
 
