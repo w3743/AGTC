@@ -1,0 +1,1050 @@
+{
+  "status": "incomplete",
+  "expected_final_cells": 270,
+  "completed_final_cells": 0,
+  "expected_lr_trials": 168,
+  "completed_lr_trials": 3,
+  "preflight_pending": [],
+  "sanity_gates": [
+    {
+      "task": "MQAR-256",
+      "family": "CausalTransformer",
+      "metric": "accuracy",
+      "value": 1.0,
+      "threshold": 0.9,
+      "strict": false,
+      "status": "passed"
+    },
+    {
+      "task": "RepeatPrevious",
+      "family": "GRU",
+      "metric": "return",
+      "value": 0.9388020833333339,
+      "threshold": 0.85,
+      "strict": false,
+      "status": "passed"
+    },
+    {
+      "task": "RepeatPrevious",
+      "family": "CausalTransformer",
+      "metric": "return",
+      "value": 0.9804687500000007,
+      "threshold": 0.85,
+      "strict": false,
+      "status": "passed"
+    },
+    {
+      "task": "HalfCheetah-v5",
+      "family": "GRU",
+      "metric": "return",
+      "value": null,
+      "threshold": 1500,
+      "strict": true,
+      "status": "pending"
+    },
+    {
+      "task": "Hopper-v5",
+      "family": "GRU",
+      "metric": "return",
+      "value": 3228.6436539535935,
+      "threshold": 1000,
+      "strict": true,
+      "status": "passed"
+    },
+    {
+      "task": "Walker2d-v5",
+      "family": "GRU",
+      "metric": "return",
+      "value": null,
+      "threshold": 1000,
+      "strict": true,
+      "status": "pending"
+    },
+    {
+      "task": "CIFAR-10",
+      "family": "ViT",
+      "metric": "accuracy",
+      "value": null,
+      "threshold": 0.87,
+      "strict": false,
+      "status": "pending"
+    }
+  ],
+  "sanity_results": [
+    {
+      "task": "MQAR-256",
+      "family": "CausalTransformer",
+      "seed": 0,
+      "lr": 0.001,
+      "stage": "sanity",
+      "width": 84,
+      "parameters": 299188,
+      "epochs": 20,
+      "gradient_steps": 5000,
+      "selected_epoch": 13,
+      "validation": {
+        "accuracy": 1.0
+      },
+      "device": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+      "torch": "2.14.1+cu130",
+      "elapsed_seconds": 102.73923218400023,
+      "peak_cuda_allocated_mib": 298.91064453125
+    },
+    {
+      "task": "RepeatPrevious",
+      "family": "GRU",
+      "seed": 0,
+      "lr": 0.0005,
+      "stage": "sanity",
+      "width": 52,
+      "parameters": 66305,
+      "transitions": 1048576,
+      "ppo": {
+        "envs": 64,
+        "horizon": 128,
+        "steps": 1048576,
+        "update_epochs": 6,
+        "minibatch": 512,
+        "gae_lambda": 0.99,
+        "gamma": 0.99,
+        "clip_coef": 0.2,
+        "vf_coef": 0.5,
+        "ent_coef": 0.001,
+        "max_grad_norm": 0.5,
+        "norm_adv": true,
+        "clip_vloss": true,
+        "anneal_lr": true
+      },
+      "device": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+      "torch": "2.14.1+cu130",
+      "validation": {
+        "clean": {
+          "return": 0.9388020833333339,
+          "episodes": 32,
+          "episode_returns": [
+            1.0000000000000007,
+            0.9583333333333339,
+            0.9166666666666672,
+            0.9166666666666672,
+            0.791666666666667,
+            1.0000000000000007,
+            1.0000000000000007,
+            0.8750000000000004,
+            1.0000000000000007,
+            0.9166666666666672,
+            0.9583333333333339,
+            0.8333333333333337,
+            0.8750000000000004,
+            0.9583333333333339,
+            0.9583333333333339,
+            0.9583333333333339,
+            0.8333333333333337,
+            0.9583333333333339,
+            0.9166666666666672,
+            0.9583333333333339,
+            1.0000000000000007,
+            1.0000000000000007,
+            0.9583333333333339,
+            1.0000000000000007,
+            0.9166666666666672,
+            0.8750000000000004,
+            0.9583333333333339,
+            0.9583333333333339,
+            0.9166666666666672,
+            0.9583333333333339,
+            0.9583333333333339,
+            0.9583333333333339
+          ]
+        }
+      },
+      "elapsed_seconds": 185.16539213199985,
+      "peak_cuda_allocated_mib": 114.25
+    },
+    {
+      "task": "RepeatPrevious",
+      "family": "CausalTransformer",
+      "seed": 0,
+      "lr": 0.0005,
+      "stage": "sanity",
+      "width": 56,
+      "parameters": 63565,
+      "transitions": 1048576,
+      "ppo": {
+        "envs": 64,
+        "horizon": 128,
+        "steps": 1048576,
+        "update_epochs": 6,
+        "minibatch": 512,
+        "gae_lambda": 0.99,
+        "gamma": 0.99,
+        "clip_coef": 0.2,
+        "vf_coef": 0.5,
+        "ent_coef": 0.001,
+        "max_grad_norm": 0.5,
+        "norm_adv": true,
+        "clip_vloss": true,
+        "anneal_lr": true
+      },
+      "device": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+      "torch": "2.14.1+cu130",
+      "validation": {
+        "clean": {
+          "return": 0.9804687500000007,
+          "episodes": 32,
+          "episode_returns": [
+            0.9166666666666672,
+            1.0000000000000007,
+            1.0000000000000007,
+            1.0000000000000007,
+            0.9583333333333339,
+            1.0000000000000007,
+            1.0000000000000007,
+            1.0000000000000007,
+            0.9583333333333339,
+            1.0000000000000007,
+            0.9583333333333339,
+            1.0000000000000007,
+            1.0000000000000007,
+            0.9583333333333339,
+            0.8333333333333337,
+            1.0000000000000007,
+            0.9583333333333339,
+            1.0000000000000007,
+            0.9583333333333339,
+            0.9583333333333339,
+            1.0000000000000007,
+            0.9583333333333339,
+            1.0000000000000007,
+            1.0000000000000007,
+            1.0000000000000007,
+            1.0000000000000007,
+            0.9583333333333339,
+            1.0000000000000007,
+            1.0000000000000007,
+            1.0000000000000007,
+            1.0000000000000007,
+            1.0000000000000007
+          ]
+        }
+      },
+      "elapsed_seconds": 199.48855826200042,
+      "peak_cuda_allocated_mib": 100.88525390625
+    },
+    {
+      "task": "Hopper-v5",
+      "family": "GRU",
+      "seed": 0,
+      "lr": 0.0003,
+      "stage": "sanity",
+      "width": 56,
+      "parameters": 77119,
+      "transitions": 1500000,
+      "ppo": {
+        "envs": 50,
+        "horizon": 200,
+        "steps": 1500000,
+        "update_epochs": 10,
+        "minibatch": 625,
+        "gae_lambda": 0.95,
+        "gamma": 0.99,
+        "clip_coef": 0.2,
+        "vf_coef": 0.5,
+        "ent_coef": 0.0,
+        "max_grad_norm": 0.5,
+        "norm_adv": true,
+        "clip_vloss": true,
+        "anneal_lr": true
+      },
+      "device": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+      "torch": "2.14.1+cu130",
+      "validation": {
+        "clean": {
+          "return": 3228.6436539535935,
+          "episodes": 32,
+          "episode_returns": [
+            3241.652936486628,
+            3225.776976222712,
+            3222.3005783461567,
+            3221.8477060178107,
+            3215.7590704550516,
+            3232.095965279375,
+            3233.9871977284247,
+            3243.4452166356773,
+            3213.7085408735798,
+            3224.855421375328,
+            3230.755217200262,
+            3234.4755403584413,
+            3224.9645206540813,
+            3231.7394327305547,
+            3216.3663568209267,
+            3230.6565737970527,
+            3230.0311057230715,
+            3230.9664989942025,
+            3221.240897455978,
+            3212.8986289880286,
+            3226.938825933452,
+            3229.850030386655,
+            3232.971394465012,
+            3239.837703720919,
+            3232.040149338813,
+            3244.035586158965,
+            3226.1733285686437,
+            3243.13344803237,
+            3236.9395110503947,
+            3221.6305715891053,
+            3217.6484130508643,
+            3225.873582076447
+          ]
+        }
+      },
+      "elapsed_seconds": 566.0786909779999,
+      "peak_cuda_allocated_mib": 228.42333984375
+    }
+  ],
+  "prior_sanity_attempts": [
+    {
+      "task": "HalfCheetah-v5",
+      "family": "GRU",
+      "seed": 0,
+      "lr": 0.0003,
+      "stage": "sanity",
+      "width": 56,
+      "parameters": 77629,
+      "transitions": 1500000,
+      "ppo": {
+        "envs": 50,
+        "horizon": 200,
+        "steps": 1500000,
+        "update_epochs": 10,
+        "minibatch": 625,
+        "gae_lambda": 0.95,
+        "gamma": 0.99,
+        "clip_coef": 0.2,
+        "vf_coef": 0.5,
+        "ent_coef": 0.0,
+        "max_grad_norm": 0.5,
+        "norm_adv": true,
+        "clip_vloss": true,
+        "anneal_lr": true
+      },
+      "device": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+      "torch": "2.14.1+cu130",
+      "validation": {
+        "clean": {
+          "return": 1486.9375323168656,
+          "episodes": 32,
+          "episode_returns": [
+            1509.8265843010095,
+            1499.7648140186711,
+            1583.566313166072,
+            1529.4199958537347,
+            1563.8052844594556,
+            51.35195830735256,
+            1543.9310010748286,
+            1506.5421105405164,
+            1562.1484364535152,
+            1575.9627723045708,
+            1413.218176799472,
+            1510.4812757767122,
+            1572.776120737745,
+            1573.043409035146,
+            1534.4838500852693,
+            1618.149558848526,
+            1435.9846340179001,
+            1476.1166061225088,
+            1528.0774490194528,
+            1579.8177087753181,
+            1536.570351140948,
+            1550.381946690532,
+            1562.2848386642609,
+            1558.8488758119734,
+            1594.9968258415631,
+            1518.927833129924,
+            1531.290377087368,
+            1530.6215544045913,
+            1459.2004002634067,
+            1509.3929512233105,
+            1510.2124173330571,
+            1550.8046028509862
+          ]
+        }
+      },
+      "elapsed_seconds": 398.81931915400037,
+      "peak_cuda_allocated_mib": 197.38720703125
+    }
+  ],
+  "before_after": [
+    {
+      "task": "MQAR-256",
+      "family": "CausalTransformer",
+      "metric": "accuracy",
+      "before": 0.0344,
+      "before_seeds": [
+        0.0321,
+        0.0331,
+        0.0378
+      ],
+      "after": null
+    },
+    {
+      "task": "RepeatPrevious",
+      "family": "GRU",
+      "metric": "return",
+      "before": 0.083,
+      "before_seeds": [
+        0.111,
+        -0.026,
+        0.164
+      ],
+      "after": null
+    },
+    {
+      "task": "RepeatPrevious",
+      "family": "CausalTransformer",
+      "metric": "return",
+      "before": -0.378,
+      "before_seeds": [
+        -0.207,
+        -0.504,
+        -0.422
+      ],
+      "after": null
+    },
+    {
+      "task": "CIFAR-10",
+      "family": "ViT",
+      "metric": "accuracy",
+      "before": 0.8243,
+      "before_seeds": [
+        0.8294,
+        0.8202,
+        0.8234
+      ],
+      "after": null
+    }
+  ],
+  "cells": {
+    "WikiText-2": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "MQAR-256": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "S5": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "ListOps": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "SpeechCommands-v2": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "CIFAR-10": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "ViT": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "ResNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "CIFAR-100": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "ViT": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "ResNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "ETTh1-H96": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "DLinear": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "PatchTST": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "ETTh1-H192": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "DLinear": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "PatchTST": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "ETTm1-H96": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "DLinear": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "PatchTST": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "ETTm1-H192": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "DLinear": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "PatchTST": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "Weather-H96": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "DLinear": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "PatchTST": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "Weather-H192": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "DLinear": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "PatchTST": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "RepeatPrevious": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "RepeatFirst": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "Autoencode": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "PositionOnlyCartPole": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "HalfCheetah-v5": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "Hopper-v5": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    "Walker2d-v5": {
+      "AxiomNet": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "MambaSSM": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "CausalTransformer": {
+        "0": null,
+        "1": null,
+        "2": null
+      },
+      "GRU": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    }
+  },
+  "metrics": {
+    "WikiText-2": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {}
+    },
+    "MQAR-256": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {}
+    },
+    "S5": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {}
+    },
+    "ListOps": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {}
+    },
+    "SpeechCommands-v2": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {}
+    },
+    "CIFAR-10": {
+      "AxiomNet": {},
+      "ViT": {},
+      "ResNet": {}
+    },
+    "CIFAR-100": {
+      "AxiomNet": {},
+      "ViT": {},
+      "ResNet": {}
+    },
+    "ETTh1-H96": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {},
+      "DLinear": {},
+      "PatchTST": {}
+    },
+    "ETTh1-H192": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {},
+      "DLinear": {},
+      "PatchTST": {}
+    },
+    "ETTm1-H96": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {},
+      "DLinear": {},
+      "PatchTST": {}
+    },
+    "ETTm1-H192": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {},
+      "DLinear": {},
+      "PatchTST": {}
+    },
+    "Weather-H96": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {},
+      "DLinear": {},
+      "PatchTST": {}
+    },
+    "Weather-H192": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {},
+      "DLinear": {},
+      "PatchTST": {}
+    },
+    "RepeatPrevious": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {}
+    },
+    "RepeatFirst": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {}
+    },
+    "Autoencode": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {}
+    },
+    "PositionOnlyCartPole": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {}
+    },
+    "HalfCheetah-v5": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {}
+    },
+    "Hopper-v5": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {}
+    },
+    "Walker2d-v5": {
+      "AxiomNet": {},
+      "MambaSSM": {},
+      "CausalTransformer": {},
+      "GRU": {}
+    }
+  }
+}
