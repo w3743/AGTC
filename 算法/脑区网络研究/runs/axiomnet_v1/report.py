@@ -122,7 +122,7 @@ def figure(args, data, costs):
                          "axes.spines.right": False, "font.family": "DejaVu Sans"})
     fig, axes = plt.subplots(2, 2, figsize=(16, 10), layout="constrained")
     fig.set_facecolor("#f3f6f8")
-    fig.suptitle("AxiomNet v1  /  Minimal-axiom benchmark", fontsize=21, fontweight="semibold", x=.51)
+    fig.suptitle("AxiomNet v1  /  Minimal-axiom benchmark", fontsize=21, fontweight="bold", x=.51)
     for ax in axes.flat:
         ax.set_facecolor("#f3f6f8")
     def bar(ax, data_rows, families, mult, title, metric, lower):
@@ -254,6 +254,45 @@ def best(rows):
     return " ".join(sentences) if sentences else "No complete three-seed comparisons were available for this table."
 
 
+def conclusions(data):
+    control = data["control"]
+    image = data["vision"]
+    archive = data["archive"]
+    a = "AxiomNet"
+    def leader(row):
+        return max(row, key=lambda key: row[key]["mean"])
+
+    walker = control["Walker clean"][leader(control["Walker clean"])]["mean"]
+    corruptions = sum(leader(image[label]) == a for label in ("Gaussian", "Cutout", "Motion blur", "Box blur"))
+    trace = [audit["spike_steps"]["beta_hist"] for rows in data["audits"].values() for audit in rows if audit]
+    cutoff = sum(row[0] for row in trace)
+    samples = sum(sum(row) for row in trace)
+    prototype = statistics.mean(row["prototype"]["average_incremental"] for row in data["continual"]["ResNet"])
+    return [
+        "## What the experiment established", "",
+        f"- **Sequence.** AxiomNet reached {100*data['sequence']['psMNIST'][a]['mean']:.2f}% on psMNIST and "
+        f"{100*data['sequence']['MQAR 256'][a]['mean']:.2f}% when trained directly on MQAR-256. The latter result had substantial "
+        f"seed variance (SD {100*data['sequence']['MQAR 256'][a]['sd']:.2f} points). "
+        f"{leader(data['sequence']['MQAR 128'])} led MQAR-128. "
+        f"{leader(data['sequence']['128 → 256'])} led extrapolation from 128 to 256 tokens.",
+        f"- **Control.** The best mean nominal Walker return was {walker:.2f} after 1.05M transitions per seed. "
+        "This limits the value of the Walker robustness ranking. "
+        f"{leader(control['Lunar clean'])} led nominal LunarLander, and {leader(control['Lunar sensor'])} "
+        "led under extreme sensor faults. AxiomNet and the archived OmniTopo checkpoints saw different Lunar training "
+        f"distributions. Their measured fault returns were {control['Lunar sensor'][a]['mean']:.2f} for AxiomNet, "
+        f"{archive['Lunar sensor']['mean']:.2f} for raw OmniTopo, and {archive['Lunar sensor, BypassGuard']['mean']:.2f} "
+        "for guarded OmniTopo. RepeatPrevious means were near ceiling for both AxiomNet and OmniTopo.",
+        f"- **Vision.** AxiomNet's clean CIFAR-10 accuracy was {100*image['Clean'][a]['mean']:.2f}%. "
+        f"{leader(image['Clean'])} led clean accuracy, and AxiomNet led {corruptions}/4 tested corruptions by mean accuracy. "
+        "AxiomNet's expanding prototype head "
+        f"averaged {100*image['Avg. incremental'][a]['mean']:.2f}% across the incremental stream. Under the same "
+        f"prototype procedure ResNet reached {100*prototype:.2f}%.",
+        f"- **Emergence.** Across {samples:,} layer/head observations at spike steps, {cutoff:,} write gates were "
+        "below 0.05. Clearing matrix carry reduced Lunar fault return. The matrix carried useful history, while the "
+        "trained gates failed to provide a reliable spike shutoff.", "",
+    ]
+
+
 def report(args, data, costs):
     meta = read(args.output / "replay_manifest.json")
     template = (Path(__file__).parent / "METHODS.md").read_text(encoding="utf-8")
@@ -265,6 +304,8 @@ def report(args, data, costs):
               f"Complete three-seed cells across the primary tables: **{sum(counts)}/{len(counts)}**. "
               "Cells show mean ± sample SD followed by seed 0, 1, 2 values. A lone seed has no SD. "
               "Accuracy and forgetting use percentage points. Returns are undiscounted.", ""]
+    if all(counts) and all(cell["n"] == 3 for cell in data["archive"].values()):
+        report.extend(conclusions(data))
     if meta:
         report.extend(["[Four-policy GIF](bipedal_and_lunar_splitscreen.gif) · "
                        "[Standalone interactive replay](axiomnet_replay.html) · [Replay evidence](replay_manifest.json)", ""])

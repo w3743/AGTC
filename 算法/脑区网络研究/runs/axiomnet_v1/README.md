@@ -4,6 +4,13 @@
 
 Complete three-seed cells across the primary tables: **76/76**. Cells show mean ± sample SD followed by seed 0, 1, 2 values. A lone seed has no SD. Accuracy and forgetting use percentage points. Returns are undiscounted.
 
+## What the experiment established
+
+- **Sequence.** AxiomNet reached 96.92% on psMNIST and 25.44% when trained directly on MQAR-256. The latter result had substantial seed variance (SD 24.16 points). CausalTransformer led MQAR-128. CausalTransformer led extrapolation from 128 to 256 tokens.
+- **Control.** The best mean nominal Walker return was -23.32 after 1.05M transitions per seed. This limits the value of the Walker robustness ranking. AxiomNet led nominal LunarLander, and MambaSSM led under extreme sensor faults. AxiomNet and the archived OmniTopo checkpoints saw different Lunar training distributions. Their measured fault returns were 20.33 for AxiomNet, -1.35 for raw OmniTopo, and 155.29 for guarded OmniTopo. RepeatPrevious means were near ceiling for both AxiomNet and OmniTopo.
+- **Vision.** AxiomNet's clean CIFAR-10 accuracy was 86.25%. ResNet led clean accuracy, and AxiomNet led 4/4 tested corruptions by mean accuracy. AxiomNet's expanding prototype head averaged 55.60% across the incremental stream. Under the same prototype procedure ResNet reached 57.73%.
+- **Emergence.** Across 569,440 layer/head observations at spike steps, 0 write gates were below 0.05. Clearing matrix carry reduced Lunar fault return. The matrix carried useful history, while the trained gates failed to provide a reliable spike shutoff.
+
 [Four-policy GIF](bipedal_and_lunar_splitscreen.gif) · [Standalone interactive replay](axiomnet_replay.html) · [Replay evidence](replay_manifest.json)
 
 ## Sequence
