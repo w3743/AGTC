@@ -2,13 +2,13 @@
 
 [Scorecard](axiomnet_v1_results.png) · [Seed evidence](benchmark_summary.json) · [Host cost](cost_audit.json) · [CPU parity](cpu_verification.json)
 
-Complete three-seed cells across the primary tables: **69/76**. Cells show mean ± sample SD followed by seed 0, 1, 2 values. A lone seed has no SD. Accuracy and forgetting use percentage points. Returns are undiscounted.
+Complete three-seed cells across the primary tables: **76/76**. Cells show mean ± sample SD followed by seed 0, 1, 2 values. A lone seed has no SD. Accuracy and forgetting use percentage points. Returns are undiscounted.
 
 [Four-policy GIF](bipedal_and_lunar_splitscreen.gif) · [Standalone interactive replay](axiomnet_replay.html) · [Replay evidence](replay_manifest.json)
 
 ## Sequence
 
-AxiomNet trailed CausalTransformer on MQAR 128. AxiomNet led on MQAR 256. AxiomNet trailed CausalTransformer on 128 → 256. AxiomNet trailed CausalTransformer on 128 + noise.
+AxiomNet trailed CausalTransformer on MQAR 128. AxiomNet led on MQAR 256. AxiomNet trailed CausalTransformer on 128 → 256. AxiomNet trailed CausalTransformer on 128 + noise. AxiomNet led on psMNIST.
 
 | Metric | AxiomNet | MambaSSM | CausalTransformer | GRU |
 | --- | --- | --- | --- | --- |
@@ -16,17 +16,17 @@ AxiomNet trailed CausalTransformer on MQAR 128. AxiomNet led on MQAR 256. AxiomN
 | MQAR 256 | 25.44 ± 24.16 [6.63, 17.01, 52.68] | 1.57 ± 0.02 [1.57, 1.54, 1.59] | 3.44 ± 0.30 [3.21, 3.31, 3.78] | 1.74 ± 0.07 [1.79, 1.77, 1.66] |
 | 128 → 256 | 34.19 ± 25.36 [4.92, 48.02, 49.63] | 3.14 ± 0.06 [3.07, 3.16, 3.19] | 49.88 ± 0.31 [49.67, 49.74, 50.23] | 3.20 ± 0.04 [3.15, 3.22, 3.22] |
 | 128 + noise | 66.43 ± 48.83 [10.08, 92.90, 96.32] | 6.94 ± 0.25 [6.70, 6.94, 7.19] | 98.61 ± 0.14 [98.48, 98.62, 98.75] | 6.71 ± 0.17 [6.78, 6.52, 6.84] |
-| psMNIST | 96.85 ± 0.00 [96.85, 96.85, —] | 94.25 [94.25, —, —] | 90.53 [90.53, —, —] | 91.87 [91.87, —, —] |
+| psMNIST | 96.92 ± 0.12 [96.85, 96.85, 97.05] | 94.49 ± 0.55 [94.25, 94.11, 95.12] | 90.75 ± 0.84 [90.53, 90.04, 91.68] | 92.59 ± 0.68 [91.87, 92.70, 93.21] |
 
 ## Control
 
-AxiomNet led on Lunar clean. AxiomNet trailed MambaSSM on Lunar sensor. AxiomNet trailed CausalTransformer on Lunar heavy/wind. AxiomNet trailed CausalTransformer on Lunar composite. AxiomNet led on RepeatPrevious.
+AxiomNet trailed GRU on Walker clean. AxiomNet trailed GRU on Walker sensor. AxiomNet trailed GRU on Walker weak leg. AxiomNet led on Lunar clean. AxiomNet trailed MambaSSM on Lunar sensor. AxiomNet trailed CausalTransformer on Lunar heavy/wind. AxiomNet trailed CausalTransformer on Lunar composite. AxiomNet led on RepeatPrevious.
 
 | Metric | AxiomNet | MambaSSM | CausalTransformer | GRU |
 | --- | --- | --- | --- | --- |
-| Walker clean | -98.31 ± 14.20 [-93.72, -86.97, -114.24] | -94.81 ± 22.71 [-91.10, -74.19, -119.15] | -102.16 ± 40.36 [-55.58, -124.30, -126.61] | 55.08 [55.08, —, —] |
-| Walker sensor | -80.98 ± 11.51 [-69.77, -92.77, -80.39] | -79.90 ± 17.64 [-99.18, -64.59, -75.93] | -93.20 ± 31.05 [-64.65, -88.69, -126.26] | 10.87 [10.87, —, —] |
-| Walker weak leg | -99.69 ± 9.60 [-91.87, -110.40, -96.81] | -56.69 ± 33.42 [-89.41, -58.07, -22.61] | -88.33 ± 47.94 [-34.58, -103.77, -126.65] | 59.08 [59.08, —, —] |
+| Walker clean | -98.31 ± 14.20 [-93.72, -86.97, -114.24] | -94.81 ± 22.71 [-91.10, -74.19, -119.15] | -102.16 ± 40.36 [-55.58, -124.30, -126.61] | -23.32 ± 85.96 [55.08, -9.80, -115.24] |
+| Walker sensor | -80.98 ± 11.51 [-69.77, -92.77, -80.39] | -79.90 ± 17.64 [-99.18, -64.59, -75.93] | -93.20 ± 31.05 [-64.65, -88.69, -126.26] | -35.49 ± 68.79 [10.87, -2.81, -114.53] |
+| Walker weak leg | -99.69 ± 9.60 [-91.87, -110.40, -96.81] | -56.69 ± 33.42 [-89.41, -58.07, -22.61] | -88.33 ± 47.94 [-34.58, -103.77, -126.65] | -21.14 ± 79.92 [59.08, -21.75, -100.76] |
 | Lunar clean | 192.25 ± 13.49 [205.18, 193.31, 178.27] | 40.08 ± 72.44 [79.46, 84.29, -43.52] | 103.64 ± 46.90 [113.16, 52.71, 145.06] | 66.14 ± 83.07 [-18.19, 147.88, 68.74] |
 | Lunar sensor | 20.33 ± 14.09 [29.39, 4.10, 27.51] | 65.13 ± 45.45 [72.10, 106.69, 16.59] | 46.22 ± 38.90 [89.52, 34.89, 14.24] | -31.11 ± 21.03 [-55.14, -22.11, -16.08] |
 | Lunar heavy/wind | 51.91 ± 47.73 [90.74, 66.38, -1.37] | -38.03 ± 52.82 [-4.79, -10.36, -98.94] | 56.42 ± 32.61 [92.25, 48.51, 28.50] | -11.84 ± 33.24 [-46.81, 19.35, -8.05] |
@@ -120,35 +120,35 @@ The lesion clears the matrix before each step and retains the causal convolution
 
 | Task | Family | Parameters | vs AxiomNet | Effective MACs | Host p50 µs | Host p95 µs |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| mqar128 | AxiomNet | 146,184 | +0.0% | 17,735,680 | 16233.7 | 29782.8 |
-| mqar128 | MambaSSM | 148,912 | +1.9% | 16,428,224 | 7842.6 | 12211.9 |
-| mqar128 | CausalTransformer | 142,976 | -2.2% | 18,855,936 | 2019.7 | 4682.3 |
-| mqar128 | GRU | 151,280 | +3.5% | 16,719,872 | 15027.0 | 16975.7 |
-| mqar256 | AxiomNet | 146,184 | +0.0% | 35,471,360 | 40572.8 | 57518.3 |
-| mqar256 | MambaSSM | 148,912 | +1.9% | 32,853,184 | 12860.3 | 16785.0 |
-| mqar256 | CausalTransformer | 142,976 | -2.2% | 43,479,040 | 4971.1 | 8409.0 |
-| mqar256 | GRU | 151,280 | +3.5% | 33,439,744 | 28870.7 | 38255.2 |
-| psmnist | AxiomNet | 131,730 | +0.0% | 108,192,800 | 115450.3 | 233921.7 |
-| psmnist | MambaSSM | 125,818 | -4.5% | 99,904,960 | 43923.2 | 66261.1 |
-| psmnist | CausalTransformer | 127,082 | -3.5% | 205,528,048 | 32248.9 | 46333.9 |
-| psmnist | GRU | 132,506 | +0.6% | 101,839,504 | 122829.5 | 146821.2 |
-| bipedal | AxiomNet | 66,009 | +0.0% | 70,392 | 596.4 | 2248.9 |
-| bipedal | MambaSSM | 63,709 | -3.5% | 65,590 | 293.2 | 1335.9 |
-| bipedal | CausalTransformer | 62,061 | -6.0% | 69,990 | 378.0 | 1622.7 |
-| bipedal | GRU | 69,181 | +4.8% | 68,502 | 201.9 | 1000.2 |
-| lunar | AxiomNet | 63,765 | +0.0% | 68,152 | 659.7 | 3996.3 |
-| lunar | MambaSSM | 62,681 | -1.7% | 64,566 | 289.8 | 1790.5 |
-| lunar | CausalTransformer | 61,033 | -4.3% | 68,966 | 345.9 | 442.7 |
-| lunar | GRU | 68,153 | +6.9% | 67,478 | 204.4 | 1246.3 |
-| lunar | OmniTopo | 57,973 | -9.1% | 65,408 | 474.0 | 2739.3 |
-| repeat | AxiomNet | 56,093 | +0.0% | 59,852 | 581.9 | 1401.7 |
-| repeat | MambaSSM | 55,525 | -1.0% | 57,440 | 270.9 | 498.0 |
-| repeat | CausalTransformer | 56,517 | +0.8% | 64,480 | 364.4 | 1271.8 |
-| repeat | GRU | 52,909 | -5.7% | 52,324 | 192.4 | 1042.3 |
-| repeat | OmniTopo | 57,717 | +2.9% | 65,152 | 516.0 | 2399.7 |
-| CIFAR-10 | AxiomNet | 1,573,530 | +0.0% | 103,220,800 | 37779.6 | 52244.6 |
-| CIFAR-10 | ViT | 1,512,026 | -3.9% | 104,351,456 | 9720.0 | 15152.4 |
-| CIFAR-10 | ResNet | 1,564,090 | -0.6% | 237,258,624 | 11496.5 | 17989.3 |
+| mqar128 | AxiomNet | 146,184 | +0.0% | 17,735,680 | 11769.0 | 22885.1 |
+| mqar128 | MambaSSM | 148,912 | +1.9% | 16,428,224 | 4064.3 | 4582.2 |
+| mqar128 | CausalTransformer | 142,976 | -2.2% | 18,855,936 | 1356.7 | 2044.9 |
+| mqar128 | GRU | 151,280 | +3.5% | 16,719,872 | 10397.3 | 24105.1 |
+| mqar256 | AxiomNet | 146,184 | +0.0% | 35,471,360 | 27952.2 | 30387.9 |
+| mqar256 | MambaSSM | 148,912 | +1.9% | 32,853,184 | 10006.1 | 10807.8 |
+| mqar256 | CausalTransformer | 142,976 | -2.2% | 43,479,040 | 4281.9 | 6447.4 |
+| mqar256 | GRU | 151,280 | +3.5% | 33,439,744 | 23188.2 | 32567.2 |
+| psmnist | AxiomNet | 131,730 | +0.0% | 108,192,800 | 85579.4 | 161888.0 |
+| psmnist | MambaSSM | 125,818 | -4.5% | 99,904,960 | 29408.1 | 32685.0 |
+| psmnist | CausalTransformer | 127,082 | -3.5% | 205,528,048 | 19041.1 | 21920.8 |
+| psmnist | GRU | 132,506 | +0.6% | 101,839,504 | 73896.7 | 93324.6 |
+| bipedal | AxiomNet | 66,009 | +0.0% | 70,392 | 527.0 | 931.2 |
+| bipedal | MambaSSM | 63,709 | -3.5% | 65,590 | 240.6 | 294.3 |
+| bipedal | CausalTransformer | 62,061 | -6.0% | 69,990 | 328.8 | 1567.1 |
+| bipedal | GRU | 69,181 | +4.8% | 68,502 | 170.1 | 198.7 |
+| lunar | AxiomNet | 63,765 | +0.0% | 68,152 | 527.0 | 1194.5 |
+| lunar | MambaSSM | 62,681 | -1.7% | 64,566 | 250.3 | 466.2 |
+| lunar | CausalTransformer | 61,033 | -4.3% | 68,966 | 314.4 | 377.8 |
+| lunar | GRU | 68,153 | +6.9% | 67,478 | 185.2 | 422.5 |
+| lunar | OmniTopo | 57,973 | -9.1% | 65,408 | 439.7 | 1130.3 |
+| repeat | AxiomNet | 56,093 | +0.0% | 59,852 | 522.2 | 877.5 |
+| repeat | MambaSSM | 55,525 | -1.0% | 57,440 | 238.8 | 508.9 |
+| repeat | CausalTransformer | 56,517 | +0.8% | 64,480 | 303.0 | 617.9 |
+| repeat | GRU | 52,909 | -5.7% | 52,324 | 159.1 | 344.3 |
+| repeat | OmniTopo | 57,717 | +2.9% | 65,152 | 403.0 | 466.7 |
+| CIFAR-10 | AxiomNet | 1,573,530 | +0.0% | 103,220,800 | 24237.1 | 37303.0 |
+| CIFAR-10 | ViT | 1,512,026 | -3.9% | 104,351,456 | 6903.5 | 10191.2 |
+| CIFAR-10 | ResNet | 1,564,090 | -0.6% | 237,258,624 | 8733.4 | 18844.6 |
 
 ## Model and stability
 

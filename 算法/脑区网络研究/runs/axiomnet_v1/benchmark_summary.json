@@ -173,41 +173,41 @@
         "seeds": [
           0.9685,
           0.9685,
-          null
+          0.9705
         ],
-        "n": 2,
-        "mean": 0.9685,
-        "sd": 0.0
+        "n": 3,
+        "mean": 0.9691666666666667,
+        "sd": 0.0011547005383792525
       },
       "MambaSSM": {
         "seeds": [
           0.9425,
-          null,
-          null
+          0.9411,
+          0.9512
         ],
-        "n": 1,
-        "mean": 0.9425,
-        "sd": null
+        "n": 3,
+        "mean": 0.9449333333333334,
+        "sd": 0.005472050194701564
       },
       "CausalTransformer": {
         "seeds": [
           0.9053,
-          null,
-          null
+          0.9004,
+          0.9168
         ],
-        "n": 1,
-        "mean": 0.9053,
-        "sd": null
+        "n": 3,
+        "mean": 0.9075,
+        "sd": 0.008418432158068371
       },
       "GRU": {
         "seeds": [
           0.9187,
-          null,
-          null
+          0.927,
+          0.9321
         ],
-        "n": 1,
-        "mean": 0.9187,
-        "sd": null
+        "n": 3,
+        "mean": 0.9259333333333334,
+        "sd": 0.006763381797099281
       }
     }
   },
@@ -246,12 +246,12 @@
       "GRU": {
         "seeds": [
           55.0796937753621,
-          null,
-          null
+          -9.800725383760437,
+          -115.24037412968755
         ],
-        "n": 1,
-        "mean": 55.0796937753621,
-        "sd": null
+        "n": 3,
+        "mean": -23.32046857936196,
+        "sd": 85.96114805452194
       }
     },
     "Walker sensor": {
@@ -288,12 +288,12 @@
       "GRU": {
         "seeds": [
           10.872555949590605,
-          null,
-          null
+          -2.813426242530113,
+          -114.53241352657096
         ],
-        "n": 1,
-        "mean": 10.872555949590605,
-        "sd": null
+        "n": 3,
+        "mean": -35.49109460650349,
+        "sd": 68.79298001692196
       }
     },
     "Walker weak leg": {
@@ -330,12 +330,12 @@
       "GRU": {
         "seeds": [
           59.08311821117968,
-          null,
-          null
+          -21.754184269905636,
+          -100.76126742135602
         ],
-        "n": 1,
-        "mean": 59.08311821117968,
-        "sd": null
+        "n": 3,
+        "mean": -21.144111160027325,
+        "sd": 79.92393913252927
       }
     },
     "Lunar clean": {
@@ -7133,7 +7133,57 @@
         "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
         "start_utc": "2026-11-28T06:41:50Z"
       },
-      null
+      {
+        "command": [
+          "runs/axiomnet_v1/sequence.py",
+          "--cache",
+          ".cache/axiomnet_v1",
+          "--task",
+          "psmnist",
+          "--family",
+          "AxiomNet",
+          "--seed",
+          "2",
+          "--batch",
+          "64"
+        ],
+        "config": {
+          "family": "AxiomNet",
+          "task": "psmnist",
+          "length": 128,
+          "seed": 2,
+          "mqar_steps": 1000,
+          "epochs": 10,
+          "batch": 64,
+          "device": "cuda",
+          "cache": ".cache/axiomnet_v1",
+          "prepare": false
+        },
+        "source_sha256": {
+          "common.py": "c37790e9f324d104b7505b3ee3a2743d8c29b5e74294059fb3db322bce1e71c1",
+          "control.py": "b245af62c129bf8662e3d0adea1bd2f87f499b59cc4d396d30e383f94db9c9a3",
+          "delta_cuda.py": "86946951d4fa9b48a14fa9375fc126d1597d7ab5ab4d69fa076f8e80c028943d",
+          "gate_audit.py": "66d2260b1186a73585a3503ebbb481d7aa522971aec788ac27da31942b48eecc",
+          "mamba_scan.py": "410c2cc641f18ec8f1ffe937bdc030b659b4949db56c2cac8fa4b671e1b89bb0",
+          "measure.py": "ad8c4dede04a16c3c4b465747efe21e9c09ae1b7e3b80edab289b733ae3b5af0",
+          "models.py": "61d1563d5d462c6b386c8f77b5cac1da4b6a2cbd654fc5968ea2b3e81f851f73",
+          "overwrite_audit.py": "3ec8c958490230a1f6674b19f216768d187824fc699bf926ceb8763f0898903b",
+          "replay.py": "6a534a6ecbbd91d1f4d0f972b4f6f23388921e156e0089b57ac179f9805375be",
+          "report.py": "7e488bb9fde8c71ce2448e4deca1f98a787a68c0167751505936e8a030a5e513",
+          "sequence.py": "2f30b1fbb6360b951d7021dc513bdf97169f934c7374ab343ab7a712cbdae6e6",
+          "verify.py": "32c5b3717d0524c0fde0391d7a6adc8ab6d07848167991740971bf96eb9cf843",
+          "verify_protocol.py": "c411ae09eac7ddcf2b6aa24f6c44fde4271a2f99c124ac2c9d658463366fb52a",
+          "vision.py": "f61eaf4af986e37f6025383704998301df63ebdd16c680c23b1537da275ab192",
+          "vision_batch.py": "63486cc2248ad37952911eb0df02e003c03841a3c63460fad13e8258d2a7a854",
+          "vision_export.py": "1379fe9953887be675cebf2a2577955f728dbeaead9c9a0e0ec287ef94ffc86e"
+        },
+        "python": "3.12.16",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+        "torch": "2.14.1+cu130",
+        "cuda": "13.0",
+        "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "start_utc": "2026-11-28T06:44:57Z"
+      }
     ],
     "psmnist-MambaSSM-s{seed}": [
       {
@@ -7187,8 +7237,108 @@
         "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
         "start_utc": "2026-11-28T06:18:26Z"
       },
-      null,
-      null
+      {
+        "command": [
+          "runs/axiomnet_v1/sequence.py",
+          "--cache",
+          ".cache/axiomnet_v1",
+          "--task",
+          "psmnist",
+          "--family",
+          "MambaSSM",
+          "--seed",
+          "1",
+          "--batch",
+          "64"
+        ],
+        "config": {
+          "family": "MambaSSM",
+          "task": "psmnist",
+          "length": 128,
+          "seed": 1,
+          "mqar_steps": 1000,
+          "epochs": 10,
+          "batch": 64,
+          "device": "cuda",
+          "cache": ".cache/axiomnet_v1",
+          "prepare": false
+        },
+        "source_sha256": {
+          "common.py": "c4dc37ea67820096c2cb631dd376d3f9e642ef95ae8d9be864ff19632f9e5ebe",
+          "control.py": "8501634f8f51efa9a16d72812717863cd668020f6e5000a0707102d3af1d9bbd",
+          "delta_cuda.py": "86946951d4fa9b48a14fa9375fc126d1597d7ab5ab4d69fa076f8e80c028943d",
+          "gate_audit.py": "66d2260b1186a73585a3503ebbb481d7aa522971aec788ac27da31942b48eecc",
+          "mamba_scan.py": "410c2cc641f18ec8f1ffe937bdc030b659b4949db56c2cac8fa4b671e1b89bb0",
+          "measure.py": "ad8c4dede04a16c3c4b465747efe21e9c09ae1b7e3b80edab289b733ae3b5af0",
+          "models.py": "61d1563d5d462c6b386c8f77b5cac1da4b6a2cbd654fc5968ea2b3e81f851f73",
+          "overwrite_audit.py": "3ec8c958490230a1f6674b19f216768d187824fc699bf926ceb8763f0898903b",
+          "replay.py": "6a534a6ecbbd91d1f4d0f972b4f6f23388921e156e0089b57ac179f9805375be",
+          "report.py": "7e488bb9fde8c71ce2448e4deca1f98a787a68c0167751505936e8a030a5e513",
+          "sequence.py": "6fecea8aff13e7d6f0e5e7ba7918a76ff7e6ef75d45955a955425c7bce2a96cd",
+          "verify.py": "32c5b3717d0524c0fde0391d7a6adc8ab6d07848167991740971bf96eb9cf843",
+          "verify_protocol.py": "c411ae09eac7ddcf2b6aa24f6c44fde4271a2f99c124ac2c9d658463366fb52a",
+          "vision.py": "fff45f4acce1ae31ef4782469033da720c7eece45e0285e26e4308dd45f17d31",
+          "vision_batch.py": "63486cc2248ad37952911eb0df02e003c03841a3c63460fad13e8258d2a7a854",
+          "vision_export.py": "1379fe9953887be675cebf2a2577955f728dbeaead9c9a0e0ec287ef94ffc86e"
+        },
+        "python": "3.12.16",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+        "torch": "2.14.1+cu130",
+        "cuda": "13.0",
+        "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "start_utc": "2026-11-28T07:03:30Z"
+      },
+      {
+        "command": [
+          "runs/axiomnet_v1/sequence.py",
+          "--cache",
+          ".cache/axiomnet_v1",
+          "--task",
+          "psmnist",
+          "--family",
+          "MambaSSM",
+          "--seed",
+          "2",
+          "--batch",
+          "64"
+        ],
+        "config": {
+          "family": "MambaSSM",
+          "task": "psmnist",
+          "length": 128,
+          "seed": 2,
+          "mqar_steps": 1000,
+          "epochs": 10,
+          "batch": 64,
+          "device": "cuda",
+          "cache": ".cache/axiomnet_v1",
+          "prepare": false
+        },
+        "source_sha256": {
+          "common.py": "c37790e9f324d104b7505b3ee3a2743d8c29b5e74294059fb3db322bce1e71c1",
+          "control.py": "b245af62c129bf8662e3d0adea1bd2f87f499b59cc4d396d30e383f94db9c9a3",
+          "delta_cuda.py": "86946951d4fa9b48a14fa9375fc126d1597d7ab5ab4d69fa076f8e80c028943d",
+          "gate_audit.py": "66d2260b1186a73585a3503ebbb481d7aa522971aec788ac27da31942b48eecc",
+          "mamba_scan.py": "410c2cc641f18ec8f1ffe937bdc030b659b4949db56c2cac8fa4b671e1b89bb0",
+          "measure.py": "ad8c4dede04a16c3c4b465747efe21e9c09ae1b7e3b80edab289b733ae3b5af0",
+          "models.py": "61d1563d5d462c6b386c8f77b5cac1da4b6a2cbd654fc5968ea2b3e81f851f73",
+          "overwrite_audit.py": "3ec8c958490230a1f6674b19f216768d187824fc699bf926ceb8763f0898903b",
+          "replay.py": "6a534a6ecbbd91d1f4d0f972b4f6f23388921e156e0089b57ac179f9805375be",
+          "report.py": "7e488bb9fde8c71ce2448e4deca1f98a787a68c0167751505936e8a030a5e513",
+          "sequence.py": "2f30b1fbb6360b951d7021dc513bdf97169f934c7374ab343ab7a712cbdae6e6",
+          "verify.py": "32c5b3717d0524c0fde0391d7a6adc8ab6d07848167991740971bf96eb9cf843",
+          "verify_protocol.py": "c411ae09eac7ddcf2b6aa24f6c44fde4271a2f99c124ac2c9d658463366fb52a",
+          "vision.py": "f61eaf4af986e37f6025383704998301df63ebdd16c680c23b1537da275ab192",
+          "vision_batch.py": "63486cc2248ad37952911eb0df02e003c03841a3c63460fad13e8258d2a7a854",
+          "vision_export.py": "1379fe9953887be675cebf2a2577955f728dbeaead9c9a0e0ec287ef94ffc86e"
+        },
+        "python": "3.12.16",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+        "torch": "2.14.1+cu130",
+        "cuda": "13.0",
+        "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "start_utc": "2026-11-28T06:41:15Z"
+      }
     ],
     "psmnist-CausalTransformer-s{seed}": [
       {
@@ -7242,8 +7392,108 @@
         "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
         "start_utc": "2026-11-28T06:18:26Z"
       },
-      null,
-      null
+      {
+        "command": [
+          "runs/axiomnet_v1/sequence.py",
+          "--cache",
+          ".cache/axiomnet_v1",
+          "--task",
+          "psmnist",
+          "--family",
+          "CausalTransformer",
+          "--seed",
+          "1",
+          "--batch",
+          "64"
+        ],
+        "config": {
+          "family": "CausalTransformer",
+          "task": "psmnist",
+          "length": 128,
+          "seed": 1,
+          "mqar_steps": 1000,
+          "epochs": 10,
+          "batch": 64,
+          "device": "cuda",
+          "cache": ".cache/axiomnet_v1",
+          "prepare": false
+        },
+        "source_sha256": {
+          "common.py": "c4dc37ea67820096c2cb631dd376d3f9e642ef95ae8d9be864ff19632f9e5ebe",
+          "control.py": "8501634f8f51efa9a16d72812717863cd668020f6e5000a0707102d3af1d9bbd",
+          "delta_cuda.py": "86946951d4fa9b48a14fa9375fc126d1597d7ab5ab4d69fa076f8e80c028943d",
+          "gate_audit.py": "66d2260b1186a73585a3503ebbb481d7aa522971aec788ac27da31942b48eecc",
+          "mamba_scan.py": "410c2cc641f18ec8f1ffe937bdc030b659b4949db56c2cac8fa4b671e1b89bb0",
+          "measure.py": "ad8c4dede04a16c3c4b465747efe21e9c09ae1b7e3b80edab289b733ae3b5af0",
+          "models.py": "61d1563d5d462c6b386c8f77b5cac1da4b6a2cbd654fc5968ea2b3e81f851f73",
+          "overwrite_audit.py": "3ec8c958490230a1f6674b19f216768d187824fc699bf926ceb8763f0898903b",
+          "replay.py": "6a534a6ecbbd91d1f4d0f972b4f6f23388921e156e0089b57ac179f9805375be",
+          "report.py": "7e488bb9fde8c71ce2448e4deca1f98a787a68c0167751505936e8a030a5e513",
+          "sequence.py": "6fecea8aff13e7d6f0e5e7ba7918a76ff7e6ef75d45955a955425c7bce2a96cd",
+          "verify.py": "32c5b3717d0524c0fde0391d7a6adc8ab6d07848167991740971bf96eb9cf843",
+          "verify_protocol.py": "c411ae09eac7ddcf2b6aa24f6c44fde4271a2f99c124ac2c9d658463366fb52a",
+          "vision.py": "fff45f4acce1ae31ef4782469033da720c7eece45e0285e26e4308dd45f17d31",
+          "vision_batch.py": "63486cc2248ad37952911eb0df02e003c03841a3c63460fad13e8258d2a7a854",
+          "vision_export.py": "1379fe9953887be675cebf2a2577955f728dbeaead9c9a0e0ec287ef94ffc86e"
+        },
+        "python": "3.12.16",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+        "torch": "2.14.1+cu130",
+        "cuda": "13.0",
+        "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "start_utc": "2026-11-28T07:13:26Z"
+      },
+      {
+        "command": [
+          "runs/axiomnet_v1/sequence.py",
+          "--cache",
+          ".cache/axiomnet_v1",
+          "--task",
+          "psmnist",
+          "--family",
+          "CausalTransformer",
+          "--seed",
+          "2",
+          "--batch",
+          "64"
+        ],
+        "config": {
+          "family": "CausalTransformer",
+          "task": "psmnist",
+          "length": 128,
+          "seed": 2,
+          "mqar_steps": 1000,
+          "epochs": 10,
+          "batch": 64,
+          "device": "cuda",
+          "cache": ".cache/axiomnet_v1",
+          "prepare": false
+        },
+        "source_sha256": {
+          "common.py": "c4dc37ea67820096c2cb631dd376d3f9e642ef95ae8d9be864ff19632f9e5ebe",
+          "control.py": "8501634f8f51efa9a16d72812717863cd668020f6e5000a0707102d3af1d9bbd",
+          "delta_cuda.py": "86946951d4fa9b48a14fa9375fc126d1597d7ab5ab4d69fa076f8e80c028943d",
+          "gate_audit.py": "66d2260b1186a73585a3503ebbb481d7aa522971aec788ac27da31942b48eecc",
+          "mamba_scan.py": "410c2cc641f18ec8f1ffe937bdc030b659b4949db56c2cac8fa4b671e1b89bb0",
+          "measure.py": "ad8c4dede04a16c3c4b465747efe21e9c09ae1b7e3b80edab289b733ae3b5af0",
+          "models.py": "61d1563d5d462c6b386c8f77b5cac1da4b6a2cbd654fc5968ea2b3e81f851f73",
+          "overwrite_audit.py": "3ec8c958490230a1f6674b19f216768d187824fc699bf926ceb8763f0898903b",
+          "replay.py": "6a534a6ecbbd91d1f4d0f972b4f6f23388921e156e0089b57ac179f9805375be",
+          "report.py": "7e488bb9fde8c71ce2448e4deca1f98a787a68c0167751505936e8a030a5e513",
+          "sequence.py": "6fecea8aff13e7d6f0e5e7ba7918a76ff7e6ef75d45955a955425c7bce2a96cd",
+          "verify.py": "32c5b3717d0524c0fde0391d7a6adc8ab6d07848167991740971bf96eb9cf843",
+          "verify_protocol.py": "c411ae09eac7ddcf2b6aa24f6c44fde4271a2f99c124ac2c9d658463366fb52a",
+          "vision.py": "fff45f4acce1ae31ef4782469033da720c7eece45e0285e26e4308dd45f17d31",
+          "vision_batch.py": "63486cc2248ad37952911eb0df02e003c03841a3c63460fad13e8258d2a7a854",
+          "vision_export.py": "1379fe9953887be675cebf2a2577955f728dbeaead9c9a0e0ec287ef94ffc86e"
+        },
+        "python": "3.12.16",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+        "torch": "2.14.1+cu130",
+        "cuda": "13.0",
+        "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "start_utc": "2026-11-28T07:21:44Z"
+      }
     ],
     "psmnist-GRU-s{seed}": [
       {
@@ -7297,8 +7547,108 @@
         "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
         "start_utc": "2026-11-28T06:31:40Z"
       },
-      null,
-      null
+      {
+        "command": [
+          "runs/axiomnet_v1/sequence.py",
+          "--cache",
+          ".cache/axiomnet_v1",
+          "--task",
+          "psmnist",
+          "--family",
+          "GRU",
+          "--seed",
+          "1",
+          "--batch",
+          "64"
+        ],
+        "config": {
+          "family": "GRU",
+          "task": "psmnist",
+          "length": 128,
+          "seed": 1,
+          "mqar_steps": 1000,
+          "epochs": 10,
+          "batch": 64,
+          "device": "cuda",
+          "cache": ".cache/axiomnet_v1",
+          "prepare": false
+        },
+        "source_sha256": {
+          "common.py": "c4dc37ea67820096c2cb631dd376d3f9e642ef95ae8d9be864ff19632f9e5ebe",
+          "control.py": "8501634f8f51efa9a16d72812717863cd668020f6e5000a0707102d3af1d9bbd",
+          "delta_cuda.py": "86946951d4fa9b48a14fa9375fc126d1597d7ab5ab4d69fa076f8e80c028943d",
+          "gate_audit.py": "66d2260b1186a73585a3503ebbb481d7aa522971aec788ac27da31942b48eecc",
+          "mamba_scan.py": "410c2cc641f18ec8f1ffe937bdc030b659b4949db56c2cac8fa4b671e1b89bb0",
+          "measure.py": "ad8c4dede04a16c3c4b465747efe21e9c09ae1b7e3b80edab289b733ae3b5af0",
+          "models.py": "61d1563d5d462c6b386c8f77b5cac1da4b6a2cbd654fc5968ea2b3e81f851f73",
+          "overwrite_audit.py": "3ec8c958490230a1f6674b19f216768d187824fc699bf926ceb8763f0898903b",
+          "replay.py": "6a534a6ecbbd91d1f4d0f972b4f6f23388921e156e0089b57ac179f9805375be",
+          "report.py": "7e488bb9fde8c71ce2448e4deca1f98a787a68c0167751505936e8a030a5e513",
+          "sequence.py": "6fecea8aff13e7d6f0e5e7ba7918a76ff7e6ef75d45955a955425c7bce2a96cd",
+          "verify.py": "32c5b3717d0524c0fde0391d7a6adc8ab6d07848167991740971bf96eb9cf843",
+          "verify_protocol.py": "c411ae09eac7ddcf2b6aa24f6c44fde4271a2f99c124ac2c9d658463366fb52a",
+          "vision.py": "fff45f4acce1ae31ef4782469033da720c7eece45e0285e26e4308dd45f17d31",
+          "vision_batch.py": "63486cc2248ad37952911eb0df02e003c03841a3c63460fad13e8258d2a7a854",
+          "vision_export.py": "1379fe9953887be675cebf2a2577955f728dbeaead9c9a0e0ec287ef94ffc86e"
+        },
+        "python": "3.12.16",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+        "torch": "2.14.1+cu130",
+        "cuda": "13.0",
+        "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "start_utc": "2026-11-28T07:31:49Z"
+      },
+      {
+        "command": [
+          "runs/axiomnet_v1/sequence.py",
+          "--cache",
+          ".cache/axiomnet_v1",
+          "--task",
+          "psmnist",
+          "--family",
+          "GRU",
+          "--seed",
+          "2",
+          "--batch",
+          "64"
+        ],
+        "config": {
+          "family": "GRU",
+          "task": "psmnist",
+          "length": 128,
+          "seed": 2,
+          "mqar_steps": 1000,
+          "epochs": 10,
+          "batch": 64,
+          "device": "cuda",
+          "cache": ".cache/axiomnet_v1",
+          "prepare": false
+        },
+        "source_sha256": {
+          "common.py": "c4dc37ea67820096c2cb631dd376d3f9e642ef95ae8d9be864ff19632f9e5ebe",
+          "control.py": "8501634f8f51efa9a16d72812717863cd668020f6e5000a0707102d3af1d9bbd",
+          "delta_cuda.py": "86946951d4fa9b48a14fa9375fc126d1597d7ab5ab4d69fa076f8e80c028943d",
+          "gate_audit.py": "66d2260b1186a73585a3503ebbb481d7aa522971aec788ac27da31942b48eecc",
+          "mamba_scan.py": "410c2cc641f18ec8f1ffe937bdc030b659b4949db56c2cac8fa4b671e1b89bb0",
+          "measure.py": "ad8c4dede04a16c3c4b465747efe21e9c09ae1b7e3b80edab289b733ae3b5af0",
+          "models.py": "61d1563d5d462c6b386c8f77b5cac1da4b6a2cbd654fc5968ea2b3e81f851f73",
+          "overwrite_audit.py": "3ec8c958490230a1f6674b19f216768d187824fc699bf926ceb8763f0898903b",
+          "replay.py": "6a534a6ecbbd91d1f4d0f972b4f6f23388921e156e0089b57ac179f9805375be",
+          "report.py": "7e488bb9fde8c71ce2448e4deca1f98a787a68c0167751505936e8a030a5e513",
+          "sequence.py": "6fecea8aff13e7d6f0e5e7ba7918a76ff7e6ef75d45955a955425c7bce2a96cd",
+          "verify.py": "32c5b3717d0524c0fde0391d7a6adc8ab6d07848167991740971bf96eb9cf843",
+          "verify_protocol.py": "c411ae09eac7ddcf2b6aa24f6c44fde4271a2f99c124ac2c9d658463366fb52a",
+          "vision.py": "fff45f4acce1ae31ef4782469033da720c7eece45e0285e26e4308dd45f17d31",
+          "vision_batch.py": "63486cc2248ad37952911eb0df02e003c03841a3c63460fad13e8258d2a7a854",
+          "vision_export.py": "1379fe9953887be675cebf2a2577955f728dbeaead9c9a0e0ec287ef94ffc86e"
+        },
+        "python": "3.12.16",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+        "torch": "2.14.1+cu130",
+        "cuda": "13.0",
+        "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "start_utc": "2026-11-28T07:21:46Z"
+      }
     ],
     "control-bipedal-AxiomNet-s{seed}": [
       {
@@ -7783,8 +8133,106 @@
         "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
         "start_utc": "2026-11-28T06:53:37Z"
       },
-      null,
-      null
+      {
+        "command": [
+          "runs/axiomnet_v1/control.py",
+          "--cache",
+          ".cache/axiomnet_v1",
+          "--task",
+          "bipedal",
+          "--family",
+          "GRU",
+          "--seed",
+          "1",
+          "--graph"
+        ],
+        "config": {
+          "family": "GRU",
+          "task": "bipedal",
+          "seed": 1,
+          "updates": null,
+          "envs": 64,
+          "episodes": 32,
+          "device": "cuda",
+          "cache": ".cache/axiomnet_v1",
+          "graph": true,
+          "archived": false
+        },
+        "source_sha256": {
+          "common.py": "c4dc37ea67820096c2cb631dd376d3f9e642ef95ae8d9be864ff19632f9e5ebe",
+          "control.py": "8501634f8f51efa9a16d72812717863cd668020f6e5000a0707102d3af1d9bbd",
+          "delta_cuda.py": "86946951d4fa9b48a14fa9375fc126d1597d7ab5ab4d69fa076f8e80c028943d",
+          "gate_audit.py": "66d2260b1186a73585a3503ebbb481d7aa522971aec788ac27da31942b48eecc",
+          "mamba_scan.py": "410c2cc641f18ec8f1ffe937bdc030b659b4949db56c2cac8fa4b671e1b89bb0",
+          "measure.py": "ad8c4dede04a16c3c4b465747efe21e9c09ae1b7e3b80edab289b733ae3b5af0",
+          "models.py": "61d1563d5d462c6b386c8f77b5cac1da4b6a2cbd654fc5968ea2b3e81f851f73",
+          "overwrite_audit.py": "3ec8c958490230a1f6674b19f216768d187824fc699bf926ceb8763f0898903b",
+          "replay.py": "6a534a6ecbbd91d1f4d0f972b4f6f23388921e156e0089b57ac179f9805375be",
+          "report.py": "7e488bb9fde8c71ce2448e4deca1f98a787a68c0167751505936e8a030a5e513",
+          "sequence.py": "6fecea8aff13e7d6f0e5e7ba7918a76ff7e6ef75d45955a955425c7bce2a96cd",
+          "verify.py": "32c5b3717d0524c0fde0391d7a6adc8ab6d07848167991740971bf96eb9cf843",
+          "verify_protocol.py": "c411ae09eac7ddcf2b6aa24f6c44fde4271a2f99c124ac2c9d658463366fb52a",
+          "vision.py": "fff45f4acce1ae31ef4782469033da720c7eece45e0285e26e4308dd45f17d31",
+          "vision_batch.py": "63486cc2248ad37952911eb0df02e003c03841a3c63460fad13e8258d2a7a854",
+          "vision_export.py": "1379fe9953887be675cebf2a2577955f728dbeaead9c9a0e0ec287ef94ffc86e"
+        },
+        "python": "3.12.16",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+        "torch": "2.14.1+cu130",
+        "cuda": "13.0",
+        "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "start_utc": "2026-11-28T07:09:51Z"
+      },
+      {
+        "command": [
+          "runs/axiomnet_v1/control.py",
+          "--cache",
+          ".cache/axiomnet_v1",
+          "--task",
+          "bipedal",
+          "--family",
+          "GRU",
+          "--seed",
+          "2",
+          "--graph"
+        ],
+        "config": {
+          "family": "GRU",
+          "task": "bipedal",
+          "seed": 2,
+          "updates": null,
+          "envs": 64,
+          "episodes": 32,
+          "device": "cuda",
+          "cache": ".cache/axiomnet_v1",
+          "graph": true,
+          "archived": false
+        },
+        "source_sha256": {
+          "common.py": "c4dc37ea67820096c2cb631dd376d3f9e642ef95ae8d9be864ff19632f9e5ebe",
+          "control.py": "8501634f8f51efa9a16d72812717863cd668020f6e5000a0707102d3af1d9bbd",
+          "delta_cuda.py": "86946951d4fa9b48a14fa9375fc126d1597d7ab5ab4d69fa076f8e80c028943d",
+          "gate_audit.py": "66d2260b1186a73585a3503ebbb481d7aa522971aec788ac27da31942b48eecc",
+          "mamba_scan.py": "410c2cc641f18ec8f1ffe937bdc030b659b4949db56c2cac8fa4b671e1b89bb0",
+          "measure.py": "ad8c4dede04a16c3c4b465747efe21e9c09ae1b7e3b80edab289b733ae3b5af0",
+          "models.py": "61d1563d5d462c6b386c8f77b5cac1da4b6a2cbd654fc5968ea2b3e81f851f73",
+          "overwrite_audit.py": "3ec8c958490230a1f6674b19f216768d187824fc699bf926ceb8763f0898903b",
+          "replay.py": "6a534a6ecbbd91d1f4d0f972b4f6f23388921e156e0089b57ac179f9805375be",
+          "report.py": "7e488bb9fde8c71ce2448e4deca1f98a787a68c0167751505936e8a030a5e513",
+          "sequence.py": "6fecea8aff13e7d6f0e5e7ba7918a76ff7e6ef75d45955a955425c7bce2a96cd",
+          "verify.py": "32c5b3717d0524c0fde0391d7a6adc8ab6d07848167991740971bf96eb9cf843",
+          "verify_protocol.py": "c411ae09eac7ddcf2b6aa24f6c44fde4271a2f99c124ac2c9d658463366fb52a",
+          "vision.py": "fff45f4acce1ae31ef4782469033da720c7eece45e0285e26e4308dd45f17d31",
+          "vision_batch.py": "63486cc2248ad37952911eb0df02e003c03841a3c63460fad13e8258d2a7a854",
+          "vision_export.py": "1379fe9953887be675cebf2a2577955f728dbeaead9c9a0e0ec287ef94ffc86e"
+        },
+        "python": "3.12.16",
+        "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+        "torch": "2.14.1+cu130",
+        "cuda": "13.0",
+        "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "start_utc": "2026-11-28T07:08:08Z"
+      }
     ],
     "control-lunar-AxiomNet-s{seed}": [
       {
