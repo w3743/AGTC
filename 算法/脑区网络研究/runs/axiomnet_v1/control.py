@@ -19,7 +19,7 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-from common import cache_write, checkpoint, configure, provenance
+from common import cache_write, checkpoint, configure, provenance, trial_lock
 from models import AxiomBackbone, parameters
 from sequence import FAMILIES
 
@@ -465,8 +465,13 @@ def run(args):
     if args.family == "OmniTopo":
         select_archived_sources()
     name = f"control-{args.task}-{args.family}-s{args.seed}"
-    path = args.cache / name
-    path.mkdir(parents=True, exist_ok=True)
+    path = args.cache / (name + "-archived" if args.archived else name)
+    with trial_lock(path):
+        if not (path / "summary.json").is_file():
+            train_and_score(args, name, path)
+
+
+def train_and_score(args, name, path):
     policy = policy_for(args.task, args.family).eval()
     saved = path / "checkpoint.pt"
     updates = args.updates or (192 if args.task == "repeat" else 513)
@@ -478,7 +483,6 @@ def run(args):
         policy.core.load_state_dict(torch.load(adopted, map_location="cpu", weights_only=True)["model"])
         result["archived"] = str(adopted)
         result["transitions"] = None
-        path = args.cache / (name + "-archived")
     elif saved.exists():
         ck = torch.load(saved, map_location="cpu", weights_only=True)
         if ck["transitions"] != result["transitions"]:

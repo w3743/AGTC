@@ -1,9 +1,11 @@
 """Reproducible run metadata and atomic cache outputs."""
 import hashlib
 import json
+import os
 import platform
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +20,24 @@ def configure(seed, device, threads=2):
     if device == "cuda":
         torch.backends.cudnn.allow_tf32 = True
 
+
+@contextmanager
+def trial_lock(path):
+    path.mkdir(parents=True, exist_ok=True)
+    with (path / "trial.lock").open("a+b") as lock:
+        if os.name == "nt":
+            import msvcrt
+            while True:
+                lock.seek(0)
+                try:
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except PermissionError:
+                    time.sleep(10)
+        else:
+            import fcntl
+            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
+        yield
 
 def cache_write(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)

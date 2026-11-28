@@ -2,9 +2,6 @@
 import argparse
 import copy
 import math
-import os
-import time
-from contextlib import contextmanager
 from pathlib import Path
 
 import torch
@@ -12,7 +9,7 @@ from torch import nn
 from torch.nn import functional as F
 from torchvision.datasets import CIFAR10
 
-from common import accuracy, cache_write, checkpoint, configure, provenance
+from common import accuracy, cache_write, checkpoint, configure, provenance, trial_lock
 from models import AttentionBlock, AxiomBackbone, AxiomBlock, parameters
 
 
@@ -190,25 +187,6 @@ def continual(args, model, train, test, frozen):
     forgetting = [max(row[t] for row in rows[t:-1]) - rows[-1][t] for t in range(4)]
     return dict(accuracy_matrix=rows, seen_accuracy=seen_accuracy, final=seen_accuracy[-1],
                 average_incremental=sum(seen_accuracy) / 5, forgetting=sum(forgetting) / 4)
-
-
-@contextmanager
-def trial_lock(path):
-    # Local POSIX/Windows locks are released if a runner exits mid-trial.
-    with (path / "trial.lock").open("a+b") as lock:
-        if os.name == "nt":
-            import msvcrt
-            while True:
-                lock.seek(0)
-                try:
-                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
-                    break
-                except PermissionError:
-                    time.sleep(10)
-        else:
-            import fcntl
-            fcntl.flock(lock.fileno(), fcntl.LOCK_EX)
-        yield
 
 
 def main():
