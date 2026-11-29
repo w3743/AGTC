@@ -13,6 +13,8 @@ from sequence_data import generator
 from task_models import POP, TASKS, choose_width, make_model, parameters
 from train import cache_checkpoint, require_n1x, set_seed
 
+MAMBA_MUJOCO_BUCKET = (4, 32)
+
 
 @dataclass(frozen=True)
 class PPO:
@@ -283,13 +285,20 @@ def make_groups(fragments, budget, rng):
     return groups
 
 
-def train_update(model, optimizer, cfg, rollout, rng):
+def train_update(model, optimizer, cfg, rollout, rng, bucket_shapes=False):
     prefix, obs, ends, all_actions, logp, (adv, returns, values) = rollout
     fragments = segments(prefix, obs, ends)
     for _ in range(cfg.update_epochs):
         for group in make_groups(fragments, cfg.minibatch, rng):
             batch_len = max(len(row[-1]) for row in group)
-            x = np.zeros((len(group), batch_len, obs.shape[-1]), np.float32)
+            batch_size = len(group)
+            if bucket_shapes:
+                # Mamba's Triton backward specializes on both dimensions. Padding causal
+                # sequences on the right and adding unused rows preserves the indexed loss.
+                rows, steps = MAMBA_MUJOCO_BUCKET
+                batch_len = ((batch_len + steps - 1) // steps) * steps
+                batch_size = ((batch_size + rows - 1) // rows) * rows
+            x = np.zeros((batch_size, batch_len, obs.shape[-1]), np.float32)
             row_ids, local, lane, times = [], [], [], []
             for i, (worker, start, stop, history) in enumerate(group):
                 length = stop - start
@@ -355,6 +364,7 @@ def run_control(name, family, seed, lr, stage, directory):
     torch.backends.cudnn.allow_tf32 = False
     task = TASKS[name]
     cfg = recipe(task.continuous, name)
+    bucket_shapes = task.continuous and family == "MambaSSM"
     width = choose_width(task, family)
     model = make_model(task, family, width).cuda()
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, eps=1e-5, fused=True)
@@ -364,6 +374,8 @@ def run_control(name, family, seed, lr, stage, directory):
     restore = None
     if checkpoint.exists():
         previous = torch.load(checkpoint, weights_only=False, map_location="cpu")
+        if bucket_shapes and previous.get("replay_shape_bucket") != MAMBA_MUJOCO_BUCKET:
+            raise ValueError("MuJoCo Mamba replay checkpoint uses a different shape schedule")
         model.load_state_dict(previous["model"])
         optimizer.load_state_dict(previous["optimizer"])
         start, restore = previous["iteration"], previous["rollout"]
@@ -377,11 +389,12 @@ def run_control(name, family, seed, lr, stage, directory):
         for iteration in range(start, iterations):
             optimizer.param_groups[0]["lr"] = lr * (1 - iteration / iterations)
             rollout = worker.collect()
-            train_update(model, optimizer, cfg, rollout, rng)
+            train_update(model, optimizer, cfg, rollout, rng, bucket_shapes=bucket_shapes)
             if not (iteration + 1) % 5 or iteration + 1 == iterations:
                 cache_checkpoint(checkpoint, {"model": model.state_dict(), "optimizer": optimizer.state_dict(),
                                               "iteration": iteration + 1, "rollout": worker.snapshot(),
-                                              "rng": rng.bit_generator.state})
+                                              "rng": rng.bit_generator.state,
+                                              "replay_shape_bucket": MAMBA_MUJOCO_BUCKET if bucket_shapes else None})
                 print(f"{name} {family} s{seed} {steps_per_iter * (iteration + 1)}/{cfg.steps} transitions",
                       flush=True)
         model.eval()
@@ -389,6 +402,8 @@ def run_control(name, family, seed, lr, stage, directory):
         result = {"task": name, "family": family, "seed": seed, "lr": lr, "stage": stage, "width": width,
                   "parameters": parameters(model), "transitions": cfg.steps, "ppo": asdict(cfg),
                   "device": torch.cuda.get_device_name(), "torch": torch.__version__}
+        if bucket_shapes:
+            result["replay_shape_bucket"] = {"rows": MAMBA_MUJOCO_BUCKET[0], "steps": MAMBA_MUJOCO_BUCKET[1]}
         split = "validation" if stage == "sanity" else "test"
         result[split] = {"clean": evaluate(name, model, worker.scale, eval_seed, "clean")}
         if task.continuous and stage != "sanity":

@@ -1,7 +1,6 @@
 """CIFAR training transforms and Speech Commands v2 waveform preprocessing."""
 import io
 import math
-import os
 import pickle
 import tarfile
 import wave
@@ -9,44 +8,9 @@ import wave
 import numpy as np
 import torch
 from torch.nn import functional as F
-from torch.utils.data import Dataset, DataLoader, Sampler
-from torchvision.transforms import v2
 
 from data import DATA, SPEECH
 from sequence_data import generator
-
-
-class CifarImages(Dataset):
-    def __init__(self, x, y, training):
-        self.x, self.y = x, y
-        self.transform = (v2.Compose([v2.RandomCrop(32, padding=4), v2.RandomHorizontalFlip(),
-                                      v2.RandAugment(num_ops=2, magnitude=9)])
-                          if training else None)
-
-    def __len__(self):
-        return len(self.y)
-
-    def __getitem__(self, index):
-        if self.transform is None:
-            return self.x[index], self.y[index]
-        index, aug_seed = index
-        with torch.random.fork_rng(devices=[]):
-            torch.random.default_generator.manual_seed(aug_seed)
-            x = self.transform(self.x[index])
-        return x, self.y[index]
-
-
-class CifarSampler(Sampler):
-    def __init__(self, size):
-        self.size = size
-        self.rng = None
-
-    def __iter__(self):
-        epoch_seed = self.rng.initial_seed() << 32
-        return ((i, epoch_seed + i) for i in torch.randperm(self.size, generator=self.rng).tolist())
-
-    def __len__(self):
-        return self.size
 
 
 class CifarData:
@@ -63,6 +27,7 @@ class CifarData:
                                 (0.2675, 0.2565, 0.2761), device=device)[None, :, None, None]
         self.splits = {}
         self.device, self.classes = device, version
+        self.pixels = torch.arange(32, device=device)
         with tarfile.open(DATA / archive_name) as archive:
             for split, names in subsets.items():
                 arrays = [pickle.load(archive.extractfile(name), encoding="bytes") for name in names]
@@ -70,54 +35,66 @@ class CifarData:
                 y = torch.tensor([label for data in arrays for label in data[key]])
                 if len(y) != (50000 if split == "train" else 10000):
                     raise ValueError("Unexpected CIFAR split size")
-                self.splits[split] = CifarImages(x, y, split == "train")
+                self.splits[split] = (x.permute(0, 2, 3, 1).contiguous().to(device), y.to(device))
         if pilot:
-            training = self.splits.pop("train")
+            x, y = self.splits["train"]
             self.splits.pop("test")
-            order = torch.randperm(len(training), generator=generator(76340, "cpu"))
-            self.splits["valid"] = CifarImages(training.x[order[:5000]], training.y[order[:5000]], False)
-            self.splits["train"] = CifarImages(training.x[order[5000:]], training.y[order[5000:]], True)
-        self.training_loader = None
-        self.sampler = CifarSampler(len(self.splits["train"]))
+            order = torch.randperm(len(y), generator=generator(76340, "cpu")).to(device)
+            self.splits["valid"] = (x[order[:5000]], y[order[:5000]])
+            self.splits["train"] = (x[order[5000:]], y[order[5000:]])
 
     def batches(self, split, batch, rng, **unused):
-        if split == "train":
-            self.sampler.rng = rng
-            if self.training_loader is None:
-                workers = int(os.environ.get("AXIOM_CIFAR_WORKERS", "4"))
-                self.training_loader = DataLoader(
-                    self.splits[split], batch_size=batch, sampler=self.sampler,
-                    generator=generator(82795, "cpu"), num_workers=workers,
-                    multiprocessing_context="spawn" if workers else None,
-                    persistent_workers=bool(workers),
-                )
-            loader = self.training_loader
-        else:
-            loader = DataLoader(self.splits[split], batch_size=batch, generator=generator(0, "cpu"))
-        for x, y in loader:
-            yield x.to(self.device, non_blocking=True).float().div_(255), y.to(self.device), None
+        x, y = self.splits[split]
+        if split != "train":
+            for start in range(0, len(y), batch):
+                stop = start + batch
+                yield x[start:stop].permute(0, 3, 1, 2).float().div_(255), y[start:stop], None
+            return
+        for indices in torch.randperm(len(y), device=self.device, generator=rng).split(batch):
+            yield x, y[indices], indices
 
     def normalize(self, x):
         return (x - self.mean) / self.std
 
-    def train_augment(self, x, y, np_rng, torch_rng):
-        alpha = 0.8 if np_rng.random() < 0.5 else 1.0
-        lam = np_rng.beta(alpha, alpha)
-        other = torch.randperm(len(x), device=x.device, generator=torch_rng)
-        y = F.one_hot(y, self.classes).float() * 0.9 + (0.1 / self.classes)
-        if alpha == 0.8:
-            x = x * lam + x[other] * (1 - lam)
-        else:
-            height, width = x.shape[-2:]
-            half = int(math.sqrt(1 - lam) * height / 2)
-            row, col = np_rng.integers(0, height, size=2)
-            y0, y1 = max(0, row - half), min(height, row + half)
-            x0, x1 = max(0, col - half), min(width, col + half)
-            x[:, :, y0:y1, x0:x1] = x[other, :, y0:y1, x0:x1]
-            lam = 1 - (y1 - y0) * (x1 - x0) / (height * width)
-        return self.normalize(x), y * lam + y[other] * (1 - lam)
+    def train_augment(self, images, y, indices, np_rng, rng):
+        count = len(y)
+        pixels = self.pixels[None, :]
+        row, col = torch.randint(-4, 5, (2, count, 1), device=self.device, generator=rng)
+        flip = torch.rand((count, 1), device=self.device, generator=rng) < 0.5
+        row = (row + pixels).abs()
+        col = (col + torch.where(flip, 31 - pixels, pixels)).abs()
+        row, col = torch.minimum(row, 62 - row), torch.minimum(col, 62 - col)
+        x = images[indices[:, None, None], row[:, :, None], col[:, None, :]]
+        x = self.normalize(x.permute(0, 3, 1, 2).float().div_(255))
+        boxes = torch.rand((5, count, 1), device=self.device, generator=rng)
+        erase, area, aspect, top, left = boxes
+        area = (0.02 + 0.13 * area) * 1024
+        aspect = 0.5 + 1.5 * aspect
+        height, width = (area * aspect).sqrt().round(), (area / aspect).sqrt().round()
+        top, left = (top * (33 - height)).floor(), (left * (33 - width)).floor()
+        rows = (pixels >= top) & (pixels < top + height) & (erase < 0.25)
+        cols = (pixels >= left) & (pixels < left + width)
+        x.masked_fill_((rows[:, :, None] & cols[:, None, :])[:, None], 0)
 
-    def corrupt(self, x, regime, rng, np_rng):
+        targets = torch.full((count, self.classes), 0.05 / self.classes, device=self.device)
+        targets.scatter_(1, y[:, None], 0.95 + 0.05 / self.classes)
+        mode = np_rng.random()
+        if mode >= 0.5:
+            return x, targets
+        lam = np_rng.beta(0.2, 0.2)
+        other = torch.randperm(count, device=self.device, generator=rng)
+        if mode < 0.25:
+            x.lerp_(x[other], 1 - lam)
+        else:
+            half = int(math.sqrt(1 - lam) * 16)
+            row, col = np_rng.integers(0, 32, size=2)
+            y0, y1 = max(0, row - half), min(32, row + half)
+            x0, x1 = max(0, col - half), min(32, col + half)
+            x[:, :, y0:y1, x0:x1] = x[other, :, y0:y1, x0:x1]
+            lam = 1 - (y1 - y0) * (x1 - x0) / 1024
+        return x, targets.lerp(targets[other], 1 - lam)
+
+    def corrupt(self, x, regime, rng):
         if regime == "gaussian":
             return (x + 0.15 * torch.randn(x.shape, device=x.device, generator=rng)).clamp(0, 1)
         if regime == "cutout":
@@ -227,19 +204,27 @@ class AudioData:
         if not (root / "labels.txt").is_file():
             raise RuntimeError("Run audio preprocessing before training")
         self.device = device
-        self.x = {split: np.load(root / f"{split}.npy", mmap_mode="r")
+        self.x = {split: torch.as_tensor(np.load(root / f"{split}.npy"), device=device)
                   for split in ("train", "valid", "test", "test-noise")}
-        self.y = {split: np.load(root / f"{split}-labels.npy") for split in ("train", "valid", "test")}
+        self.y = {split: torch.as_tensor(np.load(root / f"{split}-labels.npy"), device=device,
+                                         dtype=torch.long)
+                  for split in ("train", "valid", "test")}
 
-    def batches(self, split, batch, rng, **unused):
+    def batches(self, split, batch, rng, steps=None, **unused):
         target = self.y[split.removesuffix("-noise")]
-        order = (np.random.default_rng(rng.initial_seed()).permutation(len(target)) if split == "train" else
-                 np.arange(len(target)))
+        features = self.x[split]
+        if split == "train":
+            # Keep the original permutation stream while gathering packed features on CUDA.
+            order = torch.as_tensor(np.random.default_rng(rng.initial_seed()).permutation(len(target)),
+                                    device=self.device)
+            if steps is not None:
+                order = order[:steps * batch]
+            for rows in order.split(batch):
+                yield features[rows].float(), target[rows], None
+            return
         for start in range(0, len(target), batch):
-            rows = order[start:start + batch]
-            x = torch.from_numpy(self.x[split][rows]).to(self.device, dtype=torch.float32)
-            y = torch.from_numpy(target[rows]).to(self.device, dtype=torch.long)
-            yield x, y, None
+            rows = slice(start, start + batch)
+            yield features[rows].float(), target[rows], None
 
     def normalize(self, x):
         return (x + 5.0) / 6.0

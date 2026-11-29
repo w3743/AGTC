@@ -17,7 +17,8 @@ from task_models import CACHE, TASKS, choose_width, families, make_model, parame
 
 SEQUENCE_LRS = (0.0003, 0.001, 0.003)
 FORECAST_LRS = (0.0001, 0.0005, 0.001)
-VISION_LR = 0.001
+VISION_LR = 0.002
+VISION_RECIPE = "gpu-crop-flip-erase-mix-v1"
 
 
 @dataclass(frozen=True)
@@ -40,10 +41,10 @@ def schedule(name, stage):
     if name == "ListOps":
         return Schedule(4 if sweep else 20, 32, warmup=1)
     if name == "SpeechCommands-v2":
-        return Schedule(5 if sweep else 25, 128)
+        return Schedule(4, 128, 256) if sweep else Schedule(25, 128)
     if TASKS[name].group == "forecast":
         return Schedule(5 if sweep else 20, 64, patience=4)
-    return Schedule(120, 128, warmup=10)
+    return Schedule(200, 256, warmup=10)
 
 
 def set_seed(seed):
@@ -115,7 +116,6 @@ def evaluate(model, data, name, split, batch, length=None, regime="clean"):
     model.eval()
     g = generator(32231 if split == "valid" else 43981)
     perturb = generator(43982)
-    np_rng = np.random.default_rng(23387)
     totals = torch.zeros(4, dtype=torch.float64, device="cuda")
     audio = name == "SpeechCommands-v2"
     task = TASKS[name]
@@ -123,7 +123,7 @@ def evaluate(model, data, name, split, batch, length=None, regime="clean"):
         split = "test-noise"
     for x, y, select in data.batches(split, batch, g, length=length):
         if task.group == "vision":
-            x = data.normalize(data.corrupt(x, regime, perturb, np_rng))
+            x = data.normalize(data.corrupt(x, regime, perturb))
         elif audio:
             x = data.corrupt(x, regime, perturb)
         elif regime == "sensor_stress":
@@ -181,10 +181,13 @@ def run_supervised(name, family, seed, lr, stage, directory):
     set_seed(seed)
     torch.set_float32_matmul_precision("high")
     task = TASKS[name]
+    vision = task.group == "vision"
     config = schedule(name, stage)
     width = choose_width(task, family)
     model = make_model(task, family, width).cuda()
-    pilot = stage == "sanity" and task.group == "vision"
+    if vision:
+        model.to(memory_format=torch.channels_last)
+    pilot = stage == "sanity" and vision
     data = open_data(name, "cuda", pilot)
     no_decay = [p for p in model.parameters() if p.ndim <= 1]
     decay = [p for p in model.parameters() if p.ndim > 1]
@@ -196,6 +199,8 @@ def run_supervised(name, family, seed, lr, stage, directory):
     start, history, best_value, best_epoch = 0, [], None, -1
     if resume.exists():
         payload = torch.load(resume, weights_only=False, map_location="cpu")
+        if vision and (payload.get("vision_recipe"), payload.get("lr")) != (VISION_RECIPE, lr):
+            raise ValueError("Vision checkpoint uses a different training recipe")
         model.load_state_dict(payload["model"])
         optimizer.load_state_dict(payload["optimizer"])
         start, history, best_value, best_epoch = (payload[key] for key in
@@ -207,7 +212,7 @@ def run_supervised(name, family, seed, lr, stage, directory):
             break
         model.train()
         set_seed(4_000_000 * seed + epoch)
-        rng = generator(8_000_000 * seed + epoch, "cpu" if task.group == "vision" else "cuda")
+        rng = generator(8_000_000 * seed + epoch)
         aug = generator(6_000_000 * seed + epoch + 1729)
         np_rng = np.random.default_rng(6_000_000 * seed + epoch + 901)
         progress = (epoch - config.warmup) / max(1, config.epochs - config.warmup - 1)
@@ -217,8 +222,8 @@ def run_supervised(name, family, seed, lr, stage, directory):
             group["lr"] = lr * factor
         losses = torch.zeros((), device="cuda")
         for step, (x, y, select) in enumerate(data.batches("train", config.batch, rng, steps=config.steps), 1):
-            if task.group == "vision":
-                x, y = data.train_augment(x, y, np_rng, aug)
+            if vision:
+                x, y = data.train_augment(x, y, select, np_rng, aug)
             if task.group == "audio":
                 x = data.normalize(x)
             optimizer.zero_grad(set_to_none=True)
@@ -232,17 +237,20 @@ def run_supervised(name, family, seed, lr, stage, directory):
         avg_loss = float(losses / step)
         if not math.isfinite(avg_loss):
             raise FloatingPointError(f"{name} {family} LR {lr}: nonfinite mean loss")
-        validation = (None if task.group == "vision" and not pilot else
+        validation = (None if vision and not pilot else
                       evaluate(model, data, name, "valid", config.batch))
         history.append({"epoch": epoch + 1, "steps": step, "mean_loss": avg_loss, "validation": validation})
         if validation is None or best_value is None or (validation[key] < best_value if minimize else
                                                          validation[key] > best_value):
             best_value = validation[key] if validation is not None else None
             best_epoch = epoch + 1
-            cache_checkpoint(best, model.state_dict())
-        cache_checkpoint(resume, {"model": model.state_dict(), "optimizer": optimizer.state_dict(),
-                                  "epoch": epoch + 1, "best_value": best_value,
-                                  "best_epoch": best_epoch, "history": history})
+            if not vision or pilot or (epoch + 1) % 5 == 0 or epoch + 1 == config.epochs:
+                cache_checkpoint(best, model.state_dict())
+        if not vision or (epoch + 1) % 5 == 0 or epoch + 1 == config.epochs:
+            cache_checkpoint(resume, {"model": model.state_dict(), "optimizer": optimizer.state_dict(),
+                                      "epoch": epoch + 1, "best_value": best_value,
+                                      "best_epoch": best_epoch, "history": history,
+                                      "vision_recipe": VISION_RECIPE if vision else None, "lr": lr})
         print(f"{name} {family} s{seed} e{epoch + 1}/{config.epochs} loss={avg_loss:.5g} val={validation}",
               flush=True)
         if config.patience and epoch + 1 - best_epoch >= config.patience:
@@ -255,6 +263,8 @@ def run_supervised(name, family, seed, lr, stage, directory):
               "device": torch.cuda.get_device_name(), "torch": torch.__version__}
     if stage == "full":
         result["test"] = final_metrics(model, data, name, config.batch)
+    if vision:
+        result["vision_recipe"] = VISION_RECIPE
     result.update(elapsed_seconds=time.monotonic() - started,
                   peak_cuda_allocated_mib=torch.cuda.max_memory_allocated() / 2 ** 20)
     return result

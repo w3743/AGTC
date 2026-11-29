@@ -1,6 +1,7 @@
 """Resumable N1X benchmark driver with mandatory preflight and sanity gates."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
 from dataclasses import dataclass
 import fcntl
 import json
@@ -10,9 +11,9 @@ import subprocess
 import sys
 import time
 
-from data import FILES, HERE, atomic_json
-from task_models import CACHE, MUJOCO, TASKS, families
-from train import FORECAST_LRS, SEQUENCE_LRS, VISION_LR, cell_path, metric_key, require_n1x
+from data import DATA, HERE, SPEECH, WIKI, atomic_json
+from task_models import CACHE, FLAGSHIP_TASKS, MUJOCO, TASKS, families
+from train import FORECAST_LRS, SEQUENCE_LRS, VISION_LR, VISION_RECIPE, cell_path, metric_key, require_n1x
 
 GATE_RULES = (
     ("MQAR-256", "CausalTransformer", "accuracy", 0.90, False),
@@ -38,7 +39,16 @@ class Job:
         return cell_path(self.stage, self.task, self.family, self.seed, self.lr)
 
     def result(self):
-        return read(self.directory / "summary.json")
+        result = read(self.directory / "summary.json")
+        if result and self.stage == "full":
+            expected = (self.task, self.family, self.seed, self.lr, self.stage)
+            fields = ("task", "family", "seed", "lr", "stage")
+            if tuple(result.get(key) for key in fields) != expected or not result.get("test"):
+                raise ValueError(f"Invalid final cell at {self.directory}")
+        if result and TASKS[self.task].group == "vision":
+            if (result.get("vision_recipe"), result.get("lr")) != (VISION_RECIPE, self.lr):
+                raise ValueError(f"Vision recipe mismatch at {self.directory}")
+        return result
 
 
 def read(path):
@@ -46,7 +56,8 @@ def read(path):
 
 
 def sweep_plan():
-    for name, task in TASKS.items():
+    for name in (*FLAGSHIP_TASKS, "S5"):
+        task = TASKS[name]
         if task.group in ("vision", "rl"):
             continue
         lrs = FORECAST_LRS if task.group == "forecast" else SEQUENCE_LRS
@@ -97,7 +108,10 @@ def sanity_plan(choices):
 def gates():
     records = []
     for task, family, key, threshold, strict in GATE_RULES:
-        value = read(cell_path("sanity", task, family, 0) / "summary.json").get("validation") or {}
+        path = cell_path("sanity", task, family, 0)
+        result = (Job("sanity", task, family, 0, VISION_LR).result() if task == "CIFAR-10"
+                  else read(path / "summary.json"))
+        value = result.get("validation") or {}
         score = value.get("clean", value).get(key)
         passed = score is not None and (score > threshold if strict else score >= threshold)
         records.append({"task": task, "family": family, "metric": key, "value": score,
@@ -107,7 +121,8 @@ def gates():
 
 
 def full_plan(choices):
-    for name, task in TASKS.items():
+    for name in FLAGSHIP_TASKS:
+        task = TASKS[name]
         for family in families(task):
             for seed in (0, 1, 2):
                 if task.group == "vision":
@@ -121,14 +136,14 @@ def full_plan(choices):
 
 def missing_preflight():
     items = read(HERE / "data_provenance.json")
-    missing = [name for name in (*FILES, "ListOps", "Time-Series-Library reference code")
+    archives = (WIKI, SPEECH, "ETTm1.csv", "cifar-10-python.tar.gz", "cifar-100-python.tar.gz")
+    missing = [name for name in (*archives, "Time-Series-Library reference code")
                if name not in items or items[name].get("status") == "pending"]
+    missing.extend(f"local {name}" for name in archives if not (DATA / name).is_file())
     if read(HERE / "cost_audit.json").get("status") != "passed":
         missing.append("passing cost/parity audit")
     if not (CACHE / "data" / "speech_v2_logmel" / "labels.txt").is_file():
         missing.append("Speech Commands log-Mel features")
-    if not all((CACHE / "data" / f"listops-{s}.npz").is_file() for s in ("train", "val", "test")):
-        missing.append("packed ListOps splits")
     return missing
 
 
@@ -165,6 +180,10 @@ def promote(job):
             tmp = job.directory / f"{artifact}.promote"
             shutil.copyfile(path, tmp)
             tmp.replace(job.directory / artifact)
+    if (job.directory / "resume.pt").is_file():
+        atomic_json(job.directory / "training_source.json", {
+            "stage": "sanity", "seed": 0, "training_elapsed_seconds": result["elapsed_seconds"],
+        })
 
 
 def execute(job, env):
@@ -222,39 +241,65 @@ def drive(stage, workers):
         raise RuntimeError(f"Expected the local public-suite branch, got {branch!r}")
     require_n1x()
     env = configuration_env()
-    failed = []
-    if stage != "full":
-        first = [job for job in sweep_plan() if (job.task, job.family) == ("MQAR-256", "CausalTransformer")]
-        failed += dispatch(first, workers, env)
-        choices = sweep_results()
-        other_sweeps = [job for job in sweep_plan() if job not in first]
-        failed += dispatch([*sanity_plan(choices), *other_sweeps], workers, env)
     choices = sweep_results()
+    failed = []
+    if stage in ("all", "pilot", "nonvision"):
+        # The three historical sweeps must be reused. S5 is a pilot only.
+        past = ("WikiText-2", "MQAR-256", "S5")
+        absent = [job for job in sweep_plan() if job.task in past and not job.result()]
+        if absent:
+            raise RuntimeError(f"Missing {len(absent)} historical LR trials")
+        pilots = [job for job in sanity_plan(choices)
+                  if stage != "nonvision" or TASKS[job.task].group != "vision"]
+        sweeps = [job for job in sweep_plan() if job.task not in past]
+        failed += dispatch([*pilots, *sweeps], workers, env)
+        choices = sweep_results()
     if stage != "pilot":
-        status = gates()
-        if failed or any(record["status"] != "passed" for record in status):
-            raise RuntimeError(f"Full matrix held by sanity gates or worker failures: {status}")
-        plan = list(full_plan(choices))
-        if any(job.lr is None for job in plan):
-            raise RuntimeError("Full matrix held by incomplete independent LR sweeps")
-        failed += dispatch(plan, workers, env)
+        use_vision = stage != "nonvision"
+        use_nonvision = stage != "vision"
+        status = [row for row in gates() if
+                  (use_vision if TASKS[row["task"]].group == "vision" else use_nonvision)]
+        blocked = [row for row in status if row["status"] != "passed"]
+        plan = [job for job in full_plan(choices)
+                if (use_vision if TASKS[job.task].group == "vision" else use_nonvision)]
+        if blocked:
+            print(f"Final cells held in affected domains: {blocked}", flush=True)
+            failed.extend(str(row) for row in blocked)
+            hold_vision = any(TASKS[row["task"]].group == "vision" for row in blocked)
+            hold_nonvision = any(TASKS[row["task"]].group != "vision" for row in blocked)
+            plan = [job for job in plan if
+                    not (hold_vision if TASKS[job.task].group == "vision" else hold_nonvision)]
+        missing_lrs = [job for job in plan if job.lr is None]
+        if missing_lrs:
+            failed.append(f"{len(missing_lrs)} cells are missing an LR")
+        # Score completed seed-0 checkpoints first, then spread early starts across families.
+        passed = {(row["task"], row["family"]) for row in status if row["status"] == "passed"}
+        ready = [job for job in plan if job.lr is not None]
+        ready.sort(key=lambda job: (not (job.seed == 0 and (job.task, job.family) in passed),
+                                    job.seed, families(TASKS[job.task]).index(job.family)))
+        failed += dispatch(ready, workers, env)
     if failed:
         raise RuntimeError(f"{len(failed)} worker failures")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--stage", choices=("pilot", "full", "all"), default="all")
-    parser.add_argument("--workers", type=int, choices=(1, 2), default=2)
+    parser.add_argument("--stage", choices=("pilot", "full", "all", "nonvision", "vision"), default="all")
+    parser.add_argument("--workers", type=int, choices=(1, 2, 3), default=2)
     args = parser.parse_args()
     CACHE.mkdir(parents=True, exist_ok=True)
-    with (CACHE / "scheduler.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with ExitStack() as stack:
+        queues = ("nonvision", "vision") if args.stage in ("all", "full", "pilot") else (args.stage,)
+        for queue in queues:
+            lock = stack.enter_context((CACHE / f"scheduler-{queue}.lock").open("a"))
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         try:
             drive(args.stage, args.workers)
         finally:
             from report import write_report
-            write_report()
+            with (CACHE / "report.lock").open("a") as report_lock:
+                fcntl.flock(report_lock, fcntl.LOCK_EX)
+                write_report()
 
 
 if __name__ == "__main__":

@@ -8,7 +8,8 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "axiomnet_v1"))
+# Keep local suite modules ahead of the upstream model and kernel directory.
+sys.path.append(str(Path(__file__).resolve().parent.parent / "axiomnet_v1"))
 from models import AxiomBackbone, SwiGLU, history, parameters
 
 FAMILIES = ("AxiomNet", "MambaSSM", "CausalTransformer", "GRU")

@@ -45,6 +45,15 @@ for name, (_, obs, actions) in POP.items():
 for name, (obs, actions) in MUJOCO.items():
     TASKS[name] = Task(obs, actions, 80_000, 2, 4, 1, group="rl", continuous=True)
 
+FLAGSHIP_DOMAINS = {
+    "Language modeling": ("WikiText-2",),
+    "Associative recall": ("MQAR-256",),
+    "Physical forecasting": ("ETTm1-H96",),
+    "Memory RL and locomotion": ("RepeatPrevious", "RepeatFirst", "Hopper-v5", "Walker2d-v5"),
+    "Vision and speech": ("CIFAR-10", "CIFAR-100", "SpeechCommands-v2"),
+}
+FLAGSHIP_TASKS = tuple(task for names in FLAGSHIP_DOMAINS.values() for task in names)
+
 
 def families(task):
     if task.group == "vision":
