@@ -3,6 +3,21 @@
 **Selected candidate · AxiomV3-Unified.** Both candidates missed strength criteria. The ranking selected the confirmation candidate with that limitation.
 The confirmation includes 39 cells. The complete experiment includes 58 new cells with validation sweeps. Each archive comparison uses the published seeds.
 
+## Fair 2-Layer LunarLander-v3 Baseline Verification
+
+All four policies used the same multi-pressure PPO recipe for 1,050,624 transitions per seed and 32 held-out episodes per regime and seed. The archived comparison below uses the original one-layer baselines. This table gives the matched two-layer comparison.
+
+| Policy | Parameters | Nominal | Sensor faults | Heavy wind | Composite |
+|---|---:|---:|---:|---:|---:|
+| AxiomNet v3 | 62,613 | 208.2964 ± 26.6278 | 22.2254 ± 62.5404 | 53.3848 ± 47.6702 | -4.1791 ± 71.9942 |
+| GRU | 66,461 | 195.7201 ± 23.9499 | 29.2429 ± 58.3027 | 50.0510 ± 60.2443 | -30.9276 ± 29.3619 |
+| CausalTransformer (RoPE) | 63,733 | 204.3026 ± 6.6839 | 113.4684 ± 24.0036 | 85.5505 ± 29.4420 | 17.8425 ± 14.2975 |
+| MambaSSM (2x) | 57,997 | 113.5789 ± 117.6303 | 47.7333 ± 49.6927 | 34.4742 ± 34.6839 | -31.9356 ± 35.3436 |
+
+Mean ± sample SD across training seeds 0, 1 and 2. [Exact seed means and checkpoints](lunar_fair_baselines.json).
+
+[Competition gallery](videos/competition_gallery.html) · [Hopper MP4](videos/hopper_competition.mp4) · [Walker2d MP4](videos/walker2d_competition.mp4) · [LunarLander MP4](videos/lunarlander_competition.mp4) · [Replay manifest](videos/video_manifest.json)
+
 ## Results by benchmark
 
 - **Parity.** L256 averaged 100.0000%. v1 measured 49.2432%. v2 measured 50.3255%. best baseline measured 100.0000%. All seeds reached 99% at L256. Across 4 accuracy regimes, v3 led v1 on 4 and tied on 0. Across 4 accuracy regimes, v3 led v2 on 3 and tied on 1. Across 4 accuracy regimes, v3 led best baseline on 1 and tied on 3.

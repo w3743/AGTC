@@ -317,6 +317,12 @@ def readme(data, audit):
         "[Benchmark records](benchmark_summary.json) · [Cost and parity audit](cost_audit.json) · "
         "[Comparison figure](axiomnet_v3_results.png)", "",
     ])
+    fairness = HERE / "lunar_fair_baselines.json"
+    if fairness.is_file():
+        from lunar_fair_baselines import readme_section
+
+        index = lines.index("## Results by benchmark")
+        lines[index:index] = readme_section(read(fairness), (HERE / "videos" / "video_manifest.json").is_file())
     return "\n".join(lines)
 
 

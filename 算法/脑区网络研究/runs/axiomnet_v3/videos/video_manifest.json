@@ -1,0 +1,912 @@
+{
+  "selection": "Minimum absolute deviation from the three-seed mean on clean (MuJoCo) or nominal (LunarLander); lower seed breaks ties. Same training checkpoint across rounds.",
+  "episodes": "Paired held-out seed group 0, episode index 0 across every model; framed at one action per frame.",
+  "inference": "CPU, float32, checkpoint evaluation mode. MuJoCo uses clipped deterministic means and saved observation normalization. LunarLander uses the published shared inverse-CDF RNG.",
+  "faults": "MuJoCo masks the last action_dim normalized channels on 25% of steps. LunarLander runs the stock held-out fault injector on six channels (25% drop, 5% spike at \u00b15, eight-step freezes). Badges report the observation used for the displayed action.",
+  "video": {
+    "codec": "H.264",
+    "pixel_format": "yuv420p",
+    "fps": 30,
+    "scoreboard_seconds": 1.5
+  },
+  "scope": "Offline PyTorch on N1X. RK3588 C++20 runtime and real-board validation pending.",
+  "videos": [
+    {
+      "task": "Hopper-v5",
+      "file": "hopper_competition.mp4",
+      "fps": 30,
+      "width": 960,
+      "height": 760,
+      "frames": 804,
+      "duration_seconds": 26.8,
+      "bytes": 1862842,
+      "sha256": "07d0c2e8ac904029204aa58ac2d46f9aa6619d2e4e2b5a8f5f3a007d9d3df4df",
+      "physics_seed": 500000,
+      "models": [
+        {
+          "training_seed": 0,
+          "path": ".cache/axiomnet_v3/cells/Hopper-v5/AxiomV3-Unified/full/s0-0.0003/resume.pt",
+          "sha256": "3b8ceef78f2b74149e13321ce7218abe1fdb046f3e7a859549e5edefb3b1a710",
+          "family": "AxiomV3-Unified",
+          "label": "AxiomNet v3",
+          "parameters": 74399,
+          "width": 48,
+          "selection_regime": "clean",
+          "regimes": {
+            "clean": {
+              "mean": 839.7432792475223,
+              "sample_sd": 498.04235455453164,
+              "seed_means": [
+                676.9109971597439,
+                1398.8208305631504,
+                443.4980100196726
+              ]
+            },
+            "velocity_dropout": {
+              "mean": 520.1369970364182,
+              "sample_sd": 96.55080086495339,
+              "seed_means": [
+                580.8340264625165,
+                570.7758894420033,
+                408.80107520473484
+              ]
+            }
+          }
+        },
+        {
+          "training_seed": 1,
+          "path": ".cache/axiomnet_public_suite_v1/cells/full/Hopper-v5/GRU/s1/resume.pt",
+          "sha256": "93e412b6d34e847aedf6c62ff470ee34c6254975bc3c6654ead61acc3203e97f",
+          "family": "GRU",
+          "label": "GRU",
+          "parameters": 77119,
+          "width": 56,
+          "selection_regime": "clean",
+          "regimes": {
+            "clean": {
+              "mean": 2327.255377745416,
+              "sample_sd": 1423.0619940011752,
+              "seed_means": [
+                3234.235989068011,
+                3060.4179559487593,
+                687.1121882194768
+              ]
+            },
+            "velocity_dropout": {
+              "mean": 2204.8077044572965,
+              "sample_sd": 1313.7929669422415,
+              "seed_means": [
+                3030.913181756615,
+                2893.668875906311,
+                689.8410557089644
+              ]
+            }
+          }
+        },
+        {
+          "training_seed": 1,
+          "path": ".cache/axiomnet_public_suite_v1/cells/full/Hopper-v5/CausalTransformer/s1/resume.pt",
+          "sha256": "c6fb3dfb766e7b9fc0e6f80ac9612191c93344db05c11efe3e448880865bdebf",
+          "family": "CausalTransformer",
+          "label": "CausalTransformer (RoPE)",
+          "parameters": 73267,
+          "width": 60,
+          "selection_regime": "clean",
+          "regimes": {
+            "clean": {
+              "mean": 954.5061217707806,
+              "sample_sd": 439.5364007916079,
+              "seed_means": [
+                1457.4050638507852,
+                762.3165710981746,
+                643.7967303633822
+              ]
+            },
+            "velocity_dropout": {
+              "mean": 1125.4612817458801,
+              "sample_sd": 854.8115655972753,
+              "seed_means": [
+                2104.836495502879,
+                742.17365460276,
+                529.3736951320011
+              ]
+            }
+          }
+        },
+        {
+          "training_seed": 0,
+          "path": ".cache/axiomnet_public_suite_v1/cells/full/Hopper-v5/MambaSSM/s0/resume.pt",
+          "sha256": "06193c0e4a4bd857fa70e57a6e3aba410299d1a1f57ed2f449966fdc88732133",
+          "family": "MambaSSM",
+          "label": "MambaSSM (2x)",
+          "parameters": 79099,
+          "width": 52,
+          "selection_regime": "clean",
+          "regimes": {
+            "clean": {
+              "mean": 661.5046334472198,
+              "sample_sd": 105.36311476074499,
+              "seed_means": [
+                713.4698392371116,
+                730.7905930086087,
+                540.2534680959391
+              ]
+            },
+            "velocity_dropout": {
+              "mean": 563.3611266528968,
+              "sample_sd": 108.62059372740067,
+              "seed_means": [
+                475.3040942730759,
+                684.73886823025,
+                530.0404174553645
+              ]
+            }
+          }
+        }
+      ],
+      "rounds": [
+        {
+          "round": 1,
+          "regime": "clean",
+          "title": "Clean 3D physics",
+          "episode_seed": 500000,
+          "paired_episode_index": 0,
+          "paired_episode_seed_group": 0,
+          "first_frame": 0,
+          "replay_frames": 500,
+          "scoreboard_frames": 45,
+          "preview_frame": 250,
+          "step_cap": 500,
+          "scores": [
+            {
+              "family": "AxiomV3-Unified",
+              "episode_return": 708.1467330618567,
+              "episode_return_hud": "708.15",
+              "three_seed_mean": 839.7432792475223,
+              "three_seed_mean_hud": "839.74",
+              "steps": 204,
+              "status": "DONE",
+              "active_fault_steps": 0,
+              "terminal_reward": 4.91933992779015
+            },
+            {
+              "family": "GRU",
+              "episode_return": 1476.7174696758616,
+              "episode_return_hud": "1,476.72",
+              "three_seed_mean": 2327.255377745416,
+              "three_seed_mean_hud": "2,327.26",
+              "steps": 500,
+              "status": "STEP CAP",
+              "active_fault_steps": 0,
+              "terminal_reward": null
+            },
+            {
+              "family": "CausalTransformer",
+              "episode_return": 764.0076803665979,
+              "episode_return_hud": "764.01",
+              "three_seed_mean": 954.5061217707806,
+              "three_seed_mean_hud": "954.51",
+              "steps": 215,
+              "status": "DONE",
+              "active_fault_steps": 0,
+              "terminal_reward": 5.56225092983959
+            },
+            {
+              "family": "MambaSSM",
+              "episode_return": 714.6623359361713,
+              "episode_return_hud": "714.66",
+              "three_seed_mean": 661.5046334472198,
+              "three_seed_mean_hud": "661.50",
+              "steps": 219,
+              "status": "DONE",
+              "active_fault_steps": 0,
+              "terminal_reward": 4.882909946874389
+            }
+          ],
+          "settings": {
+            "velocity_dropout_probability": 0.0
+          }
+        },
+        {
+          "round": 2,
+          "regime": "velocity_dropout",
+          "title": "25% joint-velocity dropout",
+          "episode_seed": 500000,
+          "paired_episode_index": 0,
+          "paired_episode_seed_group": 0,
+          "first_frame": 545,
+          "replay_frames": 214,
+          "scoreboard_frames": 45,
+          "preview_frame": 555,
+          "step_cap": 500,
+          "scores": [
+            {
+              "family": "AxiomV3-Unified",
+              "episode_return": 581.1183520773872,
+              "episode_return_hud": "581.12",
+              "three_seed_mean": 520.1369970364182,
+              "three_seed_mean_hud": "520.14",
+              "steps": 174,
+              "status": "DONE",
+              "active_fault_steps": 47,
+              "terminal_reward": 4.257352426277401
+            },
+            {
+              "family": "GRU",
+              "episode_return": 493.7534522144483,
+              "episode_return_hud": "493.75",
+              "three_seed_mean": 2204.8077044572965,
+              "three_seed_mean_hud": "2,204.81",
+              "steps": 179,
+              "status": "DONE",
+              "active_fault_steps": 47,
+              "terminal_reward": 3.102423202657135
+            },
+            {
+              "family": "CausalTransformer",
+              "episode_return": 720.2472831814434,
+              "episode_return_hud": "720.25",
+              "three_seed_mean": 1125.4612817458801,
+              "three_seed_mean_hud": "1,125.46",
+              "steps": 214,
+              "status": "DONE",
+              "active_fault_steps": 59,
+              "terminal_reward": 4.954333587103578
+            },
+            {
+              "family": "MambaSSM",
+              "episode_return": 487.68043708169535,
+              "episode_return_hud": "487.68",
+              "three_seed_mean": 563.3611266528968,
+              "three_seed_mean_hud": "563.36",
+              "steps": 165,
+              "status": "DONE",
+              "active_fault_steps": 46,
+              "terminal_reward": 3.577057373408503
+            }
+          ],
+          "settings": {
+            "velocity_dropout_probability": 0.25
+          }
+        }
+      ]
+    },
+    {
+      "task": "Walker2d-v5",
+      "file": "walker2d_competition.mp4",
+      "fps": 30,
+      "width": 960,
+      "height": 760,
+      "frames": 622,
+      "duration_seconds": 20.733333333333334,
+      "bytes": 1665977,
+      "sha256": "806ff4a41fbf54dffcf29ab754fc7eb9681d2b145bff769eee115f46f83795ab",
+      "physics_seed": 500000,
+      "models": [
+        {
+          "training_seed": 2,
+          "path": ".cache/axiomnet_v3/cells/Walker2d-v5/AxiomV3-Unified/full/s2-0.0003/resume.pt",
+          "sha256": "fd21f622ce96f8ccd3e9a30d173ca2bae3257e86cd9a457abb1ac3084a0d2bc2",
+          "family": "AxiomV3-Unified",
+          "label": "AxiomNet v3",
+          "parameters": 74837,
+          "width": 48,
+          "selection_regime": "clean",
+          "regimes": {
+            "clean": {
+              "mean": 662.4188274406675,
+              "sample_sd": 223.0083174722521,
+              "seed_means": [
+                482.0137241766957,
+                911.7540554752123,
+                593.4887026700945
+              ]
+            },
+            "velocity_dropout": {
+              "mean": 598.6406221684151,
+              "sample_sd": 173.76515590555985,
+              "seed_means": [
+                436.3160106313803,
+                781.9419007822504,
+                577.6639550916146
+              ]
+            }
+          }
+        },
+        {
+          "training_seed": 0,
+          "path": ".cache/axiomnet_public_suite_v1/cells/full/Walker2d-v5/GRU/s0/resume.pt",
+          "sha256": "e9d478193544d8f23a6195f65712da980b362972f755b3ebd80ac66c25827f38",
+          "family": "GRU",
+          "label": "GRU",
+          "parameters": 77629,
+          "width": 56,
+          "selection_regime": "clean",
+          "regimes": {
+            "clean": {
+              "mean": 1019.8252171865977,
+              "sample_sd": 266.4053168457702,
+              "seed_means": [
+                1070.2075980426293,
+                1257.4419501896564,
+                731.8261033275073
+              ]
+            },
+            "velocity_dropout": {
+              "mean": 813.708875154753,
+              "sample_sd": 72.39199854094421,
+              "seed_means": [
+                869.2655940328688,
+                731.8408707420443,
+                840.0201606893457
+              ]
+            }
+          }
+        },
+        {
+          "training_seed": 1,
+          "path": ".cache/axiomnet_public_suite_v1/cells/full/Walker2d-v5/CausalTransformer/s1/resume.pt",
+          "sha256": "a94093f99a5ce23ab0eaaada5f7eee1843d90a19a9119eb9a255f2f125d73086",
+          "family": "CausalTransformer",
+          "label": "CausalTransformer (RoPE)",
+          "parameters": 73813,
+          "width": 60,
+          "selection_regime": "clean",
+          "regimes": {
+            "clean": {
+              "mean": 823.815486862235,
+              "sample_sd": 235.9689427308476,
+              "seed_means": [
+                1085.7117522738943,
+                757.9757373039184,
+                627.7589710088924
+              ]
+            },
+            "velocity_dropout": {
+              "mean": 740.7362792903995,
+              "sample_sd": 120.1041324419207,
+              "seed_means": [
+                860.2504017601125,
+                741.9077296683115,
+                620.0507064427745
+              ]
+            }
+          }
+        },
+        {
+          "training_seed": 2,
+          "path": ".cache/axiomnet_public_suite_v1/cells/full/Walker2d-v5/MambaSSM/s2/resume.pt",
+          "sha256": "fedbfe484591c2e04fa541e6d59b6efe5562f59b6a3075aceb496f906e7c1864",
+          "family": "MambaSSM",
+          "label": "MambaSSM (2x)",
+          "parameters": 79573,
+          "width": 52,
+          "selection_regime": "clean",
+          "regimes": {
+            "clean": {
+              "mean": 699.1026207011765,
+              "sample_sd": 149.67454083318705,
+              "seed_means": [
+                533.0423036556513,
+                823.6110446249911,
+                740.6545138228871
+              ]
+            },
+            "velocity_dropout": {
+              "mean": 611.510924973985,
+              "sample_sd": 51.3357382730724,
+              "seed_means": [
+                573.2663988589951,
+                669.8553143216402,
+                591.4110617413196
+              ]
+            }
+          }
+        }
+      ],
+      "rounds": [
+        {
+          "round": 1,
+          "regime": "clean",
+          "title": "Clean 3D physics",
+          "episode_seed": 500000,
+          "paired_episode_index": 0,
+          "paired_episode_seed_group": 0,
+          "first_frame": 0,
+          "replay_frames": 282,
+          "scoreboard_frames": 45,
+          "preview_frame": 141,
+          "step_cap": 500,
+          "scores": [
+            {
+              "family": "AxiomV3-Unified",
+              "episode_return": 517.9992723401073,
+              "episode_return_hud": "518.00",
+              "three_seed_mean": 662.4188274406675,
+              "three_seed_mean_hud": "662.42",
+              "steps": 171,
+              "status": "DONE",
+              "active_fault_steps": 0,
+              "terminal_reward": 4.040416115768117
+            },
+            {
+              "family": "GRU",
+              "episode_return": 1130.1870807327914,
+              "episode_return_hud": "1,130.19",
+              "three_seed_mean": 1019.8252171865977,
+              "three_seed_mean_hud": "1,019.83",
+              "steps": 282,
+              "status": "DONE",
+              "active_fault_steps": 0,
+              "terminal_reward": 4.850556960584753
+            },
+            {
+              "family": "CausalTransformer",
+              "episode_return": 754.5150487300047,
+              "episode_return_hud": "754.52",
+              "three_seed_mean": 823.815486862235,
+              "three_seed_mean_hud": "823.82",
+              "steps": 216,
+              "status": "DONE",
+              "active_fault_steps": 0,
+              "terminal_reward": 3.7688557347630116
+            },
+            {
+              "family": "MambaSSM",
+              "episode_return": 693.3967576366332,
+              "episode_return_hud": "693.40",
+              "three_seed_mean": 699.1026207011765,
+              "three_seed_mean_hud": "699.10",
+              "steps": 183,
+              "status": "DONE",
+              "active_fault_steps": 0,
+              "terminal_reward": 4.046960030802435
+            }
+          ],
+          "settings": {
+            "velocity_dropout_probability": 0.0
+          }
+        },
+        {
+          "round": 2,
+          "regime": "velocity_dropout",
+          "title": "25% joint-velocity dropout",
+          "episode_seed": 500000,
+          "paired_episode_index": 0,
+          "paired_episode_seed_group": 0,
+          "first_frame": 327,
+          "replay_frames": 250,
+          "scoreboard_frames": 45,
+          "preview_frame": 337,
+          "step_cap": 500,
+          "scores": [
+            {
+              "family": "AxiomV3-Unified",
+              "episode_return": 628.0779280808991,
+              "episode_return_hud": "628.08",
+              "three_seed_mean": 598.6406221684151,
+              "three_seed_mean_hud": "598.64",
+              "steps": 200,
+              "status": "DONE",
+              "active_fault_steps": 53,
+              "terminal_reward": 4.922823509610245
+            },
+            {
+              "family": "GRU",
+              "episode_return": 945.5527768311892,
+              "episode_return_hud": "945.55",
+              "three_seed_mean": 813.708875154753,
+              "three_seed_mean_hud": "813.71",
+              "steps": 250,
+              "status": "DONE",
+              "active_fault_steps": 71,
+              "terminal_reward": 4.59473167695578
+            },
+            {
+              "family": "CausalTransformer",
+              "episode_return": 775.3793626958634,
+              "episode_return_hud": "775.38",
+              "three_seed_mean": 740.7362792903995,
+              "three_seed_mean_hud": "740.74",
+              "steps": 239,
+              "status": "DONE",
+              "active_fault_steps": 68,
+              "terminal_reward": 3.8347329952564913
+            },
+            {
+              "family": "MambaSSM",
+              "episode_return": 814.077391107428,
+              "episode_return_hud": "814.08",
+              "three_seed_mean": 611.510924973985,
+              "three_seed_mean_hud": "611.51",
+              "steps": 218,
+              "status": "DONE",
+              "active_fault_steps": 61,
+              "terminal_reward": 5.044525194734548
+            }
+          ],
+          "settings": {
+            "velocity_dropout_probability": 0.25
+          }
+        }
+      ]
+    },
+    {
+      "task": "LunarLander-v3",
+      "file": "lunarlander_competition.mp4",
+      "fps": 30,
+      "width": 960,
+      "height": 760,
+      "frames": 1980,
+      "duration_seconds": 66.0,
+      "bytes": 2173313,
+      "sha256": "9a2c143994bd953eef3a710d4d466e88b01c1ef5641330dff431625830c11f3b",
+      "physics_seed": 90000000,
+      "models": [
+        {
+          "training_seed": 1,
+          "path": ".cache/axiomnet_v3/cells/LunarLander-v3/AxiomV3-Unified/full/s1-0.0003/checkpoint.pt",
+          "sha256": "7aa3da63414485b41adb872d573110ac9ab769b66f041b8bfa90eecd5b2c8eed",
+          "family": "AxiomV3-Unified",
+          "label": "AxiomNet v3",
+          "parameters": 62613,
+          "width": 44,
+          "selection_regime": "nominal",
+          "regimes": {
+            "nominal": {
+              "mean": 208.29636986963274,
+              "sample_sd": 26.62779650875324,
+              "seed_means": [
+                236.1736143543279,
+                205.59091177933828,
+                183.12458347523204
+              ]
+            },
+            "heavy_wind": {
+              "mean": 53.384754558458056,
+              "sample_sd": 47.67018765725662,
+              "seed_means": [
+                103.18055645761203,
+                48.802620298652386,
+                8.171086919109754
+              ]
+            },
+            "sensor_faults": {
+              "mean": 22.225425010511024,
+              "sample_sd": 62.54035594530552,
+              "seed_means": [
+                92.54358998767825,
+                -27.17489609865722,
+                1.3075811425120438
+              ]
+            }
+          }
+        },
+        {
+          "training_seed": 1,
+          "path": ".cache/axiomnet_v3/fair_lunar_baselines/GRU/s1/checkpoint.pt",
+          "sha256": "cb8a3a5a76fb16c140e209bb0671ff04ab2163bf6e03677e0bbd5387262de269",
+          "family": "GRU",
+          "label": "GRU",
+          "parameters": 66461,
+          "width": 52,
+          "selection_regime": "nominal",
+          "regimes": {
+            "nominal": {
+              "mean": 195.72013694617337,
+              "sample_sd": 23.94988731191847,
+              "seed_means": [
+                214.09387896826905,
+                204.43302306567622,
+                168.63350880457486
+              ]
+            },
+            "heavy_wind": {
+              "mean": 50.05095440347351,
+              "sample_sd": 60.2442596421603,
+              "seed_means": [
+                17.329868979126285,
+                119.57510070232523,
+                13.247893528969028
+              ]
+            },
+            "sensor_faults": {
+              "mean": 29.24285229900936,
+              "sample_sd": 58.302743674874776,
+              "seed_means": [
+                43.09406064524312,
+                79.37264174060755,
+                -34.73814548882259
+              ]
+            }
+          }
+        },
+        {
+          "training_seed": 1,
+          "path": ".cache/axiomnet_v3/fair_lunar_baselines/CausalTransformer/s1/checkpoint.pt",
+          "sha256": "f2a05a106383b22e17f5f007695498674e64a8cd075b0c515cb7f371e1f029ce",
+          "family": "CausalTransformer",
+          "label": "CausalTransformer (RoPE)",
+          "parameters": 63733,
+          "width": 56,
+          "selection_regime": "nominal",
+          "regimes": {
+            "nominal": {
+              "mean": 204.30261996639433,
+              "sample_sd": 6.683931707683694,
+              "seed_means": [
+                198.19105134533842,
+                203.27655545370837,
+                211.44025310013623
+              ]
+            },
+            "heavy_wind": {
+              "mean": 85.55047378265277,
+              "sample_sd": 29.441983363360333,
+              "seed_means": [
+                97.71382288934078,
+                51.975707583405956,
+                106.96189087521157
+              ]
+            },
+            "sensor_faults": {
+              "mean": 113.4684278898799,
+              "sample_sd": 24.00361889331057,
+              "seed_means": [
+                85.91338745309744,
+                124.6549000827111,
+                129.83699613383118
+              ]
+            }
+          }
+        },
+        {
+          "training_seed": 0,
+          "path": ".cache/axiomnet_v3/fair_lunar_baselines/MambaSSM/s0/checkpoint.pt",
+          "sha256": "b1bb1322ae9296e3424abf8c8d75f3ec53f6ee88b1f8d6aa94649af3824d7a14",
+          "family": "MambaSSM",
+          "label": "MambaSSM (2x)",
+          "parameters": 57997,
+          "width": 44,
+          "selection_regime": "nominal",
+          "regimes": {
+            "nominal": {
+              "mean": 113.57885540887251,
+              "sample_sd": 117.63027238397729,
+              "seed_means": [
+                168.63359993334566,
+                -21.48275470409436,
+                193.58572099736622
+              ]
+            },
+            "heavy_wind": {
+              "mean": 34.47417375173652,
+              "sample_sd": 34.683882731848236,
+              "seed_means": [
+                -5.568662519726214,
+                53.86300287458407,
+                55.12818090035171
+              ]
+            },
+            "sensor_faults": {
+              "mean": 47.73334872722721,
+              "sample_sd": 49.69268917020886,
+              "seed_means": [
+                104.00065432967295,
+                9.860286439401648,
+                29.339105412607033
+              ]
+            }
+          }
+        }
+      ],
+      "rounds": [
+        {
+          "round": 1,
+          "regime": "nominal",
+          "title": "Nominal clean landing",
+          "episode_seed": 90000000,
+          "paired_episode_index": 0,
+          "paired_episode_seed_group": 0,
+          "first_frame": 0,
+          "replay_frames": 625,
+          "scoreboard_frames": 45,
+          "preview_frame": 312,
+          "step_cap": 1000,
+          "scores": [
+            {
+              "family": "AxiomV3-Unified",
+              "episode_return": 273.72626583792385,
+              "episode_return_hud": "273.73",
+              "three_seed_mean": 208.29636986963274,
+              "three_seed_mean_hud": "208.30",
+              "steps": 262,
+              "status": "LANDED",
+              "active_fault_steps": 0,
+              "terminal_reward": 100.0
+            },
+            {
+              "family": "GRU",
+              "episode_return": 289.257156232998,
+              "episode_return_hud": "289.26",
+              "three_seed_mean": 195.72013694617337,
+              "three_seed_mean_hud": "195.72",
+              "steps": 246,
+              "status": "LANDED",
+              "active_fault_steps": 0,
+              "terminal_reward": 100.0
+            },
+            {
+              "family": "CausalTransformer",
+              "episode_return": 265.91201051173607,
+              "episode_return_hud": "265.91",
+              "three_seed_mean": 204.30261996639433,
+              "three_seed_mean_hud": "204.30",
+              "steps": 267,
+              "status": "LANDED",
+              "active_fault_steps": 0,
+              "terminal_reward": 100.0
+            },
+            {
+              "family": "MambaSSM",
+              "episode_return": 221.02810014821344,
+              "episode_return_hud": "221.03",
+              "three_seed_mean": 113.57885540887251,
+              "three_seed_mean_hud": "113.58",
+              "steps": 625,
+              "status": "LANDED",
+              "active_fault_steps": 0,
+              "terminal_reward": 100.0
+            }
+          ],
+          "settings": {
+            "gravity": -10.0,
+            "wind_power": 0.0,
+            "turbulence_power": 0.0
+          }
+        },
+        {
+          "round": 2,
+          "regime": "heavy_wind",
+          "title": "Gravity \u221212.2  /  Wind power 20",
+          "episode_seed": 90000000,
+          "paired_episode_index": 0,
+          "paired_episode_seed_group": 0,
+          "first_frame": 670,
+          "replay_frames": 579,
+          "scoreboard_frames": 45,
+          "preview_frame": 959,
+          "step_cap": 1000,
+          "scores": [
+            {
+              "family": "AxiomV3-Unified",
+              "episode_return": -36.2382932183764,
+              "episode_return_hud": "-36.24",
+              "three_seed_mean": 53.384754558458056,
+              "three_seed_mean_hud": "53.38",
+              "steps": 128,
+              "status": "CRASHED",
+              "active_fault_steps": 0,
+              "terminal_reward": -100.0
+            },
+            {
+              "family": "GRU",
+              "episode_return": -26.112372195734338,
+              "episode_return_hud": "-26.11",
+              "three_seed_mean": 50.05095440347351,
+              "three_seed_mean_hud": "50.05",
+              "steps": 201,
+              "status": "CRASHED",
+              "active_fault_steps": 0,
+              "terminal_reward": -100.0
+            },
+            {
+              "family": "CausalTransformer",
+              "episode_return": 286.8356568593374,
+              "episode_return_hud": "286.84",
+              "three_seed_mean": 85.55047378265277,
+              "three_seed_mean_hud": "85.55",
+              "steps": 579,
+              "status": "LANDED",
+              "active_fault_steps": 0,
+              "terminal_reward": 100.0
+            },
+            {
+              "family": "MambaSSM",
+              "episode_return": -122.3893749699628,
+              "episode_return_hud": "-122.39",
+              "three_seed_mean": 34.47417375173652,
+              "three_seed_mean_hud": "34.47",
+              "steps": 179,
+              "status": "CRASHED",
+              "active_fault_steps": 0,
+              "terminal_reward": -100.0
+            }
+          ],
+          "settings": {
+            "gravity": -12.2,
+            "wind_power": 20.0,
+            "turbulence_power": 0.0
+          }
+        },
+        {
+          "round": 3,
+          "regime": "sensor_faults",
+          "title": "Sensor faults  /  25% drop \u00b7 \u00b15 spikes \u00b7 8-step freeze",
+          "episode_seed": 90000000,
+          "paired_episode_index": 0,
+          "paired_episode_seed_group": 0,
+          "first_frame": 1294,
+          "replay_frames": 641,
+          "scoreboard_frames": 45,
+          "preview_frame": 1384,
+          "step_cap": 1000,
+          "scores": [
+            {
+              "family": "AxiomV3-Unified",
+              "episode_return": 59.44638832124156,
+              "episode_return_hud": "59.45",
+              "three_seed_mean": 22.225425010511024,
+              "three_seed_mean_hud": "22.23",
+              "steps": 165,
+              "status": "CRASHED",
+              "active_fault_steps": 159,
+              "terminal_reward": -100.0
+            },
+            {
+              "family": "GRU",
+              "episode_return": 79.84158667694126,
+              "episode_return_hud": "79.84",
+              "three_seed_mean": 29.24285229900936,
+              "three_seed_mean_hud": "29.24",
+              "steps": 157,
+              "status": "CRASHED",
+              "active_fault_steps": 152,
+              "terminal_reward": -100.0
+            },
+            {
+              "family": "CausalTransformer",
+              "episode_return": 285.30190841955033,
+              "episode_return_hud": "285.30",
+              "three_seed_mean": 113.4684278898799,
+              "three_seed_mean_hud": "113.47",
+              "steps": 493,
+              "status": "LANDED",
+              "active_fault_steps": 472,
+              "terminal_reward": 100.0
+            },
+            {
+              "family": "MambaSSM",
+              "episode_return": 268.5243916066638,
+              "episode_return_hud": "268.52",
+              "three_seed_mean": 47.73334872722721,
+              "three_seed_mean_hud": "47.73",
+              "steps": 641,
+              "status": "LANDED",
+              "active_fault_steps": 605,
+              "terminal_reward": 100.0
+            }
+          ],
+          "settings": {
+            "gravity": -10.0,
+            "wind_power": 0.0,
+            "turbulence_power": 0.0,
+            "dropout_probability": 0.25,
+            "spike_probability": 0.05,
+            "spike_amplitude": 5.0,
+            "freeze_steps": 8,
+            "freeze_start_probability": 0.03,
+            "fault_channels": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
