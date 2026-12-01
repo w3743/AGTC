@@ -1,0 +1,84 @@
+{
+  "version": "OrthoBench v1",
+  "seeds": [0, 1, 2],
+  "sample_sd_ddof": 1,
+  "environment": "本机 WSL2 ARM64 与 NVIDIA RTX Spark N1X 单卡串行。历史数据保留原始设备与配方。",
+  "dimensions": [
+    {
+      "id": "a4", "name": "符号状态跟踪", "label": "符号跟踪", "task": "A4",
+      "budget": 168000, "budget_tolerance": 0.10,
+      "metrics": [{"key": "L128", "name": "长度128末词元准确率", "low": 0.08333333333333333, "high": 1.0, "weight": 1.0}]
+    },
+    {
+      "id": "mqar", "name": "键值联想记忆", "label": "键值联想", "task": "MQAR-256",
+      "budget": 300000, "budget_tolerance": 0.10,
+      "metrics": [{"key": "L512", "name": "外推长度512匹配准确率", "low": 0.0, "high": 1.0, "weight": 1.0}]
+    },
+    {
+      "id": "speech", "name": "流式语音识别", "label": "流式语音", "task": "SpeechCommands-v2",
+      "budget": 475000, "budget_tolerance": 0.10,
+      "metrics": [
+        {"key": "clean", "name": "干净准确率", "low": 0.02857142857142857, "high": 1.0, "weight": 0.3333333333333333},
+        {"key": "noise_5db", "name": "5 分贝噪声准确率", "low": 0.02857142857142857, "high": 1.0, "weight": 0.3333333333333333},
+        {"key": "time_dropout", "name": "时间缺测准确率", "low": 0.02857142857142857, "high": 1.0, "weight": 0.3333333333333333}
+      ]
+    },
+    {
+      "id": "vision", "name": "二维视觉流", "label": "二维视觉", "task": "Patch-CIFAR-10",
+      "budget": 300000, "budget_tolerance": 0.05,
+      "metrics": [{"key": "top1", "name": "标准测试集首选准确率", "low": 0.1, "high": 1.0, "weight": 1.0}],
+      "length": 64, "input_dim": 48, "average_pool_last": 16, "batch": 256,
+      "epochs": 30, "lr": 0.001, "weight_decay": 0.05, "optimizer": "AdamW", "schedule": "余弦退火"
+    },
+    {
+      "id": "ett", "name": "物理时序预测", "label": "时序预测", "task": "ETTm1-H96",
+      "budget": 205000, "budget_tolerance": 0.10,
+      "metrics": [
+        {"key": "clean", "name": "干净均方误差", "low": 0.70, "high": 0.35, "weight": 0.5},
+        {"key": "sensor_stress", "name": "传感器压力均方误差", "low": 0.90, "high": 0.45, "weight": 0.5}
+      ]
+    },
+    {
+      "id": "lunar", "name": "名义闭环控制", "label": "闭环控制", "task": "LunarLander-v3",
+      "budget": 64000, "budget_tolerance": 0.10, "transitions_per_seed": 1050624, "episodes_per_seed": 32,
+      "metrics": [{"key": "nominal", "name": "裸测名义平均回报", "low": -100.0, "high": 250.0, "weight": 1.0}]
+    },
+    {
+      "id": "tour", "name": "连续巡游与零样本组合", "label": "持续适应", "task": "LunarLander-v3",
+      "budget": 60000, "budget_tolerance": 0.12, "budget_scope": "冻结的基础策略，适配器与前向预测器开销另记",
+      "updates_per_regime": 128, "episodes_per_seed": 32, "evaluation": "无守卫、非负最小二乘混合",
+      "metrics": [
+        {"key": "standard", "name": "连续巡游返回四工况的宏平均回报", "low": -100.0, "high": 250.0, "weight": 0.5},
+        {"key": "composition", "name": "未见复合工况的零样本回报", "low": -100.0, "high": 250.0, "weight": 0.5}
+      ]
+    },
+    {
+      "id": "arm", "name": "端侧二进制执行", "label": "端侧执行", "task": "A4",
+      "budget": 168000, "budget_tolerance": 0.10,
+      "metrics": [{"key": "p99_us", "name": "通过门禁后三种子最慢的第99百分位微秒数", "low": 100.0, "high": 5.0, "weight": 1.0}]
+    }
+  ],
+  "normalization": "对种子均值按固定锚点作线性映射并截断到零至一百分。端侧用种子最差延迟。各分量加权平均。锚点是协议常量。",
+  "aggregation": {
+    "geometric_mean": "仅全部八维齐备时进入总榜。零分使几何均值为零。",
+    "weakest": "各可用维度中的最小分。少于八维时随覆盖数单列为已测维统计。",
+    "max_drop": "取与强基线包络均有分数的维度中最大非负分差，单位为分。",
+    "baseline_envelope": ["CausalTransformer", "MambaSSM", "Modern GRU", "DeltaNet (AxiomNet v1)", "AxiomV3-Unified", "OmniTopo"],
+    "missing": "缺测使用空值。历史种子不足、参数未知或超预算的实测只作旁证。已证实端侧门禁失败记零分。"
+  },
+  "rk3588_binary_gate": {
+    "format": "NGV4FP32",
+    "cpp_standard": "C++20",
+    "backbone_only": true,
+    "limit_max_abs_diff_strict": 0.00001,
+    "a4_required_tapes": ["tokens_L32", "tokens_L64", "tokens_L128", "stress"],
+    "vision_required_tapes": ["test_patches", "stress"],
+    "allocations_per_step_max": 0,
+    "allocation_ticks": 200000,
+    "latency_warmup_ticks": 1024,
+    "latency_ticks": 10000,
+    "latency_statistic": "单核绑核，包含计时开销，最近秩百分位。保留逐拍原始时延。",
+    "board_latency_budget": "待定",
+    "board_acceptance": "RK3588 实板验收待完成"
+  }
+}
