@@ -231,13 +231,17 @@ private:
 struct Export {
     std::span<const std::byte> payload;
     Json::View metadata;
+    bool v4 = false;
 
     bool parse(std::span<const std::byte> binary) noexcept {
-        if (binary.size() < 12 || std::memcmp(binary.data(), "NGV3FP32", 8) != 0) return false;
+        if (binary.size() < 12) return false;
+        v4 = std::memcmp(binary.data(), "NGV4FP32", 8) == 0;
+        if (!v4 && std::memcmp(binary.data(), "NGV3FP32", 8) != 0) return false;
         std::uint32_t bytes = 0;
         std::memcpy(&bytes, binary.data() + 8, sizeof(bytes));
         if (bytes > binary.size() - 12 || bytes > 256 * 1024) return false;
-        const auto start = (std::size_t{bytes} + 12 + 31) & ~std::size_t{31};
+        const std::size_t alignment = v4 ? 64 : 32;
+        const auto start = (std::size_t{bytes} + 12 + alignment - 1) & ~(alignment - 1);
         if (start > binary.size()) return false;
         const auto object = Json::View{reinterpret_cast<const char*>(binary.data() + 12), bytes};
         if (!Json::valid_object(object)) return false;
@@ -256,7 +260,7 @@ struct Export {
             !Json::shape(Json::member(info, "shape"), shape) ||
             !Json::number(Json::member(info, "nbytes"), size) ||
             !Json::number(Json::member(info, "offset"), offset) ||
-            size != count * sizeof(T) || offset % 32 != 0 ||
+            size != count * sizeof(T) || offset % (v4 ? 64 : 32) != 0 ||
             offset > payload.size() || size > payload.size() - offset) return false;
         std::memcpy(out, payload.data() + offset, size);
         if constexpr (std::is_same_v<T, float>) {
@@ -335,10 +339,10 @@ public:
             return false;
         dim_ = width_ / heads_;
         const auto residual = J::member(file.header, "macro_residual");
-        const auto modulation = J::member(file.header, "modulatory_cross_stream");
+        const auto modulation = J::member(file.header, file.v4 ? "cross_stream_modulation" : "modulatory_cross_stream");
         const auto feedback = J::member(file.header, "allows_feedback");
         if ((residual != "true" && residual != "false") ||
-            (!modulation.empty() && modulation != "true" && modulation != "false") ||
+            ((file.v4 || !modulation.empty()) && modulation != "true" && modulation != "false") ||
             (feedback != "true" && feedback != "false")) return false;
         residual_ = residual == "true";
         modulatory_ = modulation == "true";
@@ -347,6 +351,7 @@ public:
         const auto count = cols_ + 1;
         std::array<std::uint8_t, MaxCols> alive{}, kind{};
         std::array<std::uint8_t, (MaxCols + 1) * (MaxCols + 1)> mask{}, apical{};
+        std::array<std::uint8_t, (MaxCols + 1) * (MaxCols + 1)> basal{}, cross{};
         std::array<std::int32_t, MaxCols + 1> carry_offsets{};
         std::array<std::int32_t, MaxCols> schedule{};
         std::array<std::int64_t, MaxCols> generation{};
@@ -367,6 +372,10 @@ public:
             !file.array("keys", "<f4", {count, count, 4}, keys.data()) ||
             !file.array("gain", "<f4", {count, count, width_}, gains.data()) ||
             !file.array("query.weight", "<f4", {4, width_}, query_.data())) return false;
+        std::size_t alignment = 0;
+        if (file.v4 && (!integer("alignment", alignment) || alignment != 64 ||
+            !file.array("edge_basal_mask", "|u1", {count, count}, basal.data()) ||
+            !file.array("edge_cross_stream_mask", "|u1", {count, count}, cross.data()))) return false;
         detail::pack_linear<MaxInner>(query_.data(), 4, width_);
 
         std::int32_t prior = -1;
@@ -399,6 +408,12 @@ public:
             for (std::size_t s = 0; s <= cols_; ++s) {
                 const std::size_t i = d * count + s;
                 const bool normal_delay = s < cols_ && s >= d;
+                if (file.v4) {
+                    const bool cross_stream = modulatory_ && mask[i] && s < d && d < cols_ && kind[s] != kind[d];
+                    if (cross[i] != cross_stream || apical[i] != (mask[i] && normal_delay) ||
+                        basal[i] != (mask[i] && !normal_delay && !cross_stream)) return false;
+                    apical[i] |= cross[i];
+                }
                 if (mask[i] > 1 || apical[i] > 1 || !fraction(edge_admission[i]) ||
                     (!mask[i] && apical[i]) || (mask[i] && s == cols_ && d == cols_) ||
                     (mask[i] && !feedback_ && normal_delay) ||
@@ -408,6 +423,9 @@ public:
                 auto& edge = edges_[d][s];
                 edge.present = mask[i] != 0;
                 edge.apical = apical[i] != 0;
+                // V3's modulatory format delayed every apical edge. V4
+                // separates the compartment from the timing of its signal.
+                edge.delayed = file.v4 ? normal_delay : edge.apical;
                 edge.life = new_life(edge_admission[i]);
                 edge.multiplier = 1.f;
                 std::copy_n(keys.data() + 4 * i, 4, edge.key.data());
@@ -573,7 +591,7 @@ private:
         Curve life;
         float multiplier = 1.f;
         float effective = 0.f, log_effective = 0.f;
-        bool present = false, apical = false, nonzero_gain = false;
+        bool present = false, apical = false, delayed = false, nonzero_gain = false;
     };
     struct Row {
         std::array<std::uint8_t, slots> sources{};
@@ -730,9 +748,9 @@ private:
         return delayed ? previous_[s] : current_[s];
     }
 
-    bool mix(std::size_t d, bool delayed, const std::array<float, 4>& query,
+    bool mix(std::size_t d, bool apical, const std::array<float, 4>& query,
              Vector& dest) noexcept {
-        const auto& row = routes_[d][delayed];
+        const auto& row = routes_[d][apical];
         if (row.products == 0) return false;
         std::array<float, slots> mass{};
         if (row.count == 1) {
@@ -752,7 +770,7 @@ private:
             if (mass[i] == 0.f || !product(e, d)) continue;
             const float weight = mass[i] * e.effective;
             const float scaled = weight * e.multiplier;
-            const auto& x = signal(s, delayed);
+            const auto& x = signal(s, e.delayed);
             used_weight_[d][s] = weight;
             for (std::size_t j = 0; j < width_; ++j) dest[j] += x[j] * (scaled * e.gain[j]);
             ++tick_cost_.mixes;
@@ -886,6 +904,7 @@ private:
         auto& e = edges_[d][s];
         e.present = true;
         e.apical = false;
+        e.delayed = false;
         e.life = new_life(0.f, Phase::ramp);
         e.multiplier = 1.f;
         e.gain.fill(1.f);
@@ -973,7 +992,7 @@ private:
                 const float strength = used_weight_[d][s];
                 float value = 0.f;
                 if (strength != 0.f) {
-                    const auto& x = signal(s, e.apical);
+                    const auto& x = signal(s, e.delayed);
                     const float local = d == cols_ ? 1.f : .1f;
                     const float sign = e.apical ? columns_[d].apical_scale : 1.f;
                     float power = 0.f, update = 0.f;
