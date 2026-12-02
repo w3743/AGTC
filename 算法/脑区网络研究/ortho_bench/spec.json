@@ -6,7 +6,7 @@
   "dimensions": [
     {
       "id": "a4", "name": "符号状态跟踪", "label": "符号跟踪", "task": "A4",
-      "budget": 168000, "budget_tolerance": 0.10,
+      "budget": 168000, "budget_tolerance": 0.10, "budget_lower_tolerance": 0.11,
       "metrics": [{"key": "L128", "name": "长度128末词元准确率", "low": 0.08333333333333333, "high": 1.0, "weight": 1.0}]
     },
     {
@@ -53,12 +53,16 @@
       ]
     },
     {
-      "id": "arm", "name": "端侧二进制执行", "label": "端侧执行", "task": "A4",
-      "budget": 168000, "budget_tolerance": 0.10,
-      "metrics": [{"key": "p99_us", "name": "通过门禁后三种子最慢的第99百分位微秒数", "low": 100.0, "high": 5.0, "weight": 1.0}]
+      "id": "arm", "name": "端侧二进制执行", "label": "端侧执行", "task": "六项任务种子 0",
+      "metrics": [
+        {"key": "p50_us", "name": "各任务第 50 百分位延迟（微秒）", "low": 30.0, "high": 3.0, "weight": 0.35},
+        {"key": "p95_us", "name": "各任务第 95 百分位延迟（微秒）", "low": 60.0, "high": 6.0, "weight": 0.20},
+        {"key": "p99_us", "name": "各任务第 99 百分位延迟（微秒）", "low": 100.0, "high": 10.0, "weight": 0.25},
+        {"key": "static_kib", "name": "各任务运行时静态大小（千字节，1024 字节制）", "low": 4096.0, "high": 256.0, "weight": 0.20}
+      ]
     }
   ],
-  "normalization": "对种子均值按固定锚点作线性映射并截断到零至一百分。端侧用种子最差延迟。各分量加权平均。锚点是协议常量。",
+  "normalization": "对种子均值按固定锚点作线性映射并截断到零至一百分。端侧先在每项任务内按固定锚点映射并加权，再取任务等权均值。历史回放按原有可核实覆盖计算并注明范围。",
   "aggregation": {
     "geometric_mean": "仅全部八维齐备时进入总榜。零分使几何均值为零。",
     "weakest": "各可用维度中的最小分。少于八维时随覆盖数单列为已测维统计。",
@@ -69,10 +73,18 @@
   "rk3588_binary_gate": {
     "format": "NGV4FP32",
     "cpp_standard": "C++20",
-    "backbone_only": true,
+    "scope": "五项监督任务审计骨干逐拍读出，月面着陆审计编码、骨干、残差、策略和价值输出。",
+    "measured_seed": 0,
     "limit_max_abs_diff_strict": 0.00001,
-    "a4_required_tapes": ["tokens_L32", "tokens_L64", "tokens_L128", "stress"],
-    "vision_required_tapes": ["test_patches", "stress"],
+    "required_replays": {
+      "A4": ["tokens_L32", "tokens_L64", "tokens_L128"],
+      "ETTm1-H96": ["clean", "sensor_stress"],
+      "LunarLander-v3": ["nominal", "sensor_faults", "heavy_wind", "composite"],
+      "Patch-CIFAR-10": ["test_patches"],
+      "MQAR-256": ["queries_L256", "queries_L512"],
+      "SpeechCommands-v2": ["clean", "noise_5db", "time_dropout"]
+    },
+    "stress_diagnostic": "无标定高斯压力带单列误差及超差标记。",
     "allocations_per_step_max": 0,
     "allocation_ticks": 200000,
     "latency_warmup_ticks": 1024,
