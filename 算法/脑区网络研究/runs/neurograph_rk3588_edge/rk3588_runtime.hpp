@@ -341,12 +341,15 @@ public:
         const auto residual = J::member(file.header, "macro_residual");
         const auto modulation = J::member(file.header, file.v4 ? "cross_stream_modulation" : "modulatory_cross_stream");
         const auto feedback = J::member(file.header, "allows_feedback");
+        const auto highway = J::member(file.header, "basal_prenorm_highway");
         if ((residual != "true" && residual != "false") ||
             ((file.v4 || !modulation.empty()) && modulation != "true" && modulation != "false") ||
+            (!highway.empty() && highway != "false" && (!file.v4 || highway != "true")) ||
             (feedback != "true" && feedback != "false")) return false;
         residual_ = residual == "true";
         modulatory_ = modulation == "true";
         feedback_ = feedback == "true";
+        basal_prenorm_highway_ = highway == "true";
 
         const auto count = cols_ + 1;
         std::array<std::uint8_t, MaxCols> alive{}, kind{};
@@ -605,6 +608,8 @@ private:
     std::array<bool, MaxCols> needed_{};
     std::array<float, 4 * MaxWidth> query_{};
     std::array<Vector, MaxCols> current_{}, previous_{};
+    std::array<Vector, MaxCols> modulated_current_{};
+    std::array<bool, MaxCols> modulated_ready_{}, delayed_source_{};
     Vector source_{}, raw_output_{}, output_{}, readout_scale_{}, readout_bias_{};
     TickCost tick_cost_{};
     OnlineConfig online_{};
@@ -612,6 +617,7 @@ private:
     std::size_t cols_ = 0, width_ = 0, inner_ = 0, heads_ = 0, dim_ = 0;
     std::uint32_t novelty_ = 0;
     bool loaded_ = false, residual_ = false, modulatory_ = false, feedback_ = false, adapted_ = false;
+    bool basal_prenorm_highway_ = false;
 
     static bool fraction(float x) noexcept { return x >= 0.f && x <= 1.f; }
     static float retention(const Curve& c) noexcept {
@@ -682,11 +688,14 @@ private:
 
     void rebuild() noexcept {
         needed_.fill(false);
+        delayed_source_.fill(false);
         for (std::size_t d = 0; d <= cols_; ++d) {
             for (std::size_t s = 0; s <= cols_; ++s) {
                 auto& e = edges_[d][s];
                 const bool visible = e.present && (d == cols_ || columns_[d].alive) &&
                                      (s == cols_ || columns_[s].alive);
+                if (basal_prenorm_highway_ && e.present && e.delayed)
+                    delayed_source_[s] = true;
                 e.effective = visible ? e.life.admission * (s == cols_ ? 1.f : columns_[s].life.admission) : 0.f;
                 if (e.effective > 0.f) {
                     e.log_effective = std::log(std::max(1e-30f, e.effective));
@@ -743,9 +752,18 @@ private:
         }
     }
 
-    const Vector& signal(std::size_t s, bool delayed) const noexcept {
+    const Vector& modulated_current(std::size_t s) noexcept {
+        if (!modulated_ready_[s]) {
+            detail::rms(modulated_current_[s].data(), current_[s].data(), width_, 1e-6f);
+            modulated_ready_[s] = true;
+        }
+        return modulated_current_[s];
+    }
+
+    const Vector& signal(std::size_t s, const Edge& edge) noexcept {
         if (s == cols_) return source_;
-        return delayed ? previous_[s] : current_[s];
+        if (edge.delayed) return previous_[s];
+        return basal_prenorm_highway_ && edge.apical ? modulated_current(s) : current_[s];
     }
 
     bool mix(std::size_t d, bool apical, const std::array<float, 4>& query,
@@ -770,7 +788,7 @@ private:
             if (mass[i] == 0.f || !product(e, d)) continue;
             const float weight = mass[i] * e.effective;
             const float scaled = weight * e.multiplier;
-            const auto& x = signal(s, e.delayed);
+            const auto& x = signal(s, e);
             used_weight_[d][s] = weight;
             for (std::size_t j = 0; j < width_; ++j) dest[j] += x[j] * (scaled * e.gain[j]);
             ++tick_cost_.mixes;
@@ -782,6 +800,7 @@ private:
 
     void forward(const float* x, bool episode_reset) noexcept {
         if (episode_reset) reset();
+        if (basal_prenorm_highway_) modulated_ready_.fill(false);
         tick_cost_ = {};
         for (std::size_t d = 0; d <= cols_; ++d) used_weight_[d].fill(0.f);
         detail::rms(source_.data(), x, width_, 1e-6f);
@@ -836,7 +855,8 @@ private:
         for (std::size_t j = 0; j < inner_; ++j) hidden[j] *= detail::silu(hidden[inner_ + j]);
         detail::linear(z.data(), c.ff.data() + 2 * inner_ * w, hidden.data(), w, inner_);
         for (std::size_t j = 0; j < w; ++j) u[j] += z[j];
-        detail::rms(current_[d].data(), u.data(), w, 1e-6f);
+        if (basal_prenorm_highway_) current_[d] = u;
+        else detail::rms(current_[d].data(), u.data(), w, 1e-6f);
     }
 
     void delta(Column& c, const Vector& z, Vector& u) noexcept {
@@ -897,7 +917,11 @@ private:
     void save_previous() noexcept {
         // needed_ can change only after a learning tick. Newly loaded routes
         // always start with zero previous and zero carry.
-        for (std::size_t d = 0; d < cols_; ++d) if (needed_[d]) previous_[d] = current_[d];
+        for (std::size_t d = 0; d < cols_; ++d) {
+            if (!needed_[d]) continue;
+            if (!basal_prenorm_highway_) previous_[d] = current_[d];
+            else if (delayed_source_[d]) previous_[d] = modulated_current(d);
+        }
     }
 
     void init_birth_edge(std::size_t s, std::size_t d) noexcept {
@@ -992,7 +1016,7 @@ private:
                 const float strength = used_weight_[d][s];
                 float value = 0.f;
                 if (strength != 0.f) {
-                    const auto& x = signal(s, e.delayed);
+                    const auto& x = signal(s, e);
                     const float local = d == cols_ ? 1.f : .1f;
                     const float sign = e.apical ? columns_[d].apical_scale : 1.f;
                     float power = 0.f, update = 0.f;
