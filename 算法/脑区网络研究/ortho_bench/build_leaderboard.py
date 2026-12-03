@@ -19,19 +19,22 @@ V55_RUN = RUNS / "neurograph_v55"
 V6_RUN = RUNS / "neurograph_v6"
 V7_RUN = RUNS / "neurograph_v7"
 V8_RUN = RUNS / "neurograph_v8"
+V85_RUN = RUNS / "neurograph_v85"
 DELTA, V3, V4 = "DeltaNet (AxiomNet v1)", "AxiomV3-Unified", "NeuroGraph v4"
 V5, SILICON, MOTOR = "NeuroGraph v5（已测维）", "硅基税（存档）", "MotorCore（存档）"
 V55 = "NeuroGraph v5.5"
 V6 = "NeuroGraph v6"
 V7 = "NeuroGraph v7"
 V8 = "NeuroGraph v8"
-RECENT = ((V55, "v55", "native55"), (V6, "v6", "native6"), (V7, "v7", "native7"), (V8, "v8", "native8"))
+V85 = "NeuroGraph v8.5"
+RECENT = ((V55, "v55", "native55"), (V6, "v6", "native6"), (V7, "v7", "native7"),
+          (V8, "v8", "native8"), (V85, "v85", "native85"))
 NAMES = {"AxiomNet": DELTA, "GRU": "Modern GRU", "NeuroGraphMotorCore": MOTOR,
          "NeuroGraphV4-SelfOrg": V4, "NeuroGraph v5": V5}
 VISION = ("CausalTransformer", "MambaSSM", "Modern GRU", DELTA, V3, V5)
-MODELS = (V8, V7, V6, V55, V5, V4, SILICON, MOTOR, *VISION[:-1], "OmniTopo")
-VISION_MODELS = (*VISION, V55, V6, V7, V8)
-SHORT = {V8: "八代", V7: "七代", V6: "六代", V55: "五代半", V5: "五代", V4: "四代", SILICON: "硅基税", MOTOR: "存档运动核心",
+MODELS = (V85, V8, V7, V6, V55, V5, V4, SILICON, MOTOR, *VISION[:-1], "OmniTopo")
+VISION_MODELS = (*VISION, V55, V6, V7, V8, V85)
+SHORT = {V85: "八代半", V8: "八代", V7: "七代", V6: "六代", V55: "五代半", V5: "五代", V4: "四代", SILICON: "硅基税", MOTOR: "存档运动核心",
          "CausalTransformer": "因果变换器", "MambaSSM": "状态空间", "Modern GRU": "现代门控循环",
          DELTA: "一代增量网络", V3: "三代统一网络", "OmniTopo": "全域拓扑"}
 SOURCES = {
@@ -55,7 +58,8 @@ SOURCE_LABEL = dict(public="公开任务存档", v2="二代状态跟踪对照", 
                     v55="五代半全预算实测", native55="五代半单核回放",
                     v6="六代全预算实测", native6="六代单核回放",
                     v7="七代全预算实测", native7="七代单核回放",
-                    v8="八代全预算实测", native8="八代单核回放")
+                    v8="八代全预算实测", native8="八代单核回放",
+                    v85="八代半全预算实测", native85="八代半单核回放")
 
 
 def read(path):
@@ -305,7 +309,7 @@ def collect(spec, data):
                     != {(2, 0, "basal"), (0, 1, "basal"), (1, 2, "basal")})
             )):
                 raise ValueError(f"七代导出清单与策略拓扑不一致：{name}")
-            if family == V8:
+            if family in (V8, V85):
                 motor = name == "LunarLander-v3"
                 exported = row["export"]
                 topology = row["topology"]
@@ -315,7 +319,9 @@ def collect(spec, data):
                         or (motor and (row["scope"] != "policy" or exported.get("motor_encoder_skip") is not False
                             or {(e["src"], e["dst"], e["compartment"]) for e in topology["edges"]}
                             != {(2, 0, "basal"), (0, 1, "basal"), (1, 2, "basal")}))):
-                    raise ValueError(f"八代导出清单与规范柱拓扑不一致：{name}")
+                    raise ValueError(f"{family} 导出清单与规范柱拓扑不一致：{name}")
+                if family == V85 and motor and record.get("fixed_basal_gain") != 1.:
+                    raise ValueError("八代半运动固定基底增益缺少证据")
             if name in checks:
                 label, key = checks[name]
                 passed = native_gate(gate, row, gate["required_replays"][name])
@@ -392,20 +398,20 @@ def markdown(spec, data, cards, summary):
     full = sorted((f for f, r in summary.items() if r["measured"] == len(dims)),
                   key=lambda f: -summary[f]["geometric"])
     vision = vision_groups(data)
-    current = summary[V8]
+    current = summary[V85]
     leaders = [f for f in full if full_rank(full, summary, f) == 1]
     best = (f"八维第一名为 {'、'.join(leaders)}，几何均值 {number(summary[leaders[0]]['geometric'])}。"
             if leaders else "八维总榜尚无完整成绩。")
     weak = next((d["name"] for d in dims if d["id"] == current["weakest"]), "待测")
     out = [
         "# 八维正交统一评测", "",
-        f"**NeuroGraph v8 已有 {current['measured']}/8 维计分。** {best}",
+        f"**{V85} 已有 {current['measured']}/8 维计分。** {best}",
         "RK3588 实板验收待完成。",
     ]
     if current["measured"]:
-        out.append(f"八代已计分维度中的最低项为{weak}，得分 {number(current['weakest_score'], 1)}。")
-    if cards[V8].get("arm", {}).get("gate") is False:
-        out.append("八代端侧联合门禁失败，第八维按协议记零分，八维几何均值为零。")
+        out.append(f"八代半已计分维度中的最低项为{weak}，得分 {number(current['weakest_score'], 1)}。")
+    if cards[V85].get("arm", {}).get("gate") is False:
+        out.append("八代半端侧联合门禁失败，第八维按协议记零分，八维几何均值为零。")
     out += ["", "## 八维成绩"]
     table(out, ["名次", "架构", *(d["name"] for d in dims), "覆盖", "已测维几何均值", "最弱维", "对强基线最大跌幅"])
     order = full + sorted((f for f in MODELS if f not in full), key=lambda f: -summary[f]["measured"])
@@ -417,7 +423,7 @@ def markdown(spec, data, cards, summary):
                          number(entry["weakest_score"], 1), number(entry["max_drop"], 1)])
     out += ["", "覆盖不足八维的几何均值仅描述已测维。对强基线跌幅取共同有分维度，单位为分。"
             "历史巡游使用原存档基础策略，基础参数和适配器开销随原始证据保留。"
-            "沿用 OrthoBench v1 存档计分协议。八代的六项任务另按给定目标参数量的 ±5% 检查。",
+            "沿用 OrthoBench v1 存档计分协议。八代与八代半的六项任务另按给定目标参数量的 ±5% 检查。",
             "", "## 实测口径与来源"]
     table(out, ["架构", "维度", "原始指标均值 ± 样本标准差", "种子", "柱宽／前馈宽", "参数量", "来源"])
     for family in order:
@@ -443,7 +449,7 @@ def markdown(spec, data, cards, summary):
             "标准 CIFAR-10 使用 50,000 张训练图和 10,000 张测试图。每张图按光栅顺序切成 64 个四乘四彩色块。"
             "各模型共享 48 维线性块嵌入协议与最后 16 拍的均值分类头。训练使用反射填充裁剪、水平翻转及通道标准化，"
             "测试使用标准化。全部架构采用 30 轮、批量 256、AdamW、0.001 初始学习率、0.05 权重衰减及余弦退火。"
-            "总参数允许偏离 300,000 上下各 5%。"]
+            "八代半在前 5% 优化器更新内逐步抬升学习率。总参数允许偏离 300,000 上下各 5%。"]
     table(out, ["架构", "总参数量", "种子 0 准确率／秒", "种子 1 准确率／秒", "种子 2 准确率／秒",
                 "三种子均值 ± 样本标准差"])
     for key in VISION_MODELS:
@@ -466,7 +472,7 @@ def markdown(spec, data, cards, summary):
     out += [
         "", "## 端侧与证据", "",
         "第八维要求全部实测任务的真实测试流逐拍最大误差严格小于 0.00001，"
-        "且 200,000 拍内 C++ 与 C 堆分配调用各为零。八代、七代、六代和五代半均采用六项任务种子 0。"
+        "且 200,000 拍内 C++ 与 C 堆分配调用各为零。八代半、八代、七代、六代和五代半均采用六项任务种子 0。"
         "各项得分取本机绑核的第 50、95、99 百分位延迟和静态内存的加权分，再作任务等权平均。"
         "无标定高斯压力带保留独立诊断标。历史五代原生计分覆盖符号跟踪和视觉流。"
         "实板控制周期、截止时间与尾延迟预算待定。",
@@ -474,7 +480,7 @@ def markdown(spec, data, cards, summary):
         f"历史端侧运行时审计状态为{'通过' if data['edge']['status'] == 'passed' else '待核'}。"
         f"硅基税配对实验通过 {data['silicon']['export_replays_passing']}/{data['silicon']['completed_export_replays']} 组存档导出回放。",
     ]
-    for source, label in (("v8", "八代"), ("v7", "七代"), ("v6", "六代"), ("v55", "五代半")):
+    for source, label in (("v85", "八代半"), ("v8", "八代"), ("v7", "七代"), ("v6", "六代"), ("v55", "五代半")):
         if case_rows := data[source].get("arm64", {}).get("cases", {}):
             out += ["", f"### {label}真实回放与压力带", ""]
             native_table(out, spec, case_rows)
@@ -497,7 +503,7 @@ def markdown(spec, data, cards, summary):
             link = path.name if path.parent == HERE else f"../runs/{path.relative_to(RUNS).as_posix()}"
             label = "评测协议" if key == "spec" else SOURCE_LABEL[key]
             out.append(f"- [{label}]({link}) {sha256(path.read_bytes()).hexdigest()}")
-    for folder, label in ((V8_RUN, "八代"), (V7_RUN, "七代"), (V6_RUN, "六代"), (V55_RUN, "五代半")):
+    for folder, label in ((V85_RUN, "八代半"), (V8_RUN, "八代"), (V7_RUN, "七代"), (V6_RUN, "六代"), (V55_RUN, "五代半")):
         for path in sorted(folder.glob("*.json")):
             out.append(f"- [{label}证据 {path.stem}](../runs/{path.relative_to(RUNS).as_posix()}) "
                        f"{sha256(path.read_bytes()).hexdigest()}")
@@ -650,22 +656,44 @@ def v55_markdown(spec, data, cards, summary):
     write_text(V55_RUN / "README.md", out)
 
 
-def v8_markdown(spec, data, cards, summary):
-    run, scored, result = data["v8"], cards[V8], summary[V8]
+def v85_markdown(spec, data, cards, summary):
+    run, scored, result = data["v85"], cards[V85], summary[V85]
     dimensions = spec["dimensions"]
     full = sorted((f for f, row in summary.items() if row["measured"] == len(dimensions)),
                   key=lambda f: -summary[f]["geometric"])
-    rank = (f"几何均值 {number(result['geometric'])} 分，八维总榜{rank_label(full, summary, V8)}。"
-            if V8 in full else "八维总榜名次待定。")
+    rank = (f"几何均值 {number(result['geometric'])} 分，八维总榜{rank_label(full, summary, V85)}。"
+            if V85 in full else "八维总榜名次待定。")
+    if V85 in full:
+        achieved = "达到" if result["geometric"] >= 80 else "低于"
+        rank += f"实测成绩{achieved} 80 分目标。八代同榜为 {number(summary[V8]['geometric'])} 分。"
     primary_tasks = [dim["task"] for dim in dimensions if dim["id"] not in ("tour", "arm")]
     completed = sum(len(run.get(task, {}).get("records", [])) for task in primary_tasks)
     parity = run.get("Parity", {})
     parity_label = {True: "通过，全部测试长度准确率 100%", False: "失败"}.get(parity.get("gate_passes"), "待测")
     greens = sum(row.get("score") is not None and row["score"] > 0 for row in scored.values())
-    out = ["# NeuroGraph v8 全预算评测", "",
+    out = [f"# {V85} 全预算评测", "",
            f"**已计分 {result['measured']}/8 维，已完成 {completed}/18 个训练单元。** "
             f"{greens}/8 维得分大于零。{rank}奇偶校验种子 0 门禁{parity_label}。",
            "RK3588 实板验收待完成。"]
+    comparisons = (("A4", "L128", "A4 长度 128 准确率", True),
+                   ("MQAR-256", "L512", "MQAR 长度 512 外推准确率", True),
+                   ("LunarLander-v3", "nominal", "月面着陆名义回报", False))
+    for task, regime, label, accuracy in comparisons:
+        if run.get(task, {}).get("status") == "complete":
+            previous = data["v8"][task]["metrics"][regime]["by_seed"]
+            current = run[task]["metrics"][regime]["by_seed"]
+            formatted = ["／".join(f"{v:.2%}" if accuracy else f"{v:.2f}" for v in values)
+                         for values in (previous, current)]
+            out.append(f"{label}按种子 0／1／2 排列，八代为 {formatted[0]}，八代半为 {formatted[1]}。")
+    pruning = run.get("pruning", {}).get("cases", {})
+    if run.get("pruning", {}).get("status") == "complete":
+        audits = [row for rows in pruning.values() for row in rows.values()]
+        branches = sum(len(row["branch_deaths"]) for row in audits)
+        feedback = sum(len(row["delayed_edge_deaths"]) for row in audits)
+        acyclic = sum(all(not group["cyclic"] for group in row["selected_topology"]["components"])
+                      for task in pruning for row in run[task]["records"])
+        out.append(f"监督训练共关闭 {branches} 条支路，记录 {feedback} 次延迟反馈边退役。"
+                   f"计分检查点有 {acyclic}/{len(audits)} 个无环。")
     if scored.get("arm", {}).get("gate") is False:
         out.append("端侧门禁未全部通过，第八维按协议记零分，几何均值为零。")
     out += ["", "## 八维成绩"]
@@ -688,7 +716,8 @@ def v8_markdown(spec, data, cards, summary):
 
     out += ["", "## 六项任务与奇偶门禁", ""]
     table(out, ["任务", "种子", "柱宽／前馈宽", "总参数", "测试工况与实测结果", "训练及评估秒数",
-                "执行柱／门控循环支路／增量支路／环内柱"])
+                "计分图 执行柱／门控循环／增量／环内柱", "训练终图 执行柱／门控循环／增量／环内柱",
+                "支路实际关闭次数", "延迟反馈边退役次数", "计分图 初始反馈边存续"])
     labels = {"clean": "干净", "sensor_stress": "传感器压力", "nominal": "名义", "sensor_faults": "传感器故障",
               "heavy_wind": "强风", "composite": "复合", "noise_5db": "5 分贝", "time_dropout": "时间缺测"}
     tasks = ("LunarLander-v3", "A4", "Parity", "ETTm1-H96", "Patch-CIFAR-10", "MQAR-256", "SpeechCommands-v2")
@@ -708,23 +737,29 @@ def v8_markdown(spec, data, cards, summary):
                 else:
                     val = f"{scores['accuracy']:.2%}"
                 values.append(f"{label} {val}")
-            cost = row["selected_backbone_cost"]
-            branches = row["selected_topology"]["active_branches"]
+            selected, terminal = row["selected_topology"], row["terminal_topology"]
+            feedback = any(e["src"] == 3 and e["dst"] == 1 and e["admission"] > 0 for e in selected["edges"])
+            audit = pruning.get(task, {}).get(str(row["seed"]))
+            feedback_deaths = len(audit["delayed_edge_deaths"]) if audit is not None else "待核"
             append_row(out, [task, row["seed"], f"{row['width']}／{row['inner']}", f"{row['parameters']:,}",
                              "，".join(values), number(row["elapsed_seconds"], 1),
-                             f"{cost['active_blocks']}／{branches['gru']}／{branches['delta']}／{cost['feedback_scc_blocks']}"])
+                             topology_counts(selected), topology_counts(terminal),
+                             row.get("plasticity_events", {}).get("branch_death", 0),
+                             "—" if task == "LunarLander-v3" else feedback_deaths,
+                             "—" if task == "LunarLander-v3" else "存续" if feedback else "已剪除"])
         if not rows:
-            append_row(out, [task, "待测", "—", "—", "—", "—", "—"])
+            append_row(out, [task, "待测", *("—",) * 9])
     out += ["", "训练在本机 WSL2 ARM64 与单张 RTX Spark N1X 上依次执行。"
-            "监督骨干由四根规范柱的基底链与 C3→C1 的一拍反馈起步，反馈源经均方根归一化，初始调制参数 0.05。"
-            "基底直接传递残差，监督骨干仅在最终出口做归一化。",
-            "每柱包含门控循环、恒等初始化四抽头卷积和有符号阻尼增量记忆、局部非线性混合。"
-            "增量记忆保留对数半衰期偏置，逐通道记忆增量系数初始化为 0.25。"
-            "硅基算力税按梯度显著性及乘加与字节成本更新边、柱与支路，支路平滑降为零后停算。",
+            "监督骨干从四根规范柱和 C3→C1 的一拍反馈起步，初始反馈调制为 0.15。"
+            "监督损失加入系数 0.001 的反馈调制绝对值惩罚。反馈边通过记忆曲线评估，调制绝对值低于 0.01 时停止积累效用。",
+            "支路按柱内梯度贡献占比和相对乘加及字节成本计算效用。效用持续低于 0.18 时进入记忆曲线的退役流程，"
+            "支路门平滑降至零后停算，每柱保留至少一条支路。环内柱计数以导出拓扑的强连通分量为准。",
+            "延迟反馈边按实际退役事件计数。同一条边重新生长后再次退役，按两次事件记录。",
+            "监督训练前 5% 的计划优化器更新使用线性学习率预热。后续沿用原配方的余弦退火，符号跟踪沿用原配方的恒定学习率。",
+            "时序预测沿用完整配方的 20 轮预算上限和连续 4 轮未改善的验证早停。",
             "语音配置的 ±5% 检查以 460,000 参数为参照。总榜沿用存档的 475,000 标称量及其预算区间。",
-            "运动核心采用固定无环基底链 IN→C0→C1→OUT，由 C1 输出直入策略和价值头。"
-            "柱宽 44、前馈宽 72，符合 62,500 参数的上下 5% 预算。"
-            "策略头和价值头的正交初始化增益分别为 0.01 和 1.0，柱内门控采用原生初始化。",
+            "运动核心采用固定无环基底链 IN→C0→C1→OUT，三条边的增益冻结为 1.0。"
+            "柱宽 44、前馈宽 72，参数量 64,783，符合 62,500 参数的上下 5% 预算。",
             "", "## 持续巡游与零样本组合", "",
             "全部运动核心种子执行四工况标准巡游和三工况组合训练。复合工况在组合套件中仅评估。"]
     tour_rows = run.get("tour", {})
@@ -751,42 +786,56 @@ def v8_markdown(spec, data, cards, summary):
         comparisons = [(task, row) for task, row in cases.items() if row["pruning_timing"]["measured"]]
         if comparisons:
             out += ["", "支路停算对照使用同一二进制、绑核与真实输入。基线保持支路门为零并执行对应内核。"]
-            table(out, ["任务", "停算支路数", "基线第 50／95／99 百分位（微秒）",
+            table(out, ["任务", "停算支路数", "停算前后最大输出差", "基线第 50／95／99 百分位（微秒）",
                         "停算后第 50／95／99 百分位（微秒）"])
             for task, row in comparisons:
                 comparison = row["pruning_timing"]
                 keys = ("p50_us", "p95_us", "p99_us")
+                error = comparison["output_max_abs_diff"]
+                diagnostic = "非有限" if error is None else f"{error:.3g}"
                 append_row(out, [task, len(comparison["skipped_branches"]),
+                                 f"{diagnostic}（{'合格' if comparison['output_comparison_passes'] else '超差'}）",
                                  "／".join(number(comparison["baseline_latency"][key], 3) for key in keys),
                                  "／".join(number(row["latency"][key], 3) for key in keys)])
-        if probe := cases.get("Patch-CIFAR-10", {}).get("branch_skip_probe"):
-            keys = ("p50_us", "p95_us", "p99_us")
-            before = "／".join(number(probe["baseline_latency"][key], 3) for key in keys)
-            after = "／".join(number(probe["skipped_latency"][key], 3) for key in keys)
-            out += ["", "在真实图块上手动将 C1 的两个支路门设为零，执行与停算两种方式的输出逐位一致。"
-                    f"第 50／95／99 百分位延迟由 {before} 变为 {after} 微秒。"
-                    "总榜端侧分数采用训练选中图的原始导出。"]
+        paired_latency_table(out, cases)
     else:
         out += ["种子 0 导出与单核回放证据待生成。"]
-    if check := run.get("runtime_preflight"):
-        out += ["", "逐拍预检" + ("通过" if check["passes"] else "失败") + "。最大绝对误差为"
-                + "、".join(f"{name} {row['max_abs_diff']:.3g}" for name, row in check["cases"].items()
-                            if row["max_abs_diff"] is not None) + "。"]
-    if (check := run.get("runtime_compatibility", {})).get("status") == "complete":
-        legacy = check["legacy_ngv3"]
-        preserved = check["historical_ngv4"]
-        out += ["", f"历史 NGV3FP32 回放 {sum(r['passes'] for r in legacy['parity'])}/21。"
-                f"历史 NGV4FP32 逐位一致 {sum(r['passes'] for r in preserved)}/{len(preserved)} 组。"]
     out += ["", "NGV4FP32 规范柱扩展的五项监督回放覆盖骨干逐拍读出。运动核心覆盖八维观测编码、骨干、完整残差、"
             "四项策略输出和价值。训练、数据准备和导出在开发机执行。六项均使用真实测试流，"
-            "并独立记录高斯压力带。单核采样含计时开销，延迟取最近秩百分位。"
+            "并独立记录高斯压力带。单核采样含计时开销，延迟取最近秩百分位。运行时静态大小按固定容量模板的对象大小计。"
             "控制周期、截止时间、功耗温升限值和最坏执行时间待确定。"
             "RK3588 实板验收待完成。",
             "", "## 复现", "", "```bash", "bash local.sh pipeline", "```",
             "", "训练结果按种子落盘。检查点、原始逐拍回放和计时数据位于仓库根目录的本地缓存。",
             "", "## 实测证据", ""]
-    out += [f"- [{path.stem}]({path.name})" for path in sorted(V8_RUN.glob("*.json"))]
-    write_text(V8_RUN / "README.md", out)
+    out += [f"- [{path.stem}]({path.name})" for path in sorted(V85_RUN.glob("*.json"))]
+    write_text(V85_RUN / "README.md", out)
+
+
+def topology_counts(graph):
+    columns = len(graph["scheduled"])
+    branches = graph["active_branches"]
+    cyclic = sum(len(group["slots"]) for group in graph["components"] if group["cyclic"])
+    return f"{columns}／{branches['gru']}／{branches['delta']}／{cyclic}"
+
+
+def paired_latency_table(out, cases):
+    out += ["", "### 与八代历史检查点同机配对", "",
+            "配对计时共享二进制、绑核、输入张量和计时口径。两个版本的拓扑和所学权重均来自各自种子 0。"]
+    table(out, ["任务", "八代拓扑", "八代半拓扑", "八代第 50／95／99 百分位（微秒）",
+                "八代半第 50／95／99 百分位（微秒）", "中位延迟变化"])
+    for task, row in cases.items():
+        old = row["v8_paired"]
+        current = row["latency"]
+        keys = ("p50_us", "p95_us", "p99_us")
+        latency = "／".join(number(current[key], 3) for key in keys)
+        if old["measured"]:
+            before = old["latency"]
+            append_row(out, [task, topology_counts(old["topology"]), topology_counts(row["topology"]),
+                             "／".join(number(before[key], 3) for key in keys), latency,
+                             f"{current['p50_us'] / before['p50_us'] - 1:+.1%}"])
+        else:
+            append_row(out, [task, "待测", topology_counts(row["topology"]), "待测", latency, "待测"])
 
 
 def fonts():
@@ -807,24 +856,27 @@ def draw(spec, data, cards, summary, pareto):
                          "font.size": 10, "axes.titlepad": 15, "axes.edgecolor": "#b9c5ce",
                          "text.color": "#152a38", "axes.labelcolor": "#334e60",
                          "savefig.facecolor": "#f6f8fa"})
-    colors = dict(zip(MODELS, ("#075b8f", "#1e6f30", "#0c705c", "#b83b36", "#087f8c", "#23548a", "#bd651f", "#9c5680",
+    colors = dict(zip(MODELS, ("#d44119", "#075b8f", "#1e6f30", "#0c705c", "#b83b36", "#087f8c", "#23548a", "#bd651f", "#9c5680",
                                "#536a81", "#705daa", "#408444", "#6e6465", "#b0564d", "#56662a"), strict=True))
     fig = plt.figure(figsize=(21, 15), layout="constrained", facecolor="#f6f8fa")
     fig.get_layout_engine().set(w_pad=.16, h_pad=.19, wspace=.13, hspace=.17)
     grid = fig.add_gridspec(2, 2)
     radar = fig.add_subplot(grid[0, 0], projection="polar")
     compare, vision, edge = (fig.add_subplot(grid[i, j]) for i, j in ((0, 1), (1, 0), (1, 1)))
-    current = summary[V8]
-    headline = f"八代已计分 {current['measured']}/{len(spec['dimensions'])} 维"
+    current = summary[V85]
+    headline = f"八代半已计分 {current['measured']}/{len(spec['dimensions'])} 维"
     if current["measured"] == len(spec["dimensions"]):
         full = [family for family, row in summary.items() if row["measured"] == len(spec["dimensions"])]
-        headline += f"　总榜{rank_label(full, summary, V8)}　{current['geometric']:.2f} 分"
-    if cards[V8].get("arm", {}).get("gate") is False:
+        headline += f"　总榜{rank_label(full, summary, V85)}　{current['geometric']:.2f} 分"
+    if cards[V85].get("arm", {}).get("gate") is False:
         headline += "　端侧门禁未全部通过"
-    fig.suptitle(f"八维正交统一评测　｜　{headline}", fontproperties=bold, fontsize=23)
+    title = fig.suptitle(f"八维正交统一评测　｜　{headline}", fontproperties=bold, fontsize=23)
+    footer = fig.supxlabel("端侧数据来自本机 ARM64 WSL2　｜　RK3588 实板验收待完成",
+                           fontproperties=regular, fontsize=10, color="#334e60")
     titles = ("八维得分", "几何均值与最弱维", "二维视觉流三种子对照", "本机端侧延迟与任务准确率")
-    for ax, title in zip((radar, compare, vision, edge), titles, strict=True):
-        ax.set_title(title, fontproperties=bold, fontsize=17, loc="left")
+    panels = (radar, compare, vision, edge)
+    axis_titles = [ax.set_title(name, fontproperties=bold, fontsize=17, loc="left")
+                   for ax, name in zip(panels, titles, strict=True)]
     dimensions = spec["dimensions"]
     theta = np.arange(len(dimensions)) * 2 * np.pi / len(dimensions)
     radar.set_theta_offset(np.pi / 2)
@@ -832,8 +884,12 @@ def draw(spec, data, cards, summary, pareto):
     radar.set_xticks(theta, [d["label"] for d in dimensions], fontproperties=regular)
     radar.tick_params(axis="x", pad=12)
     radar.set_ylim(0, 102)
-    radar.set_yticks([25, 50, 75, 100])
-    radar.set_rlabel_position(24)
+    rings = (25, 50, 75, 100)
+    radar.set_yticks(rings, labels=("",) * len(rings))
+    for value in rings:
+        radar.annotate(str(value), (np.deg2rad(24), value), (2, 2), textcoords="offset points",
+                       ha="left", va="bottom", fontproperties=regular, zorder=5,
+                       bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.5})
     radar.grid(color="#d6e0e6", linewidth=.7)
     for family in MODELS:
         if not summary[family]["measured"]:
@@ -841,7 +897,7 @@ def draw(spec, data, cards, summary, pareto):
         values = [cards[family].get(d["id"], {}).get("score") for d in dimensions]
         values = np.array([np.nan if s is None else s for s in values])
         radar.plot(np.r_[theta, 2 * np.pi], np.r_[values, values[0]], label=SHORT[family],
-                   color=colors[family], lw=2.8 if family == V8 else 1.25, marker="o", ms=3)
+                   color=colors[family], lw=2.8 if family == V85 else 1.25, marker="o", ms=3)
     radar.legend(loc="upper center", bbox_to_anchor=(.5, -.09), ncol=3, frameon=False, prop=regular)
 
     on_chart = [f for f in MODELS if summary[f]["measured"]]
@@ -922,11 +978,24 @@ def draw(spec, data, cards, summary, pareto):
         warnings.filterwarnings("error", message=r".*constrained_layout.*")
         fig.canvas.draw()
         renderer = fig.canvas.get_renderer()
-        for ax in (radar, compare, vision, edge):
-            for ticks in (ax.get_xticklabels(), ax.get_yticklabels()):
-                boxes = [t.get_window_extent(renderer) for t in ticks if t.get_visible() and t.get_text()]
-                if any(a.overlaps(b) for i, a in enumerate(boxes) for b in boxes[i + 1:]):
-                    raise ValueError(f"Overlapping axis text: {ax.get_title(loc='left')}")
+        labels = [title, footer, *axis_titles]
+        for ax in panels:
+            labels.extend((ax.xaxis.label, ax.yaxis.label, *ax.texts))
+            for bounds, locations, captions in ((ax.get_xlim(), ax.get_xticks(), ax.get_xticklabels()),
+                                                 (ax.get_ylim(), ax.get_yticks(), ax.get_yticklabels())):
+                lower, upper = sorted(bounds)
+                labels.extend(label for location, label in zip(locations, captions, strict=True)
+                              if lower <= location <= upper)
+            if legend := ax.get_legend():
+                labels.extend(legend.get_texts())
+        boxes = [(label.get_text(), label.get_window_extent(renderer))
+                 for label in labels if label.get_visible() and label.get_text()]
+        for i, (name, box) in enumerate(boxes):
+            if box.x0 < 0 or box.y0 < 0 or box.x1 > fig.bbox.x1 or box.y1 > fig.bbox.y1:
+                raise ValueError(f"图中文字超出画布：{name}")
+            for other, other_box in boxes[i + 1:]:
+                if box.overlaps(other_box):
+                    raise ValueError(f"图中文字重叠：{name}、{other}")
         output = HERE / "orthobench_v1_leaderboard.png"
         with NamedTemporaryFile(dir=HERE, suffix=".png", delete=False) as stream:
             staging = Path(stream.name)
@@ -946,6 +1015,7 @@ def main():
     data["v6"] = {path.stem: read(path) for path in V6_RUN.glob("*.json")}
     data["v7"] = {path.stem: read(path) for path in V7_RUN.glob("*.json")}
     data["v8"] = {path.stem: read(path) for path in V8_RUN.glob("*.json")}
+    data["v85"] = {path.stem: read(path) for path in V85_RUN.glob("*.json")}
     for key in ("public", "v2", "v3", "v4", "control"):
         if data[key]["status"] != "complete":
             raise ValueError(f"Incomplete input archive: {SOURCES[key]}")
@@ -955,7 +1025,7 @@ def main():
     summary = aggregates(spec, cards)
     draw(spec, data, cards, summary, pareto)
     markdown(spec, data, cards, summary)
-    v8_markdown(spec, data, cards, summary)
+    v85_markdown(spec, data, cards, summary)
 
 
 if __name__ == "__main__":
