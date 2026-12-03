@@ -292,7 +292,7 @@ struct OnlineConfig {
 };
 
 template<std::size_t MaxCols = 8, std::size_t MaxWidth = 96, std::size_t MaxInner = 224,
-         std::size_t MaxHeads = 4, std::size_t MaxHeadDim = 24>
+         std::size_t MaxHeads = 4, std::size_t MaxHeadDim = 24, bool CanonicalStorage = false>
 class alignas(64) Runtime {
     static_assert(MaxCols >= 1 && MaxCols <= 8 && MaxWidth >= 8 && MaxWidth <= 96);
     static_assert(MaxInner >= MaxWidth && MaxInner <= 224);
@@ -326,6 +326,12 @@ public:
         using J = detail::Json;
         if (!file.parse(binary) || !J::equals(J::member(file.header, "format"), "neurograph-static") ||
             !J::equals(J::member(file.header, "byte_order"), "little")) return false;
+        const auto canonical = J::member(file.header, "canonical_column");
+        const auto final_norm = J::member(file.header, "final_out_norm");
+        if (!canonical.empty() && (canonical != "true" || !file.v4 || !CanonicalStorage)) return false;
+        canonical_ = canonical == "true";
+        if (canonical_ ? (final_norm != "true" && final_norm != "false") : !final_norm.empty()) return false;
+        final_out_norm_ = final_norm == "true";
         const auto integer = [&file](J::View key, std::size_t& v) {
             return J::number(J::member(file.header, key), v);
         };
@@ -333,7 +339,7 @@ public:
         if (!integer("version", version) || version != 1 || !integer("capacity", cols_) ||
             !integer("width", width_) || !integer("inner", inner_) || !integer("heads", heads_) ||
             !integer("in_slot", in) || !integer("out_slot", out) || !integer("conv_taps", taps) ||
-            cols_ == 0 || cols_ > MaxCols || width_ == 0 || width_ > MaxWidth || width_ % 8 != 0 ||
+            cols_ == 0 || cols_ > MaxCols || width_ == 0 || width_ > MaxWidth || width_ % (canonical_ ? 4 : 8) != 0 ||
             inner_ < width_ || inner_ > MaxInner || heads_ == 0 || heads_ > MaxHeads ||
             width_ % heads_ != 0 || width_ / heads_ > MaxHeadDim || in != cols_ || out != cols_ || taps != 4)
             return false;
@@ -350,9 +356,11 @@ public:
         modulatory_ = modulation == "true";
         feedback_ = feedback == "true";
         basal_prenorm_highway_ = highway == "true";
+        if (canonical_ && (!basal_prenorm_highway_ || modulatory_ || residual_)) return false;
 
         const auto count = cols_ + 1;
         std::array<std::uint8_t, MaxCols> alive{}, kind{};
+        std::array<std::uint8_t, 2 * MaxCols> branches{};
         std::array<std::uint8_t, (MaxCols + 1) * (MaxCols + 1)> mask{}, apical{};
         std::array<std::uint8_t, (MaxCols + 1) * (MaxCols + 1)> basal{}, cross{};
         std::array<std::int32_t, MaxCols + 1> carry_offsets{};
@@ -379,14 +387,20 @@ public:
         if (file.v4 && (!integer("alignment", alignment) || alignment != 64 ||
             !file.array("edge_basal_mask", "|u1", {count, count}, basal.data()) ||
             !file.array("edge_cross_stream_mask", "|u1", {count, count}, cross.data()))) return false;
+        if (canonical_ && !file.array("branch_active", "|u1", {cols_, 2}, branches.data())) return false;
+        if constexpr (CanonicalStorage) {
+            if (final_out_norm_ && !file.array("out_norm.weight", "<f4", {width_}, canonical_weights_.out_norm.data()))
+                return false;
+        }
         detail::pack_linear<MaxInner>(query_.data(), 4, width_);
 
         std::int32_t prior = -1;
         bool ended = false;
         online_ = OnlineConfig{};
         for (std::size_t d = 0; d < cols_; ++d) {
-            if ((kind[d] != 1 && kind[d] != 2) || alive[d] > 1 || generation[d] < 0 ||
-                !fraction(col_admission[d]) || carry_offsets[d] != static_cast<std::int32_t>(d * 2))
+            if ((canonical_ ? kind[d] != 3 : (kind[d] != 1 && kind[d] != 2)) ||
+                branches[2 * d] > 1 || branches[2 * d + 1] > 1 || alive[d] > 1 || generation[d] < 0 ||
+                !fraction(col_admission[d]) || carry_offsets[d] != static_cast<std::int32_t>(d * (canonical_ ? 3 : 2)))
                 return false;
             if (schedule[d] == -1) ended = true;
             else {
@@ -400,12 +414,18 @@ public:
             col.generation = static_cast<std::uint64_t>(generation[d]);
             col.life = new_life(col_admission[d]);
             col.apical_scale = std::tanh(scale[d]);
-            if (!load_column(file, d)) return false;
-            col.macs = 3 * width_ * inner_ + 4 * width_ + (col.kind == 1
-                ? 5 * width_ * width_ + 2 * heads_ * width_ + 3 * heads_ * dim_ * dim_
-                : 6 * width_ * width_);
+            if (!load_column(file, d, branches[2 * d] != 0, branches[2 * d + 1] != 0)) return false;
+            const auto gru_macs = 6 * width_ * width_;
+            const auto delta_macs = 5 * width_ * width_ + 2 * heads_ * width_ + 3 * heads_ * dim_ * dim_;
+            col.macs = 3 * width_ * inner_;
+            if (canonical_) {
+                if (branches[2 * d]) col.macs += gru_macs;
+                if (branches[2 * d + 1]) col.macs += delta_macs + 4 * width_;
+            } else {
+                col.macs += 4 * width_ + (col.kind == 1 ? delta_macs : gru_macs);
+            }
         }
-        if (carry_offsets[cols_] != static_cast<std::int32_t>(2 * cols_)) return false;
+        if (carry_offsets[cols_] != static_cast<std::int32_t>(cols_ * (canonical_ ? 3 : 2))) return false;
 
         for (std::size_t d = 0; d <= cols_; ++d) {
             for (std::size_t s = 0; s <= cols_; ++s) {
@@ -419,7 +439,7 @@ public:
                 }
                 if (mask[i] > 1 || apical[i] > 1 || !fraction(edge_admission[i]) ||
                     (!mask[i] && apical[i]) || (mask[i] && s == cols_ && d == cols_) ||
-                    (mask[i] && !feedback_ && normal_delay) ||
+                    (mask[i] && normal_delay && (!feedback_ || (canonical_ && s == d))) ||
                     (apical[i] && (s == cols_ || d == cols_)) ||
                     (mask[i] && ((!modulatory_ && bool(apical[i]) != normal_delay) ||
                                  (normal_delay && !apical[i])))) return false;
@@ -588,6 +608,17 @@ private:
         std::uint8_t kind = 0, head = 0;
         bool alive = false;
     };
+    struct alignas(64) CanonicalWeights {
+        alignas(64) std::array<float, 3 * MaxWidth * MaxWidth> qkv{}, delta_out{};
+        Vector gru_norm{}, mem_scale{};
+        float gru_gate = 0.f, delta_gate = 0.f;
+        bool gru_active = false, delta_active = false;
+    };
+    struct CanonicalBank {
+        std::array<CanonicalWeights, MaxCols> columns{};
+        Vector out_norm{};
+    };
+    struct EmptyBank {};
     struct Edge {
         Vector gain{};
         std::array<float, 4> key{};
@@ -602,6 +633,7 @@ private:
     };
 
     std::array<Column, MaxCols> columns_{};
+    [[no_unique_address]] std::conditional_t<CanonicalStorage, CanonicalBank, EmptyBank> canonical_weights_{};
     std::array<std::array<Edge, slots>, slots> edges_{};
     std::array<std::array<Row, 2>, slots> routes_{};
     std::array<std::array<float, slots>, slots> used_weight_{};
@@ -617,7 +649,7 @@ private:
     std::size_t cols_ = 0, width_ = 0, inner_ = 0, heads_ = 0, dim_ = 0;
     std::uint32_t novelty_ = 0;
     bool loaded_ = false, residual_ = false, modulatory_ = false, feedback_ = false, adapted_ = false;
-    bool basal_prenorm_highway_ = false;
+    bool basal_prenorm_highway_ = false, canonical_ = false, final_out_norm_ = false;
 
     static bool fraction(float x) noexcept { return x >= 0.f && x <= 1.f; }
     static float retention(const Curve& c) noexcept {
@@ -640,7 +672,7 @@ private:
         if (curve.age == 0) curve.stability = static_cast<float>(config.probation_ticks);
     }
 
-    bool load_column(const detail::Export& file, std::size_t d) noexcept {
+    bool load_column(const detail::Export& file, std::size_t d, bool gru_active, bool delta_active) noexcept {
         auto& c = columns_[d];
         const auto w = width_;
         const auto f = inner_;
@@ -655,29 +687,49 @@ private:
             detail::pack_linear<MaxInner>(out, rows, cols);
             return true;
         };
-        std::array<float, 4 * MaxWidth> conv{};
-        if (!get("norm.weight", {w}, c.norm.data()) || !get("ff_norm.weight", {w}, c.ff_norm.data()) ||
-            !get("conv", {w, 4}, conv.data()) || !matrix("ff.up.weight", 2 * f, w, c.ff.data()) ||
+        if (!get("ff_norm.weight", {w}, c.ff_norm.data()) || !matrix("ff.up.weight", 2 * f, w, c.ff.data()) ||
             !matrix("ff.down.weight", w, f, c.ff.data() + 2 * f * w)) return false;
-        for (std::size_t t = 0; t < 4; ++t)
-            for (std::size_t i = 0; i < w; ++i) c.conv[t][i] = conv[i * 4 + t];
-        if (c.kind == 1) {
-            return matrix("qkv.weight", 3 * w, w, c.x_proj.data()) &&
-                   matrix("out.weight", w, w, c.h_proj.data()) &&
-                   matrix("out_gate.weight", w, w, c.h_proj.data() + w * w) &&
-                   matrix("gates.weight", 2 * heads_, w, c.h_proj.data() + 2 * w * w) &&
+        const auto load_conv = [&] {
+            std::array<float, 4 * MaxWidth> conv{};
+            if (!get("norm.weight", {w}, c.norm.data()) || !get("conv", {w, 4}, conv.data())) return false;
+            for (std::size_t t = 0; t < 4; ++t)
+                for (std::size_t i = 0; i < w; ++i) c.conv[t][i] = conv[i * 4 + t];
+            return true;
+        };
+        const auto load_delta = [&](float* qkv, float* out) {
+            return matrix("qkv.weight", 3 * w, w, qkv) &&
+                   matrix("out.weight", w, w, out) &&
+                   matrix("out_gate.weight", w, w, out + w * w) &&
+                   matrix("gates.weight", 2 * heads_, w, out + 2 * w * w) &&
                    get("gates.bias", {2 * heads_}, c.gates_bias.data());
+        };
+        const auto load_gru = [&] {
+            return matrix("gru.weight_ih_l0", 3 * w, w, c.x_proj.data()) &&
+                   matrix("gru.weight_hh_l0", 3 * w, w, c.h_proj.data()) &&
+                   get("gru.bias_ih_l0", {3 * w}, c.x_bias.data()) &&
+                   get("gru.bias_hh_l0", {3 * w}, c.h_bias.data());
+        };
+        if constexpr (CanonicalStorage) {
+            if (c.kind == 3) {
+                auto& weights = canonical_weights_.columns[d];
+                weights.gru_active = gru_active;
+                weights.delta_active = delta_active;
+                if (!get("gru_gate", {1}, &weights.gru_gate) || !get("delta_gate", {1}, &weights.delta_gate) ||
+                    !fraction(weights.gru_gate) || !fraction(weights.delta_gate) ||
+                    (!gru_active && weights.gru_gate != 0.f) || (!delta_active && weights.delta_gate != 0.f))
+                    return false;
+                return (!gru_active || (get("gru_norm.weight", {w}, weights.gru_norm.data()) && load_gru())) &&
+                       (!delta_active || (get("mem_scale", {w}, weights.mem_scale.data()) && load_conv() &&
+                                          load_delta(weights.qkv.data(), weights.delta_out.data())));
+            }
         }
-        return matrix("gru.weight_ih_l0", 3 * w, w, c.x_proj.data()) &&
-               matrix("gru.weight_hh_l0", 3 * w, w, c.h_proj.data()) &&
-               get("gru.bias_ih_l0", {3 * w}, c.x_bias.data()) &&
-               get("gru.bias_hh_l0", {3 * w}, c.h_bias.data());
+        return load_conv() && (c.kind == 1 ? load_delta(c.x_proj.data(), c.h_proj.data()) : load_gru());
     }
 
     void clear_column(std::size_t d) noexcept {
         auto& c = columns_[d];
-        if (c.kind == 1) c.matrix.fill(0.f);
-        else c.hidden.fill(0.f);
+        if (c.kind != 2) c.matrix.fill(0.f);
+        if (c.kind != 1) c.hidden.fill(0.f);
         for (auto& tail : c.history) tail.fill(0.f);
         c.head = 0;
     }
@@ -806,6 +858,7 @@ private:
         detail::rms(source_.data(), x, width_, 1e-6f);
         std::array<float, 4> q{};
         detail::linear(q.data(), query_.data(), source_.data(), 4, width_);
+        if (canonical_) std::copy_n(x, width_, source_.data());
         tick_cost_.total_macs += 4 * width_;
         for (std::size_t d = 0; d < cols_; ++d) {
             if (!needed_[d]) continue;
@@ -814,7 +867,7 @@ private:
             if (routes_[d][true].products != 0) {
                 Vector apical{};
                 if (mix(d, true, q, apical)) {
-                    detail::rms(apical.data(), apical.data(), width_, 1.f);
+                    if (!canonical_) detail::rms(apical.data(), apical.data(), width_, 1.f);
                     const auto scale = columns_[d].apical_scale;
                     for (std::size_t j = 0; j < width_; ++j) u[j] += scale * apical[j];
                     ++tick_cost_.apical_rows;
@@ -827,15 +880,18 @@ private:
         }
         raw_output_.fill(0.f);
         mix(cols_, false, q, raw_output_);
+        if constexpr (CanonicalStorage) {
+            if (final_out_norm_)
+                detail::rms(raw_output_.data(), raw_output_.data(), width_, 1e-6f, canonical_weights_.out_norm.data());
+        }
         for (std::size_t j = 0; j < width_; ++j) {
             if (residual_) raw_output_[j] += x[j];
             output_[j] = adapted_ ? raw_output_[j] * readout_scale_[j] + readout_bias_[j] : raw_output_[j];
         }
     }
 
-    void run_column(std::size_t d, Vector& u) noexcept {
-        auto& c = columns_[d];
-        Vector normalized{}, z{};
+    void convolution(Column& c, const Vector& u, Vector& z) noexcept {
+        Vector normalized{};
         const auto w = width_;
         detail::rms(normalized.data(), u.data(), w, 1e-6f, c.norm.data());
         const auto& a = c.history[c.head];
@@ -847,8 +903,29 @@ private:
         }
         c.history[c.head] = normalized;
         c.head = (c.head + 1) % 3;
-        if (c.kind == 1) delta(c, z, u);
-        else gru(c, z, u);
+    }
+
+    void run_column(std::size_t d, Vector& u) noexcept {
+        auto& c = columns_[d];
+        Vector normalized{}, z{};
+        const auto w = width_;
+        if (c.kind == 3) {
+            if constexpr (CanonicalStorage) {
+                const auto& weights = canonical_weights_.columns[d];
+                if (weights.gru_active) {
+                    detail::rms(z.data(), u.data(), w, 1e-6f, weights.gru_norm.data());
+                    gru(c, z, u, weights.gru_gate);
+                }
+                if (weights.delta_active) {
+                    convolution(c, u, z);
+                    delta(c, z, u, weights.qkv.data(), weights.delta_out.data(), &weights);
+                }
+            }
+        } else {
+            convolution(c, u, z);
+            if (c.kind == 1) delta(c, z, u, c.x_proj.data(), c.h_proj.data());
+            else gru(c, z, u);
+        }
         detail::rms(normalized.data(), u.data(), w, 1e-6f, c.ff_norm.data());
         std::array<float, 2 * MaxInner> hidden{};
         detail::linear(hidden.data(), c.ff.data(), normalized.data(), 2 * inner_, w);
@@ -859,13 +936,14 @@ private:
         else detail::rms(current_[d].data(), u.data(), w, 1e-6f);
     }
 
-    void delta(Column& c, const Vector& z, Vector& u) noexcept {
+    void delta(Column& c, const Vector& z, Vector& u, const float* qkv_weight, const float* out_weight,
+               const CanonicalWeights* weights = nullptr) noexcept {
         const auto w = width_;
         std::array<float, 3 * MaxWidth> qkv{};
         std::array<float, 2 * MaxHeads> gates{};
         Vector read{}, gate{}, out{};
-        detail::linear(qkv.data(), c.x_proj.data(), z.data(), 3 * w, w);
-        detail::linear(gates.data(), c.h_proj.data() + 2 * w * w, z.data(), 2 * heads_, w,
+        detail::linear(qkv.data(), qkv_weight, z.data(), 3 * w, w);
+        detail::linear(gates.data(), out_weight + 2 * w * w, z.data(), 2 * heads_, w,
                        c.gates_bias.data());
         for (std::size_t h = 0; h < heads_; ++h) {
             auto* q = qkv.data() + h * dim_;
@@ -894,13 +972,17 @@ private:
             auto* head_read = read.data() + h * dim_;
             detail::rms(head_read, head_read, dim_, 1.f);
         }
-        detail::linear(gate.data(), c.h_proj.data() + w * w, z.data(), w, w);
+        detail::linear(gate.data(), out_weight + w * w, z.data(), w, w);
         for (std::size_t j = 0; j < w; ++j) read[j] *= detail::silu(gate[j]);
-        detail::linear(out.data(), c.h_proj.data(), read.data(), w, w);
-        for (std::size_t j = 0; j < w; ++j) u[j] += out[j];
+        detail::linear(out.data(), out_weight, read.data(), w, w);
+        if (weights != nullptr) {
+            for (std::size_t j = 0; j < w; ++j) u[j] += weights->delta_gate * (weights->mem_scale[j] * out[j]);
+        } else {
+            for (std::size_t j = 0; j < w; ++j) u[j] += out[j];
+        }
     }
 
-    void gru(Column& c, const Vector& z, Vector& u) noexcept {
+    void gru(Column& c, const Vector& z, Vector& u, float gate = 1.f) noexcept {
         const auto w = width_;
         std::array<float, 3 * MaxWidth> x{}, h{};
         detail::linear(x.data(), c.x_proj.data(), z.data(), 3 * w, w, c.x_bias.data());
@@ -910,7 +992,7 @@ private:
             const auto keep = detail::sigmoid(x[w + j] + h[w + j]);
             const auto proposal = std::tanh(x[2 * w + j] + r * h[2 * w + j]);
             c.hidden[j] = proposal + keep * (c.hidden[j] - proposal);
-            u[j] += c.hidden[j];
+            u[j] += gate * c.hidden[j];
         }
     }
 
