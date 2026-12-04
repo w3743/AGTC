@@ -249,7 +249,7 @@ RK3588 实板验收待完成。
 - [端侧运行时审计](../runs/neurograph_rk3588_edge/rk3588_audit.json) c3ae522d41b9e02c0551cc2bc6a9116ca5c788c73f34526ada3ee049c050f1de
 - [硅基税配对实验](../runs/neurograph_rk3588_edge/silicon_cost_full_summary.json) 3b50f04567275dd19bdd0dd15eedc03c5b35db8681a5adffa9adc6ad141151dc
 - [存档运动核心巡游](../runs/neurograph_control_online/benchmark_summary.json) 8969bdccee88b82d21d7a06a33565c27b5649d05e481b763a24bcf8a0cfa3979
-- [四代原生回放](../runs/neurograph_control_online/rk3588_v4_closure.json) 13d1eab9f8e7c888b67baf161313741fdfc64ad6a40b4b2846059b8528232c93
+- 四代原生回放（本地非受控归档 `runs/neurograph_control_online/rk3588_v4_closure.json`，SHA-256 `13d1eab9f8e7c888b67baf161313741fdfc64ad6a40b4b2846059b8528232c93`）
 - [视觉流对照](vision_cifar10.json) 5960d091e6085006d1a71aa85ed9cd922a38a0f0558e81bfdcd473d1f59b4f47
 - [五代第一阶段](../runs/neurograph_v5/v5_stage1_summary.json) 8c804d696b6957f3b2483ae87fda581dd7985d6f0971721544a6299841b070dd
 - [九代证据 A4](../runs/neurograph_v9/A4.json) bc7df1e6f7632f88d4d3ae7ea8839bb101d0b6ee38a92015f615180c117cbb42
