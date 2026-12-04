@@ -1,47 +1,49 @@
-# Architecture decision for `brain/main`
+# 架构决策总览（`brain/main`）
 
-**`brain/main` currently maintains two clearly scoped tracks at `arch/omnitopo-v1.0`:**
-1. **Onboard C++20 Candidate (`FreeTopo v1.1 + MemoryCurve v2`, `freetopo_v1/`)**: Single-header, zero-dependency C++20 runtime (`220,680` bytes static, zero heap allocations, `3.9–4.1 µs` desktop ARM64 p50) combining PredCode, full-15D Entmax-1.5, floored softsign MGU, joint context routing, robust Diag-RLS, optional Delta-Slot, and opt-in MemoryCurve v2 verified spacing apoptosis (`ApoptosisPolicy::None` stays bit-exact with v1.0). [Runtime scorecard](freetopo_v1/README.md) · [MemoryCurve v2 report](runs/memory_curve_apoptosis_v2/README.md)
-2. **Public-Benchmark Research Flagship (`OmniTopo v1`, `runs/omnitopo_v1/`)**: Unified hybrid backbone (selective SSM + 4-tap causal conv + 64-token relative-bias causal attention + SwiGLU FFN) + zero-distortion `BypassGuard` (`0.0000` clean RMSE) + zero-jump self-expanding residual adapters (`+16–18%` params/regime) + 343-param sensorimotor forward-model NNLS superposition (`Base + sum(alpha_b * Delta_b)`). Offline PyTorch research; C++20 port pending. [OmniTopo v1 report](runs/omnitopo_v1/README.md) · [Evolution chart](runs/omnitopo_v1/model_evolution_comparison.png)
+本仓库脑区网络研究线已完成多仓合一，统一收敛至主仓 `C:\pinoeer\AGTC` 的 `brain/main` 分支。当前明确维护三条经完整实测验证的核心技术轨道与历史里程碑：
 
-Historical exploration branches and superseded runs were pruned from the `brain/main` working tree to keep the workspace lean; all prior states remain preserved verbatim in Git history (`brain/archive-milestones`, `arch/freetopo-v1.0`, `arch/freetopo-v1.1`, and merge commit `5a2b287a`).
+---
 
-| Exploration | Merged tip | Merge commit |
-| --- | --- | --- |
-| `brain/exp-adversarial-stress` | `50ef34ce` | `b0470ddc20be1d76e7fa2e4f20cd17e7a0f6f71a` |
-| `brain/exp-diff-routing` | `3feacbd5` | `41e9efc61b1e2118247005786e7723175d1dc9b4` |
-| `brain/exp-preddelta-fair` | `1fd63260` | `6adf637de6cb8573a6575b4b323a5c4649bc4022` |
-| `brain/exp-memory-curve-apoptosis` | `3340b2e3` | `964bccee` |
-| `brain/exp-omnitopo-hybrid-expand` | `31054465` | `5a2b287a` |
+## 一、单区通用标杆冠军：`NeuroGraph v8.5`（8/8 `OrthoBench v1` 榜首）
 
-## Integrated acceptance evidence
+- **定位**：当前全库 8/8 `OrthoBench v1` 正交基准综合排名第 1 的单区皮层微柱基准架构，具备完整的 PyTorch 训练验证与 ARM64 C++20 零动态分配运行时对照。
+- **核心实测**：
+  - **OrthoBench v1 8/8 几何均值**：**78.13**（五维子榜 **87.90**）；`A4 L128 = 100.00% ± 0.00%`、`Parity = 100%`、`MQAR-256 = 83.75%`、`SpeechCommands-v2 = 95.12% / 57.96%`、`Patch-CIFAR-10 = 79.19%`、`ETTm1 = 0.3928 / 0.5072`、`LunarLander-v3 = 225.89 ± 13.88`（历史最高）、`4-Regime Tour = 100.92`。
+  - **实枝剪枝与原生一致性**：在 `ETTm1` 与 `CIFAR` 上自动将 3/3 支路剪枝至 `Delta=0`（视觉推理延时 `-40.4%`）；ARM64 C++20 `6/6` 等价通过（最大偏差 `5.96e-6`，20 万拍零堆分配，平均 p50 `16.87 µs`）。
+- **报告与源码**：[NeuroGraph v8.5 报告](runs/neurograph_v85/README.md) · [OrthoBench v1 总榜](ortho_bench/README.md)（标签 `milestone/neurograph-v85`）
 
-| Gate | Local N1X result |
-| --- | --- |
-| C++20 and numerical gates | GCC 15.2 compiled under `-O3 -march=native -ffp-contract=off -Wall -Wextra -Werror`. All 30 main parity cases passed, with maximum FP32 error `9.54e-7`. Exact support, Entmax gradcheck, DevGrow, recruitment, bounded state, damaged files, delayed-ticket handling, and Delta retention and overwrite passed. The hot-path probe recorded zero allocations across 421,440 calls. |
-| Nominal and strict OOD, seeds 0–2 | Nominal 100.00% recall and 0.01902 RMSE. OOD 88.84% and 0.04355, against Adv at 88.45% and 0.05111. Both three-seed targets pass. Seed 1 reaches 86.25% recall and seed 2 reaches 0.04826 RMSE. |
-| Adversarial F3, seeds 0–2 | Early-return recall is 93.20% in Suite I and 86.64% in Suite II. Both three-seed targets pass with 20% physical and 50% query-label sampling. Suite II seed 0 reaches 81.27%. Each run recruits 16 → 20 → 24 → 28 → 32, with 90/90 frozen portfolios preserved. All 15 fast columns are reached and the smallest measured native support ≤2 share is 99.20%. |
-| Sparse-label sensitivity | At 20% query-label sampling, the same delay and corruption yield 82.15% and 77.24% early-return recall. Both recall gates miss at this rate. Adv also misses, at 83.36% and 79.67%. |
-| RouteAB return transfer | On the original three RouteAB streams and three independent streams, v1.0 early-return RMSE was 0.17924 and 0.15209, compared with 0.09963 and 0.09051 for v7. Five of six runs exhausted or misallocated the available groups before obtaining the intended one-to-one context mapping. |
-| Native timing | Pinned, shuffled ARM64 sweeps measured 3.9 µs `step()` p50 at all five capacities and 4.0–4.1 µs `step_and_learn()` p50, within the 4.3 µs desktop budget. WSL maxima reached 2.50 ms and 14.97 ms respectively. |
-| Causal evidence | Directional fast/slow double dissociation passed in 3/3 nominal and 3/3 glare seeds. The 4,096-draw Holm audit found projection alignment in 3/3 seeds and modality alignment in 1/3. |
-| MemoryCurve v2 apoptosis | Opt-in via `configure_apoptosis`; `None` stays bit-exact over 1,185,037 ticks. Nine-regime F2/F3 first acquisition `82.13% / 76.02%`, early final tour `80.61% / 71.52%`, rare expert survived `6/6` (`100.0% / 93.94%`), obsolete false boosts `46 -> 0`, Strict OOD `88.84% / 0.04355` and Adv I/II F3 `93.20% / 86.64%` held with 0 deaths. `130/130` exact `0.0` death-tick jumps, `12/12` stale-generation tickets rejected, `0` allocs in `6,117,836` calls, `220,680` bytes static footprint, ARM64 p50/p99 overhead `<= +0.10 / +0.20 µs` (WSL p95 jitter `+1.60 µs` open). |
-| OmniTopo v1 (public benchmarks + 10× scaling) | 1× (~58K): RepeatPrevious `0.976`, CartPole `0.872 / 0.778` (guarded), Lunar `166.61`, **4-regime tour `98.80` (NNLS) / `102.66` (argmax) #1 overall** (vs Transformer `81.28`, Mamba `59.30`, GRU `-5.83`), **unseen gravity+crosswind zero-shot superposition `122.64` #1 overall** (`+22.83` vs hard argmax `99.81`). 10× (~563K): Lunar nominal **`223.75` (`+57.14`)**, beating 10× Transformer (`198.08`) and 10× Mamba (`191.96`); tour `103.43 / 115.26`. Adapter birth jump exact `0.0`, frozen blocks `512/512` bitwise preserved, `BypassGuard` `0.0000` clean RMSE on nominal and random probes. Offline PyTorch; C++20 port & RK3588 validation pending. |
+---
 
-See the [full scorecard and methods](freetopo_v1/README.md), [quality and comparator evidence](freetopo_v1/evidence/quality_summary.json), [parity](freetopo_v1/evidence/parity.json), [timing](freetopo_v1/evidence/timing_summary.json), and [causal audit](freetopo_v1/evidence/causal_audit.json).
+## 二、极简统一研究主线：`NeuroField`（当前推进至 `v4`，下阶段 `v5`）
 
-## Disposition of the four exploration questions
+- **定位**：面向“更少结构限制、零任务特判、极简统一骨干”的开创性架构探索——拆除了 `GRU + Delta + SwiGLU` 分叉、`C3→C1` 反馈特例、剪枝阈值与 `MotorCore` 专属分支，用单一方程（`READ → THINK → WRITE` 非线性快权重柱 + 多槽活体工作空间）统一覆盖符号、联想、视觉、时序与连续控制。
+- **核心实测**：
+  - **[NeuroField v4](runs/neurofield_v4/README.md)**（125 行核心模型，标签 `milestone/neurofield-v4`）：五维同预算几何均值 **81.54（第 2/10，仅次于 NeuroGraph v8.5）**，完整压制 `AxiomV3 (70.61)`、`GRU (32.96)`、`Mamba (22.42)`、`DeltaNet / Transformer (0.00)`；FP32 数值与全参数梯度门禁 `5/5` 通过（误差 `≤ 4.77e-7`）。
+  - 各历史极值锚点已明确：`v1` 实现 `MQAR-256 = 99.98%`（快 `6×`）、`v2` 实现 `Patch-CIFAR-10 = 77.88%`、`v3` 实现 `ETTm1 = 0.3809 / 0.4784`、`v3.5` 实现 `LunarLander-v3 = 199.66` 与 `A4 L128 = 100.00%`（仅 `13.94s`，快 `v8.5` 达 `10.47×`）。
+- **下一步聚焦（`NeuroField v5`）**：针对性解除 `mem_scale / down / layer_scale` 三重衰减，并为 4 槽工作空间引入多时间尺度门控积分与 2 波批处理，目标直接反超 `NeuroGraph v8.5` 登顶全库第 1。
 
-1. **Adversarial identifiability and feedback.** Joint routing passed the three-seed Adv lifetime targets and the bank isolation checks. The cue-only and residual-only interventions in Suite II lowered F3 recall to about 54%. The residual-only Suite I result is about chance. Label-rate sensitivity, per-seed failures, and transfer across acquisition schedules remain open. [Adv experiment](runs/edge_adversarial_v1/README.md)
-2. **Timescales from a symmetric prior.** The Adv symmetry work passed nominal and glare dissociation in 3/3 seeds among reliably active columns and 2/3 at each global timescale extreme. The v1.0 lane interventions use the fitted slow-column prior. Prior-free emergence across all columns remains open. [Symmetry results](runs/edge_adversarial_v1/symmetry_summary.json)
-3. **Fair supervision and exact-anchor OOD.** PredDelta v3 completed the matched- and zero-auxiliary experiments and retained all three frozen groups in both protocols. FreeTopo v1.0 integrates the isolated explicit Delta slot and verifies exact retention and overwrite. Learned event and key discovery in the integrated v1.0 runtime has no validation result. [PredDelta v3 experiment](runs/arch_select_v3/README.md)
-4. **Differentiable routing and selective recurrence.** The integrated Entmax and bounded MGU pass exact support, gradient, FP32, state, OOD aggregate, and median timing gates. The v7 and v8 experiments each missed promotion gates. Integrated RouteAB return transfer remains below both. [RouteAB v7](runs/diff_routing_v7/README.md) · [RouteAB v8](runs/diff_routing_v8/README.md)
+---
 
-## Remaining RK3588 acceptance gates
+## 三、多脑区零标签自组织主线：`Scale-16 v4` 与 `NeuroField-Scale16`
 
-The results were measured offline on local WSL2 desktop ARM64 and RTX Spark N1X. RK3588 hardware and vehicle acceptance are pending. The runtime is C++20 with standard library dependencies. PyTorch, CUDA, training, export, and evaluation orchestration stay on the development host.
+- **定位**：验证 16 柱皮层阵列如何在**完全无模态标签**的 4 模态混流训练下自发涌现功能专化脑区，并实现稀疏算力帕累托反超。
+- **核心实测**：
+  - **[Scale-16 v4（预测误差 Sinkhorn 丘脑竞争）](runs/neurograph_scale16_v4/README.md)**（标签 `milestone/scale16-v4`）：仅用 `25%` 激活算力（161K，与 `Dense-4` 相同），综合得分 **1.681** 反超 4 倍算力的 `Dense-16 (1.622)`；零标签脑区专化 **`NMI = 0.9997 / 0.9997 / 0.9991`**（`4/4` 近独占、0 死区），无边界流式切换锁定 **`192/192 (100%)`**。
+  - **[NeuroField-Scale16](runs/neurofield_scale16/README.md)**（标签 `milestone/neurofield-scale16`）：将 `NeuroField` 并入 Sinkhorn 丘脑竞争，在 RTX 5070 Ti 上比 `Scale-16 v4` 提速 **3.75 倍**（`5.7 分钟/种子`），种子 1 达到严格满分 **`1.0000 NMI`**，`4/4` 全面击败同算力稠密基线（综合分 `1.806`）。
 
-- Record the exact target hardware, operating system, CPU placement, compiler and flags, linked dependencies, and weight and executable hashes. Define sensor, event, feedback timing, and recovery contracts for deployment.
-- Establish actual control period and deadlines, end-to-end and tail latency, jitter and throughput limits, memory budget, power and thermal limits. Establish a defensible worst-case bound for each real-time path.
-- Run numerical and fault-response regression on the target. Compare a recorded board baseline and the candidate under nominal, peak, sustained, sensor-fault, sparse and delayed feedback, overload, and recovery workloads. Preserve raw samples, frequencies, temperatures, power, contention, and measurement overhead.
-- Validate independent safe-stop behavior, failure isolation, and restart under the deployed vehicle configuration before accepting the runtime for vehicle use. [Repository requirements](../../AGENTS.md) · [Porting checklist](freetopo_v1/README.md#rk3588-acceptance)
+---
+
+## 四、已归档早期里程碑（只读证据留存）
+
+| 里程碑 | 核心贡献 | 交付报告 |
+|---|---|---|
+| **FreeTopo v1.1 + MemoryCurve v2** | C++20 零分配轻量片上生命周期运行时（220,680 字节静态内存，桌面 ARM64 p50 `3.9–4.1 µs`）与间距复习凋亡门控 | [freetopo_v1/README.md](freetopo_v1/README.md) · [memory_curve_apoptosis_v2/README.md](runs/memory_curve_apoptosis_v2/README.md) |
+| **OmniTopo v1** | 选择性 SSM + 因果卷积 + 相对偏置注意力混合骨干与无扰 `BypassGuard` / NNLS 动力学叠加 | [runs/omnitopo_v1/README.md](runs/omnitopo_v1/README.md) |
+
+---
+
+## 五、部署与车端验收边界（[AGENTS.md](../../AGENTS.md)）
+
+- 当前所有研究结果均源自**离线模型架构验证**（开发环境：本地 WSL2 ARM64 + NVIDIA RTX Spark N1X 与远程 NVIDIA RTX 5070 Ti）。
+- 模型设计始终保持规整静态张量、无动态分支与零运行时脚本胶水依赖，以兼容未来面向 RK3588 的 C++ / Rust 原生车端推理与实时控制部署。
+- **RK3588 实板验收待完成**：目标控制周期、截止时间、尾延迟/抖动上界、内存/功耗/热降频基线、真实传感器故障与独立安全停驱验证均待上车阶段补齐。

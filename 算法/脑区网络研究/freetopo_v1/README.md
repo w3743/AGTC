@@ -17,7 +17,7 @@ The three seed fits each ran 640 AdamW steps with batch size 24 and 3,072 nomina
 | RouteAB v7, published v5 fit with 45% floor at inference | 100.00% / 0.01861 | 88.92% / 0.04365 | — | — |
 | RouteAB v7 runtime, FreeTopo fit with 45% floor during training | 100.00% / 0.01902 | 89.00% / 0.04355 | — | — |
 
-The v7 OOD rows use the RouteAB readout and differ from the integrated Adv readout. The Adv F3 columns measure the first 20% of each feedback-free return, macro-averaged over regimes and seeds. FreeTopo improves strict OOD RMSE by 14.8% relative to Adv. It loses 0.67 percentage points of Suite I F3 recall and raises Suite II F3 tracking RMSE by 5.1% relative to Adv. With nonzero faulty camera input, in-fault recall was 100.00% in glare, 69.10% in mud, and 100.00% in freeze. The freeze estimate uses 64 queries with qualifying writes and observations. [Published RouteAB v7 protocol](../runs/diff_routing_v7/README.md)
+The v7 OOD rows use the RouteAB readout and differ from the integrated Adv readout. The Adv F3 columns measure the first 20% of each feedback-free return, macro-averaged over regimes and seeds. FreeTopo improves strict OOD RMSE by 14.8% relative to Adv. It loses 0.67 percentage points of Suite I F3 recall and raises Suite II F3 tracking RMSE by 5.1% relative to Adv. With nonzero faulty camera input, in-fault recall was 100.00% in glare, 69.10% in mud, and 100.00% in freeze. The freeze estimate uses 64 queries with qualifying writes and observations. Published RouteAB v7 protocol (archived in Git history at commit `3feacbd5` / `brain/archive-milestones`).
 
 | FreeTopo early-return cohort | F1 | F2 | F3 |
 | --- | ---: | ---: | ---: |
@@ -32,7 +32,7 @@ F1 gives clean per-tick physical and per-query class feedback. F2 delivers 20% o
 | 1 | 86.25% / 0.04306 | 94.55% | 89.39% |
 | 2 | 90.61% / 0.04826 | 94.70% | 89.24% |
 
-The aggregate thresholds of 88% OOD recall, 0.048 OOD RMSE, and 90% / 84% F3 recall pass. Seed 1 misses the individual OOD recall threshold. Seed 2 misses the individual OOD RMSE threshold. Seed 0 misses the individual Suite II F3 threshold. In Suite I, residual-only F3 recall was 21.16%, consistent with the published physical classifier's chance-level result. In Suite II, restricting the same runtime to cues or residuals lowered mean F3 recall to 54.41% or 54.39%, respectively. [Adv physical identifiability audit](../runs/edge_adversarial_v1/physical_audit.json)
+The aggregate thresholds of 88% OOD recall, 0.048 OOD RMSE, and 90% / 84% F3 recall pass. Seed 1 misses the individual OOD recall threshold. Seed 2 misses the individual OOD RMSE threshold. Seed 0 misses the individual Suite II F3 threshold. In Suite I, residual-only F3 recall was 21.16%, consistent with the published physical classifier's chance-level result. In Suite II, restricting the same runtime to cues or residuals lowered mean F3 recall to 54.41% or 54.39%, respectively. Adv physical identifiability audit (archived in Git history at commit `50ef34ce` / `brain/archive-milestones`).
 
 An additional F3 replay reduced the query-label sampling rate from 50% to 20%, with the same 20% physical sampling, eight-tick delay, and 10% corruption. FreeTopo reached **82.15% / 0.01999** in Suite I and **77.24% / 0.03674** in Suite II. Adv reached **83.36% / 0.02191** and **79.67% / 0.03440**, respectively. FreeTopo retained all five banks in each run, with 19 of 30 banks freezing at the age cap. Both architectures miss both headline recall thresholds at this label rate. [20% label replay](evidence/f3_label20_summary.json)
 
@@ -131,7 +131,7 @@ From `freetopo_v1` in the research directory, use the local CUDA Python and cach
 ```bash
 PY=/opt/agtc-brain-cuda/bin/python
 RESEARCH='算法/脑区网络研究'
-ADV_WEIGHTS="/mnt/c/pinoeer/AGTC-wt-5070ti/$RESEARCH/.cache/edge_adversarial_v1/local_n1x/scale"
+ADV_WEIGHTS="/mnt/c/pinoeer/AGTC/$RESEARCH/.cache/edge_adversarial_v1/local_n1x/scale"
 ROUTE_RUNS="/mnt/c/pinoeer/AGTC-wt-n1x/$RESEARCH/runs"
 
 "$PY" freetopo_v1_model.py

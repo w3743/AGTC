@@ -40,7 +40,7 @@
 
 1. **阶段 A｜极速并筛（~12–15 分钟/轮）**：
    - **RTX 5070 Ti（`192.168.5.26`，`D:\agtc_runner`）**：运行重算力任务（`MQAR-256` + `Patch-CIFAR-10` + `ETTm1`，单种子 + 机制探针）；
-   - **本地 N1X（`C:\pinoeer\AGTC-wt-n1x`）**：同步运行轻算力与高方差任务（`A4` + `Parity` + `LunarLander-v3` 3 种子）；
+   - **本地 N1X（`C:\pinoeer\AGTC`）**：同步运行轻算力与高方差任务（`A4` + `Parity` + `LunarLander-v3` 3 种子）；
    - 未达全线晋级门槛（`MQAR ≥ 99%`、`CIFAR ≥ 78.5%`、`A4 = 100%`、`ETTm1 ≤ 0.385/0.480`、`LunarLander ≥ 205`）则立即定位复盘并快速迭代下一版，不浪费算力出全套正式报告。
 2. **阶段 B｜冠军正式验收（~25–30 分钟）**：
    - 仅阶段 A 全绿的候选架构，拆分为双卡并发补齐 3 种子（`0, 1, 2`）、FP32 数值与梯度门禁、中文报告与高清四联图，并记录提交 SHA 与对比基线。
@@ -49,7 +49,7 @@
 
 ## 四、目录与分支约定
 
-- **统一前沿分支**：`brain/frontier`（汇集 `NeuroGraph v8.5` + `Scale-16 v4` + `NeuroField v1–v4` + `NeuroField-Scale16`；新实验均从本分支切出短周期分支，达标后再合入）。
+- **统一主研分支**：`brain/main`（已合并 `AGTC-wt-5070ti`、`AGTC-wt-n1x`、`AGTC-wt-scale16` 与 `NeuroGraph v8.5` / `Scale-16 v4` / `NeuroField v1–v4` / `NeuroField-Scale16`；可复用离线缓存集中于 `C:\pinoeer\AGTC\.cache`）。
 - **活跃目录**：`runs/neurofield_*`、`runs/neurograph_scale16_v4`、`runs/neurograph_v85`、`ortho_bench/`。
 - **历史归档目录（只读保留证据，不分散精力修改）**：`runs/axiomnet_*`、`runs/diff_routing_*`、`runs/neurograph_v1..v7`、`runs/neurograph_v9`、`runs/omnitopo_v1`、`runs/thousand_brains_*`、`freetopo_v1/`。
 - **仓库卫生**：严禁提交 `.pt` / `.pth` / `.ckpt` / `.log` / 可执行文件及 `> 2 MB` JSON；图表统一 100% 中文 `Microsoft YaHei` 且以 `python -W error` 生成；Git 细节见 [GIT_WORKFLOW.md](GIT_WORKFLOW.md)。

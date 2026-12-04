@@ -45,7 +45,7 @@ Recall / physical RMSE, macro-averaged over visits and seeds. The first acquisit
 | Natural deaths / pressure evictions | 18 / 32 → 15 / 37 |
 | All spacing boosts | 108 → 41 |
 
-In F3 seed 0 the rare generation rose from \(S=12{,}000\) to 25,222 at tick 53,037. At tick 99,529 pressure retired the unboosted regime-4 bank. The rare generation reached \(S=69{,}871\) on the final visit. All four obsolete generations in that trace reached the consolidated floor and stayed at 12,000 until eviction. The two remaining regime-label discrepancies both boosted a recurring regime-8 bank three ticks after a switch to regime 6 in seed 0 (F2 and F3). The causal gate still saw agreement at that boundary, which is consistent with cue and innovation carryover. The obsolete-bank result covers this fixture and the tested seeds. [Per-generation events and paired scores](quality_summary.json) · [Per-visit recall and RMSE](lifetime_audit.json)
+In F3 seed 0 the rare generation rose from \(S=12{,}000\) to 25,222 at tick 53,037. At tick 99,529 pressure retired the unboosted regime-4 bank. The rare generation reached \(S=69{,}871\) on the final visit. All four obsolete generations in that trace reached the consolidated floor and stayed at 12,000 until eviction. The two remaining regime-label discrepancies both boosted a recurring regime-8 bank three ticks after a switch to regime 6 in seed 0 (F2 and F3). The causal gate still saw agreement at that boundary, which is consistent with cue and innovation carryover. The obsolete-bank result covers this fixture and the tested seeds. [Per-generation events and paired scores](quality_summary.json) · Per-visit recall and RMSE (archived at commit `e11f7f4e` / local `raw/`)
 
 ## A+ · Ultra-long dormancy
 
@@ -61,7 +61,7 @@ The fixed v2 policy ran two dynamics-only fixture arms with two live slots, incl
 | MemoryCurve-v1 | 72.93% / 0.16416 | 73.08% / 0.14377 |
 | **MemoryCurve-v2** | **76.26% / 0.17445** | **73.08% / 0.14305** |
 
-Against v1, v2 gained 3.33 percentage points on streams 0–2 while RMSE worsened by 0.01029. On streams 10–12, recall held and RMSE improved by 0.00073. That cohort still trails `None` by 2.32 recall points. Both v2 cohorts recorded two pressure evictions. [Per-stream audit](transfer_audit.json)
+Against v1, v2 gained 3.33 percentage points on streams 0–2 while RMSE worsened by 0.01029. On streams 10–12, recall held and RMSE improved by 0.00073. That cohort still trails `None` by 2.32 recall points. Both v2 cohorts recorded two pressure evictions. Per-stream audit (archived at commit `e11f7f4e` / local `raw/`).
 
 ## C · Published core gates
 
@@ -107,7 +107,7 @@ Values are p50 / p95 / p99 / maximum wall time in µs.
 | 32 | `step` | 4.0 / 6.8 / 8.1 / 285.1 | 4.0 / 6.8 / 8.2 / 453.3 |
 | 32 | `step_and_learn` | 4.1 / 5.8 / 8.4 / 2,963.7 | 4.1 / 7.4 / 8.6 / 261.7 |
 
-[Machine-readable gates](gates.json) · [Systems audit](systems_audit.json) · [Timing cells and raw digest](timing_summary.json)
+[Machine-readable gates](gates.json) · [Systems audit](systems_audit.json) · Timing cells and raw digest (archived at commit `e11f7f4e` / local `raw/`)
 
 ## Reproduction
 
