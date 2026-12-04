@@ -49,7 +49,7 @@
 
 ## 四、目录与分支约定
 
-- **统一主研分支**：`brain/main`（已合并 `AGTC-wt-5070ti`、`AGTC-wt-n1x`、`AGTC-wt-scale16` 与 `NeuroGraph v8.5` / `Scale-16 v4` / `NeuroField v1–v4` / `NeuroField-Scale16`；可复用离线缓存集中于 `C:\pinoeer\AGTC\.cache`）。
+- **统一主研分支**：`main`（已合并全部研发分支及原 `AGTC-wt-5070ti`、`AGTC-wt-n1x`、`AGTC-wt-scale16` 与 `NeuroGraph v8.5` / `Scale-16 v4` / `NeuroField v1–v4` / `NeuroField-Scale16`；可复用离线缓存集中于 `C:\pinoeer\AGTC\.cache`）。
 - **活跃目录**：`runs/neurofield_*`、`runs/neurograph_scale16_v4`、`runs/neurograph_v85`、`ortho_bench/`。
 - **历史归档目录（只读保留证据，不分散精力修改）**：`runs/axiomnet_*`、`runs/diff_routing_*`、`runs/neurograph_v1..v7`、`runs/neurograph_v9`、`runs/omnitopo_v1`、`runs/thousand_brains_*`、`freetopo_v1/`。
 - **仓库卫生**：严禁提交 `.pt` / `.pth` / `.ckpt` / `.log` / 可执行文件及 `> 2 MB` JSON；图表统一 100% 中文 `Microsoft YaHei` 且以 `python -W error` 生成；Git 细节见 [GIT_WORKFLOW.md](GIT_WORKFLOW.md)。

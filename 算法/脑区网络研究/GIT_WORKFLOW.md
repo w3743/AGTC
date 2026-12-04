@@ -2,13 +2,13 @@
 
 ## 一、统一仓库与分支规范
 
-1. **单一主仓**：所有研究代码、报告与可复用离线缓存均集中于 `C:\pinoeer\AGTC`（主研分支 `brain/main`）。此前分散的 `AGTC-wt-5070ti`、`AGTC-wt-n1x`、`AGTC-wt-scale16` 已完整合并归并，不再维护多份重复克隆或独立的 `.git`。
-2. **里程碑标签**：关键成果通过不可变标签标定（均在 `brain/main` 祖先链内）：
+1. **单一主仓**：所有研究代码、报告与可复用离线缓存均集中于 `C:\pinoeer\AGTC`（主分支 `main`）。此前分散的 `AGTC-wt-5070ti`、`AGTC-wt-n1x`、`AGTC-wt-scale16` 与各研究分支已全部合并归并，不再维护多份重复克隆或独立的 `.git`。
+2. **里程碑标签**：关键成果通过不可变标签标定（均在 `main` 祖先链内）：
    - `milestone/neurograph-v85`：8/8 `OrthoBench v1` 榜首单区基准
    - `milestone/scale16-v4`：预测误差 Sinkhorn 4 模态零标签 `0.9997 NMI`
    - `milestone/neurofield-v4`：125 行统一 `NeuroField v4` 五维几何均值 `81.54`
    - `milestone/neurofield-scale16`：`NeuroField` + `Scale-16` 双主线融合（`1.0000 NMI` / `3.75×` 加速）
-3. **开发方式**：新架构实验直接从 `brain/main` 开短周期实验分支 `brain/exp-*`（或在 `C:\pinoeer\AGTC` 原位验证并在达标后合并回 `brain/main`）；未来启动 RK3588 实板集成时从选定架构切出 `brain/vehicle-rk3588` 分支并按 [AGENTS.md](../../AGENTS.md) 逐项过门禁。
+3. **开发方式**：新架构实验直接在 `main` 基础上迭代（或从 `main` 切短周期分支并在达标后及时合并回 `main` 删除）；未来启动 RK3588 实板集成时从 `main` 切出 `vehicle-rk3588` 并按 [AGENTS.md](../../AGENTS.md) 逐项过门禁。
 
 ---
 
