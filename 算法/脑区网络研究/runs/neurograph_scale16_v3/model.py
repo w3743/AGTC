@@ -283,4 +283,3 @@ class CorticalAreaGraph(nn.Module):
             name: self.cell[name.replace(".", "_")][depth, area].detach().cpu()
             for name in self.weight_names}})
         return cell.eval()
-

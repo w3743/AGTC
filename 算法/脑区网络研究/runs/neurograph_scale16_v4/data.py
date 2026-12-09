@@ -166,5 +166,3 @@ class Data:
                     noise = torch.randn(x.shape, generator=rng, device=self.device) * .25
                     x = (x + noise).masked_fill(~keep, 0.)
                 yield x, y
-
-

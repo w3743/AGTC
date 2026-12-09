@@ -442,5 +442,3 @@ class NeuroGraphBackbone(nn.Module):
                     feedback_scc_blocks=sum(len(g) for g, cyclic in groups if cyclic),
                     dense_parameter_fraction=sum(p.numel() for p in self.columns.parameters()) /
                     sum(p.numel() for p in self.parameters()))
-
-

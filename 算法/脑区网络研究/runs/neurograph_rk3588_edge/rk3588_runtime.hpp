@@ -1217,4 +1217,3 @@ private:
 };
 
 }  // namespace neurograph
-
