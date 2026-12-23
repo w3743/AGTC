@@ -1,0 +1,155 @@
+{
+  "experiment": "gate1_cgm_v1",
+  "status": "completed",
+  "runtime": {
+    "gpu_name": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+    "capability": [
+      12,
+      1
+    ],
+    "torch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "triton": "3.8.0",
+    "tf32_matmul": false,
+    "tf32_cudnn": false,
+    "platform": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43"
+  },
+  "protected_before": {
+    "count": 240,
+    "sha256": "741aa88278fea3537e45da65a92e4118c2ef804171d8efb98bf4cc28d1eea1db"
+  },
+  "scan_parity_vs_fp64_lab": {
+    "CGM-SO4": {
+      "T1": {
+        "fwd_max_abs": 2.384185791015625e-07,
+        "grad_max_abs": 1.7881393432617188e-07
+      },
+      "T7": {
+        "fwd_max_abs": 7.152557373046875e-07,
+        "grad_max_abs": 7.152557373046875e-07
+      },
+      "T8": {
+        "fwd_max_abs": 1.0728836059570312e-06,
+        "grad_max_abs": 8.940696716308594e-07
+      },
+      "T9": {
+        "fwd_max_abs": 6.556510925292969e-07,
+        "grad_max_abs": 4.172325134277344e-07
+      },
+      "T16": {
+        "fwd_max_abs": 7.152557373046875e-07,
+        "grad_max_abs": 6.556510925292969e-07
+      },
+      "T32": {
+        "fwd_max_abs": 6.556510925292969e-07,
+        "grad_max_abs": 5.960464477539062e-07
+      },
+      "T64": {
+        "fwd_max_abs": 7.227063179016113e-07,
+        "grad_max_abs": 1.0728836059570312e-06
+      }
+    },
+    "CGM-SO4-noObs": {
+      "T1": {
+        "fwd_max_abs": 2.384185791015625e-07,
+        "grad_max_abs": 1.7881393432617188e-07
+      },
+      "T7": {
+        "fwd_max_abs": 7.152557373046875e-07,
+        "grad_max_abs": 7.152557373046875e-07
+      },
+      "T8": {
+        "fwd_max_abs": 1.0132789611816406e-06,
+        "grad_max_abs": 7.748603820800781e-07
+      },
+      "T9": {
+        "fwd_max_abs": 6.556510925292969e-07,
+        "grad_max_abs": 2.384185791015625e-07
+      },
+      "T16": {
+        "fwd_max_abs": 7.152557373046875e-07,
+        "grad_max_abs": 5.364418029785156e-07
+      },
+      "T32": {
+        "fwd_max_abs": 7.152557373046875e-07,
+        "grad_max_abs": 7.748603820800781e-07
+      },
+      "T64": {
+        "fwd_max_abs": 7.152557373046875e-07,
+        "grad_max_abs": 1.1920928955078125e-06
+      }
+    },
+    "CGM-SO8": {
+      "T1": {
+        "fwd_max_abs": 2.980232238769531e-07,
+        "grad_max_abs": 2.384185791015625e-07
+      },
+      "T7": {
+        "fwd_max_abs": 5.960464477539062e-07,
+        "grad_max_abs": 5.21540641784668e-07
+      },
+      "T8": {
+        "fwd_max_abs": 5.960464477539062e-07,
+        "grad_max_abs": 6.407499313354492e-07
+      },
+      "T9": {
+        "fwd_max_abs": 2.644956111907959e-07,
+        "grad_max_abs": 2.5331974029541016e-07
+      },
+      "T16": {
+        "fwd_max_abs": 4.917383193969727e-07,
+        "grad_max_abs": 6.258487701416016e-07
+      },
+      "T32": {
+        "fwd_max_abs": 1.4156103134155273e-06,
+        "grad_max_abs": 8.195638656616211e-07
+      },
+      "T64": {
+        "fwd_max_abs": 9.525101631879807e-07,
+        "grad_max_abs": 6.631016731262207e-07
+      }
+    }
+  },
+  "streaming_and_reset": {
+    "CGM-SO4": {
+      "tri_vs_ref_max_abs": 1.7881393432617188e-06,
+      "chunk_1_7_15_41_max_abs": 1.0132789611816406e-06,
+      "step1_max_abs": 1.5497207641601562e-06,
+      "pre_reset_grad_max": 0.0
+    },
+    "CGM-SO4-noObs": {
+      "tri_vs_ref_max_abs": 1.7285346984863281e-06,
+      "chunk_1_7_15_41_max_abs": 8.828938007354736e-07,
+      "step1_max_abs": 1.2218952178955078e-06,
+      "pre_reset_grad_max": 0.0
+    },
+    "CGM-SO8": {
+      "tri_vs_ref_max_abs": 1.0728836059570312e-06,
+      "chunk_1_7_15_41_max_abs": 7.152557373046875e-07,
+      "step1_max_abs": 1.1324882507324219e-06,
+      "pre_reset_grad_max": 0.0
+    }
+  },
+  "fp32_perturbation_t512": {
+    "CGM-SO4": {
+      "t512_input_out_amp": 0.2384185791015625,
+      "t512_input_state_amp": 0.95367431640625,
+      "t512_init_state_amp": 1.3113021850585938
+    },
+    "CGM-SO4-noObs": {
+      "t512_input_out_amp": 0.2384185791015625,
+      "t512_input_state_amp": 1.0728836059570312,
+      "t512_init_state_amp": 0.95367431640625
+    },
+    "CGM-SO8": {
+      "t512_input_out_amp": 0.2384185791015625,
+      "t512_input_state_amp": 0.8940696716308594,
+      "t512_init_state_amp": 0.7152557373046875
+    }
+  },
+  "protected_after": {
+    "count": 240,
+    "sha256": "741aa88278fea3537e45da65a92e4118c2ef804171d8efb98bf4cc28d1eea1db"
+  },
+  "protected_unchanged": true
+}

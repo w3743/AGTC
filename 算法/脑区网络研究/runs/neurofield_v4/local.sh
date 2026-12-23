@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+root="$(cd -- "$here/../../../.." && pwd)"
+native="${NEUROFIELD_V4_NATIVE_CACHE:-$HOME/.cache/agtc-neurofield-v4}"
+python="${NEUROFIELD_V4_PYTHON:-$HOME/.cache/agtc-neurofield-v2/venv/bin/python}"
+mkdir -p "$native"/{triton,cuda,mpl,inductor}
+export PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0 MPLBACKEND=Agg
+export SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy PYGAME_HIDE_SUPPORT_PROMPT=1
+export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 CUDA_VISIBLE_DEVICES=0 NVIDIA_TF32_OVERRIDE=0
+export TRITON_CACHE_DIR="$native/triton" CUDA_CACHE_PATH="$native/cuda"
+export MPLCONFIGDIR="$native/mpl" TORCHINDUCTOR_CACHE_DIR="$native/inductor"
+export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1 PYTHONPATH="$root/.cache/axiomnet_v2/deps"
+cd -- "$here/../.."
+if [[ "${1:-}" == report ]]; then
+    shift
+    exec "$python" -W error -m runs.neurofield_v4.plot_report "$@"
+fi
+exec "$python" -u -m runs.neurofield_v4.run_suite "$@"

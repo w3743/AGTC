@@ -1,0 +1,277 @@
+{
+  "task": "LunarLander-v3",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "reference": "AxiomV3-Unified",
+  "baseline_budget_target": 64000,
+  "maximum_parameter_deviation": 0.1,
+  "train_envs": 64,
+  "horizon": 32,
+  "updates": 513,
+  "transitions_per_seed": 1050624,
+  "evaluation_episodes_per_seed_and_regime": 32,
+  "regimes": [
+    "nominal",
+    "sensor_faults",
+    "heavy_wind",
+    "composite"
+  ],
+  "evaluation_seed_rule": "90000000 + 10000 * training_seed + episode_index",
+  "initial_learning_rate": 0.0003,
+  "ppo_epochs": 4,
+  "minibatches_per_epoch": 2,
+  "reward_scale": 0.01,
+  "policy_protocol": "axiomnet_v1/control.py via axiomnet_v3/protocol_v3.py",
+  "source_sha256": {
+    "control.py": "8501634f8f51efa9a16d72812717863cd668020f6e5000a0707102d3af1d9bbd",
+    "protocol_v3.py": "5d85c28c2f7d5573d759cf90786d95decc63408f3ee0e5883070b0d51c3bdc77",
+    "fair_models.py": "9b32dfa0fcfed4ea6cfa2c4b1312e28336b80474d8e60d2fa9465a7263e657d7"
+  },
+  "sample_sd": "Between the three per-seed 32-episode means, ddof=1",
+  "scope": "Offline PyTorch on N1X. RK3588 C++20 runtime and real-board validation pending.",
+  "models": {
+    "AxiomV3-Unified": {
+      "width": 44,
+      "parameters": 62613,
+      "layers": 2,
+      "checkpoints": [
+        {
+          "training_seed": 0,
+          "path": ".cache/axiomnet_v3/cells/LunarLander-v3/AxiomV3-Unified/full/s0-0.0003/checkpoint.pt",
+          "sha256": "930dff825698a88694ca2a5a9118a81e86b1f608a5e282b2058606a174178be7"
+        },
+        {
+          "training_seed": 1,
+          "path": ".cache/axiomnet_v3/cells/LunarLander-v3/AxiomV3-Unified/full/s1-0.0003/checkpoint.pt",
+          "sha256": "7aa3da63414485b41adb872d573110ac9ab769b66f041b8bfa90eecd5b2c8eed"
+        },
+        {
+          "training_seed": 2,
+          "path": ".cache/axiomnet_v3/cells/LunarLander-v3/AxiomV3-Unified/full/s2-0.0003/checkpoint.pt",
+          "sha256": "1f21b6f81d1c4ea5060a4ebd934b5de330d77407de34a9b9715e5d4bfcd8a8dc"
+        }
+      ],
+      "regimes": {
+        "nominal": {
+          "mean": 208.29636986963274,
+          "sample_sd": 26.62779650875324,
+          "seed_means": [
+            236.1736143543279,
+            205.59091177933828,
+            183.12458347523204
+          ]
+        },
+        "sensor_faults": {
+          "mean": 22.225425010511024,
+          "sample_sd": 62.54035594530552,
+          "seed_means": [
+            92.54358998767825,
+            -27.17489609865722,
+            1.3075811425120438
+          ]
+        },
+        "heavy_wind": {
+          "mean": 53.384754558458056,
+          "sample_sd": 47.67018765725662,
+          "seed_means": [
+            103.18055645761203,
+            48.802620298652386,
+            8.171086919109754
+          ]
+        },
+        "composite": {
+          "mean": -4.179092278545408,
+          "sample_sd": 71.99423922372686,
+          "seed_means": [
+            76.10078299028991,
+            -25.623396692384713,
+            -63.014663133541426
+          ]
+        }
+      }
+    },
+    "GRU": {
+      "width": 52,
+      "parameters": 66461,
+      "layers": 2,
+      "checkpoints": [
+        {
+          "training_seed": 0,
+          "path": ".cache/axiomnet_v3/fair_lunar_baselines/GRU/s0/checkpoint.pt",
+          "sha256": "8de43da8d3b5c4f0a082c5af9104a5c242f91f1beb2018d7598e2a9ac4ee5847"
+        },
+        {
+          "training_seed": 1,
+          "path": ".cache/axiomnet_v3/fair_lunar_baselines/GRU/s1/checkpoint.pt",
+          "sha256": "cb8a3a5a76fb16c140e209bb0671ff04ab2163bf6e03677e0bbd5387262de269"
+        },
+        {
+          "training_seed": 2,
+          "path": ".cache/axiomnet_v3/fair_lunar_baselines/GRU/s2/checkpoint.pt",
+          "sha256": "1512dd0bdf36c96ecf1fbfe6407ef05999fcd76589cdbedf080b9ae7146b7ff1"
+        }
+      ],
+      "regimes": {
+        "nominal": {
+          "mean": 195.72013694617337,
+          "sample_sd": 23.94988731191847,
+          "seed_means": [
+            214.09387896826905,
+            204.43302306567622,
+            168.63350880457486
+          ]
+        },
+        "sensor_faults": {
+          "mean": 29.24285229900936,
+          "sample_sd": 58.302743674874776,
+          "seed_means": [
+            43.09406064524312,
+            79.37264174060755,
+            -34.73814548882259
+          ]
+        },
+        "heavy_wind": {
+          "mean": 50.05095440347351,
+          "sample_sd": 60.2442596421603,
+          "seed_means": [
+            17.329868979126285,
+            119.57510070232523,
+            13.247893528969028
+          ]
+        },
+        "composite": {
+          "mean": -30.927607465052326,
+          "sample_sd": 29.361944012115625,
+          "seed_means": [
+            -49.08432809158893,
+            2.9474033929576544,
+            -46.6458976965257
+          ]
+        }
+      }
+    },
+    "CausalTransformer": {
+      "width": 56,
+      "parameters": 63733,
+      "layers": 2,
+      "checkpoints": [
+        {
+          "training_seed": 0,
+          "path": ".cache/axiomnet_v3/fair_lunar_baselines/CausalTransformer/s0/checkpoint.pt",
+          "sha256": "3e7f495a33281d0ff65774356b544897dccdcdd9ebadfd1b2f0d40d9fbae7404"
+        },
+        {
+          "training_seed": 1,
+          "path": ".cache/axiomnet_v3/fair_lunar_baselines/CausalTransformer/s1/checkpoint.pt",
+          "sha256": "f2a05a106383b22e17f5f007695498674e64a8cd075b0c515cb7f371e1f029ce"
+        },
+        {
+          "training_seed": 2,
+          "path": ".cache/axiomnet_v3/fair_lunar_baselines/CausalTransformer/s2/checkpoint.pt",
+          "sha256": "650c8ae6e68ce73bd49c3751ebd3a5a58c5c541517616e5075a5b31197ac966f"
+        }
+      ],
+      "regimes": {
+        "nominal": {
+          "mean": 204.30261996639433,
+          "sample_sd": 6.683931707683694,
+          "seed_means": [
+            198.19105134533842,
+            203.27655545370837,
+            211.44025310013623
+          ]
+        },
+        "sensor_faults": {
+          "mean": 113.4684278898799,
+          "sample_sd": 24.00361889331057,
+          "seed_means": [
+            85.91338745309744,
+            124.6549000827111,
+            129.83699613383118
+          ]
+        },
+        "heavy_wind": {
+          "mean": 85.55047378265277,
+          "sample_sd": 29.441983363360333,
+          "seed_means": [
+            97.71382288934078,
+            51.975707583405956,
+            106.96189087521157
+          ]
+        },
+        "composite": {
+          "mean": 17.842547937613418,
+          "sample_sd": 14.29752993555244,
+          "seed_means": [
+            1.3332427275153949,
+            26.1358446611141,
+            26.058556424210757
+          ]
+        }
+      }
+    },
+    "MambaSSM": {
+      "width": 44,
+      "parameters": 57997,
+      "layers": 2,
+      "checkpoints": [
+        {
+          "training_seed": 0,
+          "path": ".cache/axiomnet_v3/fair_lunar_baselines/MambaSSM/s0/checkpoint.pt",
+          "sha256": "b1bb1322ae9296e3424abf8c8d75f3ec53f6ee88b1f8d6aa94649af3824d7a14"
+        },
+        {
+          "training_seed": 1,
+          "path": ".cache/axiomnet_v3/fair_lunar_baselines/MambaSSM/s1/checkpoint.pt",
+          "sha256": "91f63082af39cd20326eb2ffdbb622b9cb99b245d1b98c9ae942c8c3c34e01b7"
+        },
+        {
+          "training_seed": 2,
+          "path": ".cache/axiomnet_v3/fair_lunar_baselines/MambaSSM/s2/checkpoint.pt",
+          "sha256": "8604c09ec324b460c4c4e537ebc339bc4c8b512f1f2ead0f2880f5256af500b7"
+        }
+      ],
+      "regimes": {
+        "nominal": {
+          "mean": 113.57885540887251,
+          "sample_sd": 117.63027238397729,
+          "seed_means": [
+            168.63359993334566,
+            -21.48275470409436,
+            193.58572099736622
+          ]
+        },
+        "sensor_faults": {
+          "mean": 47.73334872722721,
+          "sample_sd": 49.69268917020886,
+          "seed_means": [
+            104.00065432967295,
+            9.860286439401648,
+            29.339105412607033
+          ]
+        },
+        "heavy_wind": {
+          "mean": 34.47417375173652,
+          "sample_sd": 34.683882731848236,
+          "seed_means": [
+            -5.568662519726214,
+            53.86300287458407,
+            55.12818090035171
+          ]
+        },
+        "composite": {
+          "mean": -31.93555483249105,
+          "sample_sd": 35.34355067668603,
+          "seed_means": [
+            -48.94667444612264,
+            -55.55682075672924,
+            8.696830705378735
+          ]
+        }
+      }
+    }
+  }
+}

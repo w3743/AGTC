@@ -1,0 +1,1452 @@
+{
+  "task": "SpeechCommands-v2",
+  "status": "complete",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "records": [
+    {
+      "width": 96,
+      "parameters": 450779,
+      "epochs": 25,
+      "gradient_steps": 16575,
+      "selected_epoch": 25,
+      "validation": {
+        "accuracy": 0.9375814046688709
+      },
+      "test": {
+        "clean": {
+          "accuracy": 0.9299409359382099,
+          "targets": 11005
+        },
+        "noise_5db": {
+          "accuracy": 0.396637891867333,
+          "targets": 11005
+        },
+        "time_dropout": {
+          "accuracy": 0.5868241708314402,
+          "targets": 11005
+        }
+      },
+      "phase_cuda_steps": {
+        "plasticity": {
+          "warmup": 114,
+          "replay": 10428,
+          "watch": 215,
+          "remainder": 16
+        },
+        "consolidation": {
+          "replay": 2758,
+          "watch": 56,
+          "remainder": 4
+        },
+        "myelination": {
+          "replay": 2979,
+          "remainder": 5
+        }
+      },
+      "elapsed_seconds": 1669.1394351159997,
+      "peak_cuda_allocated_mib": 2487.88916015625,
+      "initial_topology": {
+        "capacity": 4,
+        "in_slot": 4,
+        "out_slot": 4,
+        "alive": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "generation": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "column_admission": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "kinds": [
+          "DeltaColumn",
+          "GRUColumn",
+          "DeltaColumn",
+          "GRUColumn"
+        ],
+        "scheduled": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "components": [
+          {
+            "slots": [
+              0
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              1,
+              3
+            ],
+            "cyclic": true
+          },
+          {
+            "slots": [
+              2
+            ],
+            "cyclic": false
+          }
+        ],
+        "edges": [
+          {
+            "src": 4,
+            "dst": 0,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 3,
+            "dst": 1,
+            "delay": 1,
+            "admission": 1.0,
+            "compartment": "apical_delayed"
+          },
+          {
+            "src": 4,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 1,
+            "dst": 3,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 2,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 3,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          }
+        ],
+        "active_edges": 7
+      },
+      "selected_topology": {
+        "capacity": 4,
+        "in_slot": 4,
+        "out_slot": 4,
+        "alive": [
+          true,
+          true,
+          true,
+          false
+        ],
+        "generation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "column_admission": [
+          1.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        "kinds": [
+          "DeltaColumn",
+          "GRUColumn",
+          "DeltaColumn",
+          "GRUColumn"
+        ],
+        "scheduled": [
+          0,
+          1,
+          2
+        ],
+        "components": [
+          {
+            "slots": [
+              0
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              1
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              2
+            ],
+            "cyclic": false
+          }
+        ],
+        "edges": [
+          {
+            "src": 4,
+            "dst": 0,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "modulatory_cross_stream"
+          },
+          {
+            "src": 4,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 1,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "modulatory_cross_stream"
+          },
+          {
+            "src": 4,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 2,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          }
+        ],
+        "active_edges": 7
+      },
+      "terminal_topology": {
+        "capacity": 4,
+        "in_slot": 4,
+        "out_slot": 4,
+        "alive": [
+          true,
+          true,
+          true,
+          false
+        ],
+        "generation": [
+          0,
+          0,
+          0,
+          1
+        ],
+        "column_admission": [
+          1.0,
+          1.0,
+          1.0,
+          0.0
+        ],
+        "kinds": [
+          "DeltaColumn",
+          "GRUColumn",
+          "DeltaColumn",
+          "GRUColumn"
+        ],
+        "scheduled": [
+          0,
+          1,
+          2
+        ],
+        "components": [
+          {
+            "slots": [
+              0
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              1
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              2
+            ],
+            "cyclic": false
+          }
+        ],
+        "edges": [
+          {
+            "src": 4,
+            "dst": 0,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "modulatory_cross_stream"
+          },
+          {
+            "src": 4,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 1,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "modulatory_cross_stream"
+          },
+          {
+            "src": 4,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 2,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          }
+        ],
+        "active_edges": 7
+      },
+      "selected_backbone_cost": {
+        "macs": 338548,
+        "dense_column_macs": 336768,
+        "active_parameters": 325198,
+        "allocated_parameters": 441048,
+        "apical_columns": 0,
+        "routing_macs": 1780,
+        "capacity_column_macs": 450048,
+        "active_blocks": 3,
+        "capacity_blocks": 4,
+        "scheduled_edges": 7,
+        "feedback_scc_blocks": 0,
+        "dense_parameter_fraction": 0.993451959877383,
+        "modulatory_columns": 2
+      },
+      "cuda_training_steps": {
+        "eager": 139,
+        "watch": 271,
+        "captures": 57,
+        "replays": 16165
+      },
+      "selected_active_parameters": 334929,
+      "plasticity_events": {
+        "column_admission": 4,
+        "column_apoptosis": 1,
+        "column_consolidation": 7,
+        "column_fade": 1,
+        "edge_admission": 91,
+        "edge_apoptosis": 13,
+        "edge_consolidation": 31,
+        "edge_fade": 13,
+        "sprout": 13
+      },
+      "task": "SpeechCommands-v2",
+      "seed": 0,
+      "family": "NeuroGraph v7",
+      "lr": 0.001,
+      "inner": 200,
+      "gpu_identity": {
+        "name": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "uuid": "GPU-d6fbed3d-b3de-5c73-8b40-c2e946b28b1b",
+        "pci_bus_id": "0000000F:01:00.0"
+      },
+      "hardware": {
+        "gpu_name": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "os": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+        "torch": "2.14.1+cu130",
+        "triton": "3.8.0",
+        "python": "3.12.16",
+        "arch": "aarch64",
+        "cuda": "13.0",
+        "cudnn": 92400,
+        "gpu_memory_bytes": 117821595648,
+        "compute_capability": [
+          12,
+          1
+        ],
+        "remote_gpu": false,
+        "packages": {
+          "numpy": "2.5.5",
+          "pandas": "3.1.1",
+          "torchvision": "0.29.1+cu130",
+          "gymnasium": "1.4.0"
+        }
+      },
+      "data": {
+        "speech_v2_logmel/train.npy": "ebc353ec5ea26a03dc0f90c0c642993c2dc2d120d73aa9cda37060a10f18ebab",
+        "speech_v2_logmel/valid.npy": "7aa304cd042db17332f5b6f639f27553b5420bc3217e598c3dc49310f75fb392",
+        "speech_v2_logmel/test.npy": "c4eb9641fd81a0887685b98312d9d64d016b3cd02b246adcacd5c01c4771183c",
+        "speech_v2_logmel/test-noise.npy": "4453d2c78055f7f237b59d8b564b95b10319acaa33120665331f34455b78d2af",
+        "speech_v2_logmel/labels.txt": "288b1aaac48670eae16cb3864f8bfb6e89f6c48f03d4b863e5508b66698a4a2d",
+        "speech_v2_logmel/train-labels.npy": "a5c7b73a97d9b7ac06109e838dd978356079f7eb489f405724faefb626979ed8",
+        "speech_v2_logmel/valid-labels.npy": "a5c17adf2671af2c83f756601dc24955cde8c6f2841d28907e26e1efd42adf34",
+        "speech_v2_logmel/test-labels.npy": "31283ab8dd13274e36ada32ab171bbacbb916ec3f0278e45bfc17d65fae46732"
+      },
+      "sources": {
+        "model.py": "c55be83c2c5e18fcbace2dcd02c6ff5b0dfd2fc3fa5816e8429d65943297febd",
+        "run_full.py": "60312b7e67bfb58e562675b21929ba59c6a7b4ba0d3e50bb11f9a5b1e3f04cc9",
+        "run_vision_cifar.py": "0b2cbddda6418ab955d775adb5cfe31ccbce12f05babab86f57cd7d2db65b5c3"
+      },
+      "checkpoint_sha256": "856eb832b71e164277612db53672f0c298f69d87a93e1f4097387c7f8766f421",
+      "gpu_before": [
+        "timestamp, name, driver_version, memory.used [MiB], memory.total [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], power.draw [W]",
+        "2026/12/02 21:02:12.675, NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU), 621.24, 3712 MiB, 79872 MiB, 7 %, 50.50, 507 MHz, 0.99 W"
+      ],
+      "gpu_after": [
+        "timestamp, name, driver_version, memory.used [MiB], memory.total [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], power.draw [W]",
+        "2026/12/02 21:30:02.036, NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU), 621.24, 5073 MiB, 79872 MiB, 77 %, 52.40, 903 MHz, 6.69 W"
+      ]
+    },
+    {
+      "width": 96,
+      "parameters": 450779,
+      "epochs": 25,
+      "gradient_steps": 16575,
+      "selected_epoch": 20,
+      "validation": {
+        "accuracy": 0.9331730287546338
+      },
+      "test": {
+        "clean": {
+          "accuracy": 0.9293048614266243,
+          "targets": 11005
+        },
+        "noise_5db": {
+          "accuracy": 0.3987278509768287,
+          "targets": 11005
+        },
+        "time_dropout": {
+          "accuracy": 0.5935483870967742,
+          "targets": 11005
+        }
+      },
+      "phase_cuda_steps": {
+        "plasticity": {
+          "warmup": 148,
+          "replay": 10394,
+          "watch": 215,
+          "remainder": 16
+        },
+        "consolidation": {
+          "replay": 2748,
+          "watch": 56,
+          "warmup": 10,
+          "remainder": 4
+        },
+        "myelination": {
+          "replay": 2979,
+          "remainder": 5
+        }
+      },
+      "elapsed_seconds": 2404.049260936001,
+      "peak_cuda_allocated_mib": 2528.1083984375,
+      "initial_topology": {
+        "capacity": 4,
+        "in_slot": 4,
+        "out_slot": 4,
+        "alive": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "generation": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "column_admission": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "kinds": [
+          "DeltaColumn",
+          "GRUColumn",
+          "DeltaColumn",
+          "GRUColumn"
+        ],
+        "scheduled": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "components": [
+          {
+            "slots": [
+              0
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              1,
+              3
+            ],
+            "cyclic": true
+          },
+          {
+            "slots": [
+              2
+            ],
+            "cyclic": false
+          }
+        ],
+        "edges": [
+          {
+            "src": 4,
+            "dst": 0,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 3,
+            "dst": 1,
+            "delay": 1,
+            "admission": 1.0,
+            "compartment": "apical_delayed"
+          },
+          {
+            "src": 4,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 1,
+            "dst": 3,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 2,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 3,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          }
+        ],
+        "active_edges": 7
+      },
+      "selected_topology": {
+        "capacity": 4,
+        "in_slot": 4,
+        "out_slot": 4,
+        "alive": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "generation": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "column_admission": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "kinds": [
+          "DeltaColumn",
+          "GRUColumn",
+          "DeltaColumn",
+          "GRUColumn"
+        ],
+        "scheduled": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "components": [
+          {
+            "slots": [
+              0
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              1,
+              3
+            ],
+            "cyclic": true
+          },
+          {
+            "slots": [
+              2
+            ],
+            "cyclic": false
+          }
+        ],
+        "edges": [
+          {
+            "src": 4,
+            "dst": 0,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 3,
+            "dst": 1,
+            "delay": 1,
+            "admission": 1.0,
+            "compartment": "apical_delayed"
+          },
+          {
+            "src": 4,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 1,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "modulatory_cross_stream"
+          },
+          {
+            "src": 4,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 1,
+            "dst": 3,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 2,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 3,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          }
+        ],
+        "active_edges": 9
+      },
+      "terminal_topology": {
+        "capacity": 4,
+        "in_slot": 4,
+        "out_slot": 4,
+        "alive": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "generation": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "column_admission": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "kinds": [
+          "DeltaColumn",
+          "GRUColumn",
+          "DeltaColumn",
+          "GRUColumn"
+        ],
+        "scheduled": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "components": [
+          {
+            "slots": [
+              0
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              1,
+              3
+            ],
+            "cyclic": true
+          },
+          {
+            "slots": [
+              2
+            ],
+            "cyclic": false
+          }
+        ],
+        "edges": [
+          {
+            "src": 4,
+            "dst": 0,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 3,
+            "dst": 1,
+            "delay": 1,
+            "admission": 1.0,
+            "compartment": "apical_delayed"
+          },
+          {
+            "src": 4,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 1,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "modulatory_cross_stream"
+          },
+          {
+            "src": 4,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 1,
+            "dst": 3,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 2,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 3,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          }
+        ],
+        "active_edges": 9
+      },
+      "selected_backbone_cost": {
+        "macs": 452212,
+        "dense_column_macs": 450048,
+        "active_parameters": 439446,
+        "allocated_parameters": 441048,
+        "apical_columns": 1,
+        "routing_macs": 2164,
+        "capacity_column_macs": 450048,
+        "active_blocks": 4,
+        "capacity_blocks": 4,
+        "scheduled_edges": 9,
+        "feedback_scc_blocks": 2,
+        "dense_parameter_fraction": 0.993451959877383,
+        "modulatory_columns": 2
+      },
+      "cuda_training_steps": {
+        "eager": 183,
+        "watch": 271,
+        "captures": 79,
+        "replays": 16121
+      },
+      "selected_active_parameters": 449177,
+      "plasticity_events": {
+        "column_consolidation": 7,
+        "edge_admission": 202,
+        "edge_apoptosis": 28,
+        "edge_consolidation": 43,
+        "edge_fade": 28,
+        "sprout": 30
+      },
+      "task": "SpeechCommands-v2",
+      "seed": 1,
+      "family": "NeuroGraph v7",
+      "lr": 0.001,
+      "inner": 200,
+      "gpu_identity": {
+        "name": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "uuid": "GPU-d6fbed3d-b3de-5c73-8b40-c2e946b28b1b",
+        "pci_bus_id": "0000000F:01:00.0"
+      },
+      "hardware": {
+        "gpu_name": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "os": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+        "torch": "2.14.1+cu130",
+        "triton": "3.8.0",
+        "python": "3.12.16",
+        "arch": "aarch64",
+        "cuda": "13.0",
+        "cudnn": 92400,
+        "gpu_memory_bytes": 117821595648,
+        "compute_capability": [
+          12,
+          1
+        ],
+        "remote_gpu": false,
+        "packages": {
+          "numpy": "2.5.5",
+          "pandas": "3.1.1",
+          "torchvision": "0.29.1+cu130",
+          "gymnasium": "1.4.0"
+        }
+      },
+      "data": {
+        "speech_v2_logmel/train.npy": "ebc353ec5ea26a03dc0f90c0c642993c2dc2d120d73aa9cda37060a10f18ebab",
+        "speech_v2_logmel/valid.npy": "7aa304cd042db17332f5b6f639f27553b5420bc3217e598c3dc49310f75fb392",
+        "speech_v2_logmel/test.npy": "c4eb9641fd81a0887685b98312d9d64d016b3cd02b246adcacd5c01c4771183c",
+        "speech_v2_logmel/test-noise.npy": "4453d2c78055f7f237b59d8b564b95b10319acaa33120665331f34455b78d2af",
+        "speech_v2_logmel/labels.txt": "288b1aaac48670eae16cb3864f8bfb6e89f6c48f03d4b863e5508b66698a4a2d",
+        "speech_v2_logmel/train-labels.npy": "a5c7b73a97d9b7ac06109e838dd978356079f7eb489f405724faefb626979ed8",
+        "speech_v2_logmel/valid-labels.npy": "a5c17adf2671af2c83f756601dc24955cde8c6f2841d28907e26e1efd42adf34",
+        "speech_v2_logmel/test-labels.npy": "31283ab8dd13274e36ada32ab171bbacbb916ec3f0278e45bfc17d65fae46732"
+      },
+      "sources": {
+        "model.py": "c55be83c2c5e18fcbace2dcd02c6ff5b0dfd2fc3fa5816e8429d65943297febd",
+        "run_full.py": "60312b7e67bfb58e562675b21929ba59c6a7b4ba0d3e50bb11f9a5b1e3f04cc9",
+        "run_vision_cifar.py": "0b2cbddda6418ab955d775adb5cfe31ccbce12f05babab86f57cd7d2db65b5c3"
+      },
+      "checkpoint_sha256": "2f5fe8a407ef3c5a8a993cc71dd59e908ff0227d6ade3e89293182c9e7753236",
+      "gpu_before": [
+        "timestamp, name, driver_version, memory.used [MiB], memory.total [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], power.draw [W]",
+        "2026/12/02 21:30:02.193, NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU), 621.24, 5073 MiB, 79872 MiB, 1 %, 52.40, 812 MHz, 5.39 W"
+      ],
+      "gpu_after": [
+        "timestamp, name, driver_version, memory.used [MiB], memory.total [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], power.draw [W]",
+        "2026/12/02 22:10:06.498, NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU), 621.24, 4897 MiB, 79872 MiB, 3 %, 54.40, 1059 MHz, 5.31 W"
+      ]
+    },
+    {
+      "width": 96,
+      "parameters": 450779,
+      "epochs": 25,
+      "gradient_steps": 16575,
+      "selected_epoch": 22,
+      "validation": {
+        "accuracy": 0.9404869251577999
+      },
+      "test": {
+        "clean": {
+          "accuracy": 0.9364834166288051,
+          "targets": 11005
+        },
+        "noise_5db": {
+          "accuracy": 0.3987278509768287,
+          "targets": 11005
+        },
+        "time_dropout": {
+          "accuracy": 0.586278964107224,
+          "targets": 11005
+        }
+      },
+      "phase_cuda_steps": {
+        "plasticity": {
+          "warmup": 152,
+          "replay": 10390,
+          "watch": 215,
+          "remainder": 16
+        },
+        "consolidation": {
+          "replay": 2748,
+          "watch": 56,
+          "warmup": 10,
+          "remainder": 4
+        },
+        "myelination": {
+          "replay": 2979,
+          "remainder": 5
+        }
+      },
+      "elapsed_seconds": 1102.2966445210004,
+      "peak_cuda_allocated_mib": 2495.90576171875,
+      "initial_topology": {
+        "capacity": 4,
+        "in_slot": 4,
+        "out_slot": 4,
+        "alive": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "generation": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "column_admission": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "kinds": [
+          "DeltaColumn",
+          "GRUColumn",
+          "DeltaColumn",
+          "GRUColumn"
+        ],
+        "scheduled": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "components": [
+          {
+            "slots": [
+              0
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              1,
+              3
+            ],
+            "cyclic": true
+          },
+          {
+            "slots": [
+              2
+            ],
+            "cyclic": false
+          }
+        ],
+        "edges": [
+          {
+            "src": 4,
+            "dst": 0,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 3,
+            "dst": 1,
+            "delay": 1,
+            "admission": 1.0,
+            "compartment": "apical_delayed"
+          },
+          {
+            "src": 4,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 1,
+            "dst": 3,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 2,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 3,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          }
+        ],
+        "active_edges": 7
+      },
+      "selected_topology": {
+        "capacity": 4,
+        "in_slot": 4,
+        "out_slot": 4,
+        "alive": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "generation": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "column_admission": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "kinds": [
+          "DeltaColumn",
+          "GRUColumn",
+          "DeltaColumn",
+          "GRUColumn"
+        ],
+        "scheduled": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "components": [
+          {
+            "slots": [
+              0
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              1
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              2
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              3
+            ],
+            "cyclic": false
+          }
+        ],
+        "edges": [
+          {
+            "src": 4,
+            "dst": 0,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "modulatory_cross_stream"
+          },
+          {
+            "src": 4,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 1,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "modulatory_cross_stream"
+          },
+          {
+            "src": 1,
+            "dst": 3,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 2,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 3,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          }
+        ],
+        "active_edges": 8
+      },
+      "terminal_topology": {
+        "capacity": 4,
+        "in_slot": 4,
+        "out_slot": 4,
+        "alive": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "generation": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "column_admission": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "kinds": [
+          "DeltaColumn",
+          "GRUColumn",
+          "DeltaColumn",
+          "GRUColumn"
+        ],
+        "scheduled": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "components": [
+          {
+            "slots": [
+              0
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              1
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              2
+            ],
+            "cyclic": false
+          },
+          {
+            "slots": [
+              3
+            ],
+            "cyclic": false
+          }
+        ],
+        "edges": [
+          {
+            "src": 4,
+            "dst": 0,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "modulatory_cross_stream"
+          },
+          {
+            "src": 4,
+            "dst": 1,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 0,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 1,
+            "dst": 2,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "modulatory_cross_stream"
+          },
+          {
+            "src": 1,
+            "dst": 3,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 2,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          },
+          {
+            "src": 3,
+            "dst": 4,
+            "delay": 0,
+            "admission": 1.0,
+            "compartment": "basal"
+          }
+        ],
+        "active_edges": 8
+      },
+      "selected_backbone_cost": {
+        "macs": 452020,
+        "dense_column_macs": 450048,
+        "active_parameters": 439346,
+        "allocated_parameters": 441048,
+        "apical_columns": 0,
+        "routing_macs": 1972,
+        "capacity_column_macs": 450048,
+        "active_blocks": 4,
+        "capacity_blocks": 4,
+        "scheduled_edges": 8,
+        "feedback_scc_blocks": 0,
+        "dense_parameter_fraction": 0.993451959877383,
+        "modulatory_columns": 2
+      },
+      "cuda_training_steps": {
+        "eager": 187,
+        "watch": 271,
+        "captures": 81,
+        "replays": 16117
+      },
+      "selected_active_parameters": 449077,
+      "plasticity_events": {
+        "column_consolidation": 20,
+        "edge_admission": 206,
+        "edge_apoptosis": 29,
+        "edge_consolidation": 50,
+        "edge_fade": 29,
+        "sprout": 30
+      },
+      "task": "SpeechCommands-v2",
+      "seed": 2,
+      "family": "NeuroGraph v7",
+      "lr": 0.001,
+      "inner": 200,
+      "gpu_identity": {
+        "name": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "uuid": "GPU-d6fbed3d-b3de-5c73-8b40-c2e946b28b1b",
+        "pci_bus_id": "0000000F:01:00.0"
+      },
+      "hardware": {
+        "gpu_name": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+        "os": "Linux-6.18.58.1-microsoft-standard-WSL2-aarch64-with-glibc2.43",
+        "torch": "2.14.1+cu130",
+        "triton": "3.8.0",
+        "python": "3.12.16",
+        "arch": "aarch64",
+        "cuda": "13.0",
+        "cudnn": 92400,
+        "gpu_memory_bytes": 117821595648,
+        "compute_capability": [
+          12,
+          1
+        ],
+        "remote_gpu": false,
+        "packages": {
+          "numpy": "2.5.5",
+          "pandas": "3.1.1",
+          "torchvision": "0.29.1+cu130",
+          "gymnasium": "1.4.0"
+        }
+      },
+      "data": {
+        "speech_v2_logmel/train.npy": "ebc353ec5ea26a03dc0f90c0c642993c2dc2d120d73aa9cda37060a10f18ebab",
+        "speech_v2_logmel/valid.npy": "7aa304cd042db17332f5b6f639f27553b5420bc3217e598c3dc49310f75fb392",
+        "speech_v2_logmel/test.npy": "c4eb9641fd81a0887685b98312d9d64d016b3cd02b246adcacd5c01c4771183c",
+        "speech_v2_logmel/test-noise.npy": "4453d2c78055f7f237b59d8b564b95b10319acaa33120665331f34455b78d2af",
+        "speech_v2_logmel/labels.txt": "288b1aaac48670eae16cb3864f8bfb6e89f6c48f03d4b863e5508b66698a4a2d",
+        "speech_v2_logmel/train-labels.npy": "a5c7b73a97d9b7ac06109e838dd978356079f7eb489f405724faefb626979ed8",
+        "speech_v2_logmel/valid-labels.npy": "a5c17adf2671af2c83f756601dc24955cde8c6f2841d28907e26e1efd42adf34",
+        "speech_v2_logmel/test-labels.npy": "31283ab8dd13274e36ada32ab171bbacbb916ec3f0278e45bfc17d65fae46732"
+      },
+      "sources": {
+        "model.py": "c55be83c2c5e18fcbace2dcd02c6ff5b0dfd2fc3fa5816e8429d65943297febd",
+        "run_full.py": "60312b7e67bfb58e562675b21929ba59c6a7b4ba0d3e50bb11f9a5b1e3f04cc9",
+        "run_vision_cifar.py": "0b2cbddda6418ab955d775adb5cfe31ccbce12f05babab86f57cd7d2db65b5c3"
+      },
+      "checkpoint_sha256": "70087fd01dcc036b4ff08b7aa235db09c4c8485eea480af6f36080e506650ff7",
+      "gpu_before": [
+        "timestamp, name, driver_version, memory.used [MiB], memory.total [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], power.draw [W]",
+        "2026/12/02 22:10:06.736, NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU), 621.24, 4897 MiB, 79872 MiB, 0 %, 54.40, 1274 MHz, 4.33 W"
+      ],
+      "gpu_after": [
+        "timestamp, name, driver_version, memory.used [MiB], memory.total [MiB], utilization.gpu [%], temperature.gpu, clocks.current.sm [MHz], power.draw [W]",
+        "2026/12/02 22:28:29.293, NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU), 621.24, 4814 MiB, 79872 MiB, 3 %, 70.80, 1696 MHz, 27.36 W"
+      ]
+    }
+  ],
+  "metrics": {
+    "clean": {
+      "mean": 0.9319097379978798,
+      "sample_sd": 0.0039736695711029375,
+      "by_seed": [
+        0.9299409359382099,
+        0.9293048614266243,
+        0.9364834166288051
+      ]
+    },
+    "noise_5db": {
+      "mean": 0.39803119794033015,
+      "sample_sd": 0.0012066384544626647,
+      "by_seed": [
+        0.396637891867333,
+        0.3987278509768287,
+        0.3987278509768287
+      ]
+    },
+    "time_dropout": {
+      "mean": 0.5888838406784794,
+      "sample_sd": 0.004048803225565795,
+      "by_seed": [
+        0.5868241708314402,
+        0.5935483870967742,
+        0.586278964107224
+      ]
+    }
+  }
+}

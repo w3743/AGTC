@@ -1,0 +1,353 @@
+<?xml version="1.0" ?>
+<sdf version="1.11">
+  <model name="agtc_rover">
+    <pose>0 0 0.16 0 0 0</pose>
+
+    <!-- Main Chassis (25.9 kg + 16*0.25 kg wheels + 2*0.05 kg gimbal = 30.0 kg) -->
+    <link name="base_link">
+      <inertial>
+        <pose>0 0 0.014286 0 0 0</pose>
+        <mass>25.9</mass>
+        <inertia>
+          <ixx>0.2428</ixx>
+          <iyy>1.4299</iyy>
+          <izz>1.5756</izz>
+          <ixy>0</ixy>
+          <ixz>0</ixz>
+          <iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <collision name="chassis_collision">
+        <geometry>
+          <box>
+            <size>0.80 0.30 0.15</size>
+          </box>
+        </geometry>
+      </collision>
+      <visual name="chassis_visual">
+        <geometry>
+          <box>
+            <size>0.80 0.30 0.15</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.18 0.22 0.26 1</ambient>
+          <diffuse>0.25 0.32 0.38 1</diffuse>
+          <specular>0.2 0.2 0.2 1</specular>
+        </material>
+      </visual>
+      <!-- Left/Right side visual track skirts -->
+      <visual name="left_skirt_visual">
+        <pose>0.04 0.205 -0.055 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.72 0.058 0.05</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.10 0.10 0.10 1</ambient>
+          <diffuse>0.14 0.14 0.14 1</diffuse>
+        </material>
+      </visual>
+      <visual name="right_skirt_visual">
+        <pose>0.04 -0.205 -0.055 0 0 0</pose>
+        <geometry>
+          <box>
+            <size>0.72 0.058 0.05</size>
+          </box>
+        </geometry>
+        <material>
+          <ambient>0.10 0.10 0.10 1</ambient>
+          <diffuse>0.14 0.14 0.14 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- Body IMU -->
+      <sensor name="body_imu" type="imu">
+        <always_on>1</always_on>
+        <update_rate>100</update_rate>
+        <visualize>false</visualize>
+        <topic>/agtc/imu</topic>
+        <imu>
+          <angular_velocity>
+            <x><noise type="gaussian"><mean>0</mean><stddev>0.002</stddev></noise></x>
+            <y><noise type="gaussian"><mean>0</mean><stddev>0.002</stddev></noise></y>
+            <z><noise type="gaussian"><mean>0</mean><stddev>0.002</stddev></noise></z>
+          </angular_velocity>
+          <linear_acceleration>
+            <x><noise type="gaussian"><mean>0</mean><stddev>0.02</stddev></noise></x>
+            <y><noise type="gaussian"><mean>0</mean><stddev>0.02</stddev></noise></y>
+            <z><noise type="gaussian"><mean>0</mean><stddev>0.02</stddev></noise></z>
+          </linear_acceleration>
+        </imu>
+      </sensor>
+
+      <!-- Stereo Cameras (96.2866 mm baseline, 67 deg vertical/horizontal FOV proxy) -->
+      <sensor name="left_camera" type="camera">
+        <pose>0.38 0.0481433 0.15 0 0.13 0</pose>
+        <always_on>1</always_on>
+        <update_rate>20</update_rate>
+        <topic>/agtc/stereo/left/image_raw</topic>
+        <camera>
+          <horizontal_fov>1.16937</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>360</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>80.0</far>
+          </clip>
+        </camera>
+      </sensor>
+      <sensor name="right_camera" type="camera">
+        <pose>0.38 -0.0481433 0.15 0 0.13 0</pose>
+        <always_on>1</always_on>
+        <update_rate>20</update_rate>
+        <topic>/agtc/stereo/right/image_raw</topic>
+        <camera>
+          <horizontal_fov>1.16937</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>360</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>80.0</far>
+          </clip>
+        </camera>
+      </sensor>
+    </link>
+
+    <!-- Gimbal Yaw + Pitch -->
+    <link name="gimbal_yaw_link">
+      <pose>0 0 0.25 0 0 0</pose>
+      <inertial>
+        <mass>0.05</mass>
+        <inertia>
+          <ixx>1.0e-5</ixx><iyy>1.0e-5</iyy><izz>1.5e-5</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="gimbal_yaw_visual">
+        <geometry><box><size>0.06 0.06 0.04</size></box></geometry>
+        <material><ambient>0.8 0.5 0.1 1</ambient><diffuse>0.9 0.6 0.1 1</diffuse></material>
+      </visual>
+    </link>
+    <joint name="gimbal_yaw_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>gimbal_yaw_link</child>
+      <axis>
+        <xyz>0 0 1</xyz>
+        <limit><lower>-3.14159</lower><upper>3.14159</upper><effort>1.0</effort><velocity>4.0</velocity></limit>
+        <dynamics><damping>0.1</damping></dynamics>
+      </axis>
+    </joint>
+
+    <link name="gimbal_pitch_link">
+      <pose>0 0 0.25 0 0 0</pose>
+      <inertial>
+        <mass>0.05</mass>
+        <inertia>
+          <ixx>1.0e-5</ixx><iyy>1.0e-5</iyy><izz>1.0e-5</izz>
+          <ixy>0</ixy><ixz>0</ixz><iyz>0</iyz>
+        </inertia>
+      </inertial>
+      <visual name="gimbal_pitch_visual">
+        <geometry><box><size>0.05 0.05 0.04</size></box></geometry>
+        <material><ambient>0.2 0.2 0.2 1</ambient><diffuse>0.3 0.3 0.3 1</diffuse></material>
+      </visual>
+      <sensor name="gimbal_imu" type="imu">
+        <always_on>1</always_on>
+        <update_rate>100</update_rate>
+        <visualize>false</visualize>
+        <topic>/agtc/gimbal_imu</topic>
+      </sensor>
+    </link>
+    <joint name="gimbal_pitch_joint" type="revolute">
+      <parent>gimbal_yaw_link</parent>
+      <child>gimbal_pitch_link</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <limit><lower>-0.43633</lower><upper>1.04720</upper><effort>1.0</effort><velocity>4.0</velocity></limit>
+        <dynamics><damping>0.1</damping></dynamics>
+      </axis>
+    </joint>
+
+    <!-- Left 7 Road Rollers + 1 Front Guide -->
+    <!-- x = [-0.2975, -0.198333, -0.099167, 0.0, 0.099167, 0.198333, 0.2975], guide=0.42 -->
+    <link name="left_wheel_0_link">
+      <pose>-0.297500 0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="left_wheel_0_wheel_joint" type="revolute"><parent>base_link</parent><child>left_wheel_0_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="left_wheel_1_link">
+      <pose>-0.198333 0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="left_wheel_1_wheel_joint" type="revolute"><parent>base_link</parent><child>left_wheel_1_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="left_wheel_2_link">
+      <pose>-0.099167 0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="left_wheel_2_wheel_joint" type="revolute"><parent>base_link</parent><child>left_wheel_2_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="left_wheel_3_link">
+      <pose>0.000000 0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="left_wheel_3_wheel_joint" type="revolute"><parent>base_link</parent><child>left_wheel_3_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="left_wheel_4_link">
+      <pose>0.099167 0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="left_wheel_4_wheel_joint" type="revolute"><parent>base_link</parent><child>left_wheel_4_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="left_wheel_5_link">
+      <pose>0.198333 0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="left_wheel_5_wheel_joint" type="revolute"><parent>base_link</parent><child>left_wheel_5_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="left_wheel_6_link">
+      <pose>0.297500 0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="left_wheel_6_wheel_joint" type="revolute"><parent>base_link</parent><child>left_wheel_6_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="left_front_guide_link">
+      <pose>0.420000 0.205000 -0.055 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.16 0.16 0.16 1</ambient><diffuse>0.24 0.24 0.24 1</diffuse></material></visual>
+    </link>
+    <joint name="left_front_guide_joint" type="revolute"><parent>base_link</parent><child>left_front_guide_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <!-- Right 7 Road Rollers + 1 Front Guide -->
+    <link name="right_wheel_0_link">
+      <pose>-0.297500 -0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="right_wheel_0_wheel_joint" type="revolute"><parent>base_link</parent><child>right_wheel_0_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="right_wheel_1_link">
+      <pose>-0.198333 -0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="right_wheel_1_wheel_joint" type="revolute"><parent>base_link</parent><child>right_wheel_1_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="right_wheel_2_link">
+      <pose>-0.099167 -0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="right_wheel_2_wheel_joint" type="revolute"><parent>base_link</parent><child>right_wheel_2_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="right_wheel_3_link">
+      <pose>0.000000 -0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="right_wheel_3_wheel_joint" type="revolute"><parent>base_link</parent><child>right_wheel_3_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="right_wheel_4_link">
+      <pose>0.099167 -0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="right_wheel_4_wheel_joint" type="revolute"><parent>base_link</parent><child>right_wheel_4_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="right_wheel_5_link">
+      <pose>0.198333 -0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="right_wheel_5_wheel_joint" type="revolute"><parent>base_link</parent><child>right_wheel_5_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="right_wheel_6_link">
+      <pose>0.297500 -0.205000 -0.105 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.18 0.18 0.18 1</diffuse></material></visual>
+    </link>
+    <joint name="right_wheel_6_wheel_joint" type="revolute"><parent>base_link</parent><child>right_wheel_6_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <link name="right_front_guide_link">
+      <pose>0.420000 -0.205000 -0.055 0 0 0</pose>
+      <inertial><mass>0.25</mass><inertia><ixx>0.0002016</ixx><iyy>0.0002531</iyy><izz>0.0002016</izz></inertia></inertial>
+      <collision name="col"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><surface><friction><ode><mu>0.95</mu><mu2>0.95</mu2></ode></friction></surface></collision>
+      <visual name="vis"><pose>0 0 0 1.57079632679 0 0</pose><geometry><cylinder><radius>0.045</radius><length>0.06</length></cylinder></geometry><material><ambient>0.16 0.16 0.16 1</ambient><diffuse>0.24 0.24 0.24 1</diffuse></material></visual>
+    </link>
+    <joint name="right_front_guide_joint" type="revolute"><parent>base_link</parent><child>right_front_guide_link</child><axis><xyz>0 1 0</xyz><limit><lower>-1e16</lower><upper>1e16</upper><effort>8.0</effort><velocity>100</velocity></limit><dynamics><damping>0.2</damping></dynamics></axis></joint>
+
+    <!-- Differential Drive Plugin driving all 8 rollers per side -->
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_0_wheel_joint</left_joint>
+      <left_joint>left_wheel_1_wheel_joint</left_joint>
+      <left_joint>left_wheel_2_wheel_joint</left_joint>
+      <left_joint>left_wheel_3_wheel_joint</left_joint>
+      <left_joint>left_wheel_4_wheel_joint</left_joint>
+      <left_joint>left_wheel_5_wheel_joint</left_joint>
+      <left_joint>left_wheel_6_wheel_joint</left_joint>
+      <left_joint>left_front_guide_joint</left_joint>
+      <right_joint>right_wheel_0_wheel_joint</right_joint>
+      <right_joint>right_wheel_1_wheel_joint</right_joint>
+      <right_joint>right_wheel_2_wheel_joint</right_joint>
+      <right_joint>right_wheel_3_wheel_joint</right_joint>
+      <right_joint>right_wheel_4_wheel_joint</right_joint>
+      <right_joint>right_wheel_5_wheel_joint</right_joint>
+      <right_joint>right_wheel_6_wheel_joint</right_joint>
+      <right_joint>right_front_guide_joint</right_joint>
+      <wheel_separation>0.41</wheel_separation>
+      <wheel_radius>0.045</wheel_radius>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <max_linear_acceleration>4.0</max_linear_acceleration>
+      <min_linear_acceleration>-4.0</min_linear_acceleration>
+      <max_angular_acceleration>6.0</max_angular_acceleration>
+      <min_angular_acceleration>-6.0</min_angular_acceleration>
+      <max_linear_velocity>4.167</max_linear_velocity>
+      <min_linear_velocity>-4.167</min_linear_velocity>
+      <topic>/cmd_vel</topic>
+      <odom_topic>/agtc/odom</odom_topic>
+      <tf_topic>/agtc/tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+    </plugin>
+
+    <!-- World-frame Ground-Truth Odometry Publisher (for evaluation metrics) -->
+    <plugin filename="gz-sim-odometry-publisher-system" name="gz::sim::systems::OdometryPublisher">
+      <odom_frame>world</odom_frame>
+      <robot_base_frame>base_link</robot_base_frame>
+      <odom_publish_frequency>50</odom_publish_frequency>
+      <odom_topic>/agtc/odometry</odom_topic>
+      <dimensions>3</dimensions>
+    </plugin>
+  </model>
+</sdf>

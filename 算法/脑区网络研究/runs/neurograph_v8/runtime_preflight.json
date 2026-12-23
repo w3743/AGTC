@@ -1,0 +1,116 @@
+{
+  "passes": true,
+  "limit": 1e-06,
+  "cpu": 19,
+  "environment": {
+    "machine": "aarch64",
+    "kernel": "6.18.58.1-microsoft-standard-WSL2",
+    "flags": [
+      "-std=c++20",
+      "-O3",
+      "-mcpu=cortex-a76",
+      "-ffp-contract=off",
+      "-Wall",
+      "-Wextra",
+      "-Werror"
+    ],
+    "compiler": "g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0"
+  },
+  "sources": {
+    "neurograph_v8/verify_runtime.py": "80dff0934f0d39bcdc9251d028a3d7c376357ec644470bc385c245d422811d6e",
+    "neurograph_v8/model.py": "d13b4e99d613a56b7c763d1aa9d3d1e5fdc03510cb33233a05ac96014d0363e9",
+    "neurograph_v8/native.cpp": "3e9766c338369ebaa8b1dedcadcce878624e5e7ffb3fdeb7f2f20142489e528e",
+    "neurograph_rk3588_edge/rk3588_bench.cpp": "403f76269159b3d5d400ce0b539c738d3000e6c0709c92d12f0ec09c8e6cb188",
+    "neurograph_rk3588_edge/rk3588_runtime.hpp": "2efcf31f8d5f658c4f65349a1a5fb52b5c67bd5dba8c099303e135b349820779",
+    "neurograph_v7/verify_runtime.py": "51aa6b83b951c937e66f90c3d22925024a1f8989ec4d78f8bb1d0100b8d143dd",
+    "neurograph_v55/native.cpp": "321beea50e260720cb835a1541937c42d587ba67d23827c46ba2657410c65e73"
+  },
+  "cases": {
+    "\u89c4\u8303\u67f1\u542b\u53cd\u9988\u548c\u652f\u8def\u8df3\u8fc7": {
+      "ticks": 96,
+      "resets": 6,
+      "max_abs_diff": 9.5367431640625e-07,
+      "rms_diff": 1.332422094730983e-07,
+      "passes": true,
+      "artifacts": {
+        "input": {
+          "path": ".cache/neurograph_v8/preflight_v8/graph/reset_and_modulation.input",
+          "sha256": "63fb9f25004d323addb1c7c473e0be40508b8853d32f63e590ba95b20c53a766"
+        },
+        "torch-f32": {
+          "path": ".cache/neurograph_v8/preflight_v8/graph/reset_and_modulation.torch-f32",
+          "sha256": "c83a9d1bfefd490d2d6281822aafa2270323bba68b17f99be6f3650026b51b5d"
+        },
+        "cpp-f32": {
+          "path": ".cache/neurograph_v8/preflight_v8/graph/reset_and_modulation.cpp-f32",
+          "sha256": "cba831adecc4db9dd91b36aff6d9c7b65986ca6598146939b2b8817561594acf"
+        }
+      },
+      "batch_step_max_abs_diff": 7.152557373046875e-07
+    },
+    "\u8fd0\u52a8\u5168\u94fe\u8def": {
+      "ticks": 96,
+      "resets": 6,
+      "max_abs_diff": 4.76837158203125e-07,
+      "rms_diff": 7.57993252885575e-08,
+      "passes": true,
+      "artifacts": {
+        "input": {
+          "path": ".cache/neurograph_v8/preflight_v8/motor/reset_and_modulation.input",
+          "sha256": "88e1175f5485eb9df1eebf544d2ef706fe4034aa3a17c1844587d578f5ce4b9b"
+        },
+        "torch-f32": {
+          "path": ".cache/neurograph_v8/preflight_v8/motor/reset_and_modulation.torch-f32",
+          "sha256": "bb657c1171530c2cd0a7a0668dff04eacc4301f215e78006391b3b7057531f13"
+        },
+        "cpp-f32": {
+          "path": ".cache/neurograph_v8/preflight_v8/motor/reset_and_modulation.cpp-f32",
+          "sha256": "d7d239caaa503b539268d9167f20d6610f3948ceece8ea482cc2e3be024f3864"
+        }
+      }
+    },
+    "\u5386\u53f2\u53cc\u6d41\u542b\u8de8\u6d41\u8c03\u5236": {
+      "ticks": 96,
+      "resets": 6,
+      "max_abs_diff": 9.5367431640625e-07,
+      "rms_diff": 1.0690195997390805e-07,
+      "passes": true,
+      "artifacts": {
+        "input": {
+          "path": ".cache/neurograph_v8/dual_stream/preflight/graph/reset_and_modulation.input",
+          "sha256": "ca805e417e8f960fb795dd5c97a171c8d8016ee8cea07d4b2f5def19d3dbb4b9"
+        },
+        "torch-f32": {
+          "path": ".cache/neurograph_v8/dual_stream/preflight/graph/reset_and_modulation.torch-f32",
+          "sha256": "c101f5156598adbc393bac2a9e99f8b76ecc2ebc008ca623628b6646a0693def"
+        },
+        "cpp-f32": {
+          "path": ".cache/neurograph_v8/dual_stream/preflight/graph/reset_and_modulation.cpp-f32",
+          "sha256": "f57c4e2e99ab69d08aafce2958400abce64f372e620f6acba005201228a09cfb"
+        }
+      },
+      "batch_step_max_abs_diff": 4.76837158203125e-07
+    },
+    "\u5386\u53f2\u8fd0\u52a8\u5168\u94fe\u8def": {
+      "ticks": 96,
+      "resets": 6,
+      "max_abs_diff": 9.5367431640625e-07,
+      "rms_diff": 1.1221607920039332e-07,
+      "passes": true,
+      "artifacts": {
+        "input": {
+          "path": ".cache/neurograph_v8/dual_stream/preflight/motor/reset_and_modulation.input",
+          "sha256": "9c2c9097e2ea4a3ff73b4a848362e28c301be7af65ab953e661b70c849b2361e"
+        },
+        "torch-f32": {
+          "path": ".cache/neurograph_v8/dual_stream/preflight/motor/reset_and_modulation.torch-f32",
+          "sha256": "417acc760a763f25b6059ca43b9f73b6675fcf6ab20206c65a85c881e6343fe6"
+        },
+        "cpp-f32": {
+          "path": ".cache/neurograph_v8/dual_stream/preflight/motor/reset_and_modulation.cpp-f32",
+          "sha256": "a3897ab567a78adff2f5d31687dd15dee30add5c1594f7083dda379e92323fef"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,1504 @@
+{
+  "status": "passed",
+  "upstream_sha256": {
+    "models.py": "61d1563d5d462c6b386c8f77b5cac1da4b6a2cbd654fc5968ea2b3e81f851f73",
+    "delta_cuda.py": "86946951d4fa9b48a14fa9375fc126d1597d7ab5ab4d69fa076f8e80c028943d",
+    "mamba_scan.py": "410c2cc641f18ec8f1ffe937bdc030b659b4949db56c2cac8fa4b671e1b89bb0"
+  },
+  "cpu": "aarch64",
+  "cuda": "13.0",
+  "torch": "2.14.1+cu130",
+  "gpu": "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)",
+  "gpu_total_bytes": 117821595648,
+  "parameter_tolerance": 0.1,
+  "host_latency_method": "FP32 eval inference, one thread, batch 1, task-native input",
+  "runtime_packages": {
+    "torch": "2.14.1+cu130",
+    "torchvision": "0.29.1+cu130",
+    "triton": "3.8.0",
+    "gymnasium": "1.4.0",
+    "popgym": "1.0.7",
+    "mujoco": "4.0.1",
+    "imageio": "2.38.2",
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2",
+    "einops": "0.8.2",
+    "reformer-pytorch": "1.4.4"
+  },
+  "strict_fp32_cudnn_tf32": false,
+  "parity": {
+    "AxiomNet": {
+      "cpu": {
+        "full_vs_cached_max_abs": 0.0,
+        "reset_vs_isolated_max_abs": 0.0,
+        "reset_vs_chunks_max_abs": 0.0,
+        "reset_vs_steps_max_abs": 0.0
+      },
+      "cuda": {
+        "full_vs_cached_max_abs": 0.0,
+        "reset_vs_isolated_max_abs": 7.152557373046875e-07,
+        "reset_vs_chunks_max_abs": 7.152557373046875e-07,
+        "reset_vs_steps_max_abs": 7.152557373046875e-07
+      }
+    },
+    "MambaSSM": {
+      "cpu": {
+        "full_vs_cached_max_abs": 4.76837158203125e-07,
+        "reset_vs_isolated_max_abs": 4.76837158203125e-07,
+        "reset_vs_chunks_max_abs": 0.0,
+        "reset_vs_steps_max_abs": 0.0
+      },
+      "cuda": {
+        "full_vs_cached_max_abs": 3.5762786865234375e-07,
+        "reset_vs_isolated_max_abs": 4.76837158203125e-07,
+        "reset_vs_chunks_max_abs": 2.384185791015625e-07,
+        "reset_vs_steps_max_abs": 4.76837158203125e-07,
+        "fused_vs_recurrence_gradient_max_abs": 4.0745362639427185e-10
+      }
+    },
+    "CausalTransformer": {
+      "cpu": {
+        "full_vs_cached_max_abs": 0.0,
+        "reset_vs_isolated_max_abs": 3.5762786865234375e-07,
+        "reset_vs_chunks_max_abs": 4.76837158203125e-07,
+        "reset_vs_steps_max_abs": 4.76837158203125e-07
+      },
+      "cuda": {
+        "full_vs_cached_max_abs": 0.0,
+        "reset_vs_isolated_max_abs": 4.76837158203125e-07,
+        "reset_vs_chunks_max_abs": 4.76837158203125e-07,
+        "reset_vs_steps_max_abs": 4.76837158203125e-07
+      },
+      "cuda_unaligned_popgym_width56": {
+        "full_vs_cached_max_abs": 0.0,
+        "reset_vs_isolated_max_abs": 4.76837158203125e-07,
+        "reset_vs_chunks_max_abs": 4.76837158203125e-07,
+        "reset_vs_steps_max_abs": 4.76837158203125e-07
+      },
+      "cuda_unaligned_mujoco_width60": {
+        "full_vs_cached_max_abs": 0.0,
+        "reset_vs_isolated_max_abs": 7.152557373046875e-07,
+        "reset_vs_chunks_max_abs": 4.76837158203125e-07,
+        "reset_vs_steps_max_abs": 7.152557373046875e-07
+      }
+    },
+    "GRU": {
+      "cpu": {
+        "full_vs_cached_max_abs": 0.0,
+        "reset_vs_isolated_max_abs": 4.76837158203125e-07,
+        "reset_vs_chunks_max_abs": 4.76837158203125e-07,
+        "reset_vs_steps_max_abs": 4.76837158203125e-07
+      },
+      "cuda": {
+        "full_vs_cached_max_abs": 0.0,
+        "reset_vs_isolated_max_abs": 8.568167686462402e-07,
+        "reset_vs_chunks_max_abs": 4.76837158203125e-07,
+        "reset_vs_steps_max_abs": 5.960464477539062e-07
+      }
+    }
+  },
+  "tasks": {
+    "WikiText-2": {
+      "target": 1500000,
+      "matched_max_min_ratio": 1.073474932755733,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 152,
+          "parameters": 1484728,
+          "budget_matched": true,
+          "relative_to_budget": 0.9898186666666666,
+          "host_fp32": {
+            "p50_us": 83995.95,
+            "p95_us": 94257.72399999999,
+            "samples": 30,
+            "length": 256,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 136,
+          "parameters": 1522504,
+          "budget_matched": true,
+          "relative_to_budget": 1.0150026666666667,
+          "host_fp32": {
+            "p50_us": 67914.493,
+            "p95_us": 77632.17599999999,
+            "samples": 30,
+            "length": 256,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 152,
+          "parameters": 1466296,
+          "budget_matched": true,
+          "relative_to_budget": 0.9775306666666667,
+          "host_fp32": {
+            "p50_us": 26483.097,
+            "p95_us": 37822.261,
+            "samples": 30,
+            "length": 256,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 144,
+          "parameters": 1574032,
+          "budget_matched": true,
+          "relative_to_budget": 1.0493546666666667,
+          "host_fp32": {
+            "p50_us": 85918.09049999999,
+            "p95_us": 91835.26,
+            "samples": 30,
+            "length": 256,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "MQAR-256": {
+      "target": 300000,
+      "matched_max_min_ratio": 1.030134641251036,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 84,
+          "parameters": 303284,
+          "budget_matched": true,
+          "relative_to_budget": 1.0109466666666667,
+          "host_fp32": {
+            "p50_us": 50112.244999999995,
+            "p95_us": 57670.929,
+            "samples": 30,
+            "length": 256,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 72,
+          "parameters": 300808,
+          "budget_matched": true,
+          "relative_to_budget": 1.0026933333333334,
+          "host_fp32": {
+            "p50_us": 36836.8465,
+            "p95_us": 40740.297,
+            "samples": 30,
+            "length": 256,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 84,
+          "parameters": 299188,
+          "budget_matched": true,
+          "relative_to_budget": 0.9972933333333334,
+          "host_fp32": {
+            "p50_us": 13085.35,
+            "p95_us": 17546.871,
+            "samples": 30,
+            "length": 256,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 76,
+          "parameters": 294412,
+          "budget_matched": true,
+          "relative_to_budget": 0.9813733333333333,
+          "host_fp32": {
+            "p50_us": 38032.4015,
+            "p95_us": 44712.67255,
+            "samples": 30,
+            "length": 256,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "S5": {
+      "target": 250000,
+      "matched_max_min_ratio": 1.0546884090493525,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 76,
+          "parameters": 253796,
+          "budget_matched": true,
+          "relative_to_budget": 1.015184,
+          "host_fp32": {
+            "p50_us": 17673.101,
+            "p95_us": 21305.581,
+            "samples": 30,
+            "length": 32,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 64,
+          "parameters": 244920,
+          "budget_matched": true,
+          "relative_to_budget": 0.97968,
+          "host_fp32": {
+            "p50_us": 14360.950499999999,
+            "p95_us": 18007.205999999995,
+            "samples": 30,
+            "length": 32,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 76,
+          "parameters": 250084,
+          "budget_matched": true,
+          "relative_to_budget": 1.000336,
+          "host_fp32": {
+            "p50_us": 9602.25,
+            "p95_us": 15372.745449999997,
+            "samples": 30,
+            "length": 32,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 68,
+          "parameters": 240636,
+          "budget_matched": true,
+          "relative_to_budget": 0.962544,
+          "host_fp32": {
+            "p50_us": 11717.15,
+            "p95_us": 16889.625999999997,
+            "samples": 30,
+            "length": 32,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "ListOps": {
+      "target": 300000,
+      "matched_max_min_ratio": 1.0833027548342875,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 84,
+          "parameters": 289370,
+          "budget_matched": true,
+          "relative_to_budget": 0.9645666666666667,
+          "host_fp32": {
+            "p50_us": 274186.1925,
+            "p95_us": 371187.24584999995,
+            "samples": 12,
+            "length": 2000,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 72,
+          "parameters": 288874,
+          "budget_matched": true,
+          "relative_to_budget": 0.9629133333333333,
+          "host_fp32": {
+            "p50_us": 182428.631,
+            "p95_us": 257000.148,
+            "samples": 12,
+            "length": 2000,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 88,
+          "parameters": 312938,
+          "budget_matched": true,
+          "relative_to_budget": 1.0431266666666668,
+          "host_fp32": {
+            "p50_us": 108148.33850000001,
+            "p95_us": 404232.37684999953,
+            "samples": 12,
+            "length": 2000,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 80,
+          "parameters": 312010,
+          "budget_matched": true,
+          "relative_to_budget": 1.0400333333333334,
+          "host_fp32": {
+            "p50_us": 222323.3885,
+            "p95_us": 235817.43895,
+            "samples": 12,
+            "length": 2000,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "SpeechCommands-v2": {
+      "target": 450000,
+      "matched_max_min_ratio": 1.04872852249156,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 104,
+          "parameters": 449067,
+          "budget_matched": true,
+          "relative_to_budget": 0.9979266666666666,
+          "host_fp32": {
+            "p50_us": 29133.05,
+            "p95_us": 34983.435,
+            "samples": 30,
+            "length": 101,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 92,
+          "parameters": 465647,
+          "budget_matched": true,
+          "relative_to_budget": 1.034771111111111,
+          "host_fp32": {
+            "p50_us": 22197.9,
+            "p95_us": 25313.14,
+            "samples": 30,
+            "length": 101,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 104,
+          "parameters": 444011,
+          "budget_matched": true,
+          "relative_to_budget": 0.9866911111111111,
+          "host_fp32": {
+            "p50_us": 13566.95,
+            "p95_us": 22735.065,
+            "samples": 30,
+            "length": 101,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 96,
+          "parameters": 455171,
+          "budget_matched": true,
+          "relative_to_budget": 1.0114911111111111,
+          "host_fp32": {
+            "p50_us": 21424.9,
+            "p95_us": 24392.465,
+            "samples": 30,
+            "length": 101,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "CIFAR-10": {
+      "target": 1600000,
+      "matched_max_min_ratio": 1.070662591953668,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 160,
+          "parameters": 1577162,
+          "budget_matched": true,
+          "relative_to_budget": 0.98572625,
+          "host_fp32": {
+            "p50_us": 38182.45,
+            "p95_us": 44264.255,
+            "samples": 30,
+            "length": 64,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "ViT": {
+          "width": 144,
+          "parameters": 1522234,
+          "budget_matched": true,
+          "relative_to_budget": 0.95139625,
+          "host_fp32": {
+            "p50_us": 20716.300000000003,
+            "p95_us": 24366.765,
+            "samples": 30,
+            "length": 64,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "ResNet": {
+          "width": 49,
+          "parameters": 1629799,
+          "budget_matched": true,
+          "relative_to_budget": 1.018624375,
+          "host_fp32": {
+            "p50_us": 11235.85,
+            "p95_us": 16487.85,
+            "samples": 30,
+            "length": 64,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "CIFAR-100": {
+      "target": 1600000,
+      "matched_max_min_ratio": 1.0367150312254931,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 160,
+          "parameters": 1591652,
+          "budget_matched": true,
+          "relative_to_budget": 0.9947825,
+          "host_fp32": {
+            "p50_us": 37683.4,
+            "p95_us": 45015.514999999985,
+            "samples": 30,
+            "length": 64,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "ViT": {
+          "width": 144,
+          "parameters": 1535284,
+          "budget_matched": true,
+          "relative_to_budget": 0.9595525,
+          "host_fp32": {
+            "p50_us": 20637.351000000002,
+            "p95_us": 26312.876,
+            "samples": 30,
+            "length": 64,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "ResNet": {
+          "width": 48,
+          "parameters": 1581460,
+          "budget_matched": true,
+          "relative_to_budget": 0.9884125,
+          "host_fp32": {
+            "p50_us": 8968.5005,
+            "p95_us": 10637.455,
+            "samples": 30,
+            "length": 64,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "ETTh1-H96": {
+      "target": 200000,
+      "matched_max_min_ratio": 1.0913002424397091,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 68,
+          "parameters": 199253,
+          "budget_matched": true,
+          "relative_to_budget": 0.996265,
+          "host_fp32": {
+            "p50_us": 26526.701,
+            "p95_us": 31621.786,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 60,
+          "parameters": 213813,
+          "budget_matched": true,
+          "relative_to_budget": 1.069065,
+          "host_fp32": {
+            "p50_us": 21588.2005,
+            "p95_us": 25480.636,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 68,
+          "parameters": 195925,
+          "budget_matched": true,
+          "relative_to_budget": 0.979625,
+          "host_fp32": {
+            "p50_us": 10086.150000000001,
+            "p95_us": 12042.47,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 64,
+          "parameters": 209013,
+          "budget_matched": true,
+          "relative_to_budget": 1.045065,
+          "host_fp32": {
+            "p50_us": 19843.2005,
+            "p95_us": 25902.230999999992,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "DLinear": {
+          "width": null,
+          "parameters": 18624,
+          "budget_matched": false,
+          "relative_to_budget": null,
+          "host_fp32": {
+            "p50_us": 41.45,
+            "p95_us": 133.64499999999975,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "PatchTST": {
+          "width": null,
+          "parameters": 547296,
+          "budget_matched": false,
+          "relative_to_budget": null,
+          "host_fp32": {
+            "p50_us": 12046.0005,
+            "p95_us": 13793.855,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "ETTh1-H192": {
+      "target": 200000,
+      "matched_max_min_ratio": 1.0732793001415155,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 68,
+          "parameters": 208565,
+          "budget_matched": true,
+          "relative_to_budget": 1.042825,
+          "host_fp32": {
+            "p50_us": 27387.551,
+            "p95_us": 33504.48155,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 56,
+          "parameters": 198741,
+          "budget_matched": true,
+          "relative_to_budget": 0.993705,
+          "host_fp32": {
+            "p50_us": 21865.8505,
+            "p95_us": 27766.335999999996,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 68,
+          "parameters": 205237,
+          "budget_matched": true,
+          "relative_to_budget": 1.026185,
+          "host_fp32": {
+            "p50_us": 10623.501,
+            "p95_us": 13837.035,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 60,
+          "parameters": 194325,
+          "budget_matched": true,
+          "relative_to_budget": 0.971625,
+          "host_fp32": {
+            "p50_us": 20144.85,
+            "p95_us": 29089.23999999998,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "DLinear": {
+          "width": null,
+          "parameters": 37248,
+          "budget_matched": false,
+          "relative_to_budget": null,
+          "host_fp32": {
+            "p50_us": 44.650000000000006,
+            "p95_us": 47.205,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "PatchTST": {
+          "width": null,
+          "parameters": 694848,
+          "budget_matched": false,
+          "relative_to_budget": null,
+          "host_fp32": {
+            "p50_us": 13999.900000000001,
+            "p95_us": 16872.665449999997,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "ETTm1-H96": {
+      "target": 200000,
+      "matched_max_min_ratio": 1.0913002424397091,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 68,
+          "parameters": 199253,
+          "budget_matched": true,
+          "relative_to_budget": 0.996265,
+          "host_fp32": {
+            "p50_us": 28400.949999999997,
+            "p95_us": 34989.90999999999,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 60,
+          "parameters": 213813,
+          "budget_matched": true,
+          "relative_to_budget": 1.069065,
+          "host_fp32": {
+            "p50_us": 20695.650999999998,
+            "p95_us": 25503.44999999999,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 68,
+          "parameters": 195925,
+          "budget_matched": true,
+          "relative_to_budget": 0.979625,
+          "host_fp32": {
+            "p50_us": 9917.75,
+            "p95_us": 11453.75,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 64,
+          "parameters": 209013,
+          "budget_matched": true,
+          "relative_to_budget": 1.045065,
+          "host_fp32": {
+            "p50_us": 17523.9,
+            "p95_us": 25327.79499999999,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "DLinear": {
+          "width": null,
+          "parameters": 18624,
+          "budget_matched": false,
+          "relative_to_budget": null,
+          "host_fp32": {
+            "p50_us": 40.4,
+            "p95_us": 131.1999999999999,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "PatchTST": {
+          "width": null,
+          "parameters": 547296,
+          "budget_matched": false,
+          "relative_to_budget": null,
+          "host_fp32": {
+            "p50_us": 11851.599999999999,
+            "p95_us": 15533.899999999998,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "ETTm1-H192": {
+      "target": 200000,
+      "matched_max_min_ratio": 1.0732793001415155,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 68,
+          "parameters": 208565,
+          "budget_matched": true,
+          "relative_to_budget": 1.042825,
+          "host_fp32": {
+            "p50_us": 26807.1005,
+            "p95_us": 33199.19544999999,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 56,
+          "parameters": 198741,
+          "budget_matched": true,
+          "relative_to_budget": 0.993705,
+          "host_fp32": {
+            "p50_us": 22347.55,
+            "p95_us": 25532.555,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 68,
+          "parameters": 205237,
+          "budget_matched": true,
+          "relative_to_budget": 1.026185,
+          "host_fp32": {
+            "p50_us": 12123.1,
+            "p95_us": 14437.149999999998,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 60,
+          "parameters": 194325,
+          "budget_matched": true,
+          "relative_to_budget": 0.971625,
+          "host_fp32": {
+            "p50_us": 19002.2005,
+            "p95_us": 30294.76,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "DLinear": {
+          "width": null,
+          "parameters": 37248,
+          "budget_matched": false,
+          "relative_to_budget": null,
+          "host_fp32": {
+            "p50_us": 44.849999999999994,
+            "p95_us": 51.155,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "PatchTST": {
+          "width": null,
+          "parameters": 694848,
+          "budget_matched": false,
+          "relative_to_budget": null,
+          "host_fp32": {
+            "p50_us": 13861.55,
+            "p95_us": 16588.124999999996,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "Weather-H96": {
+      "target": 200000,
+      "matched_max_min_ratio": 1.0774573593595203,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 68,
+          "parameters": 201199,
+          "budget_matched": true,
+          "relative_to_budget": 1.005995,
+          "host_fp32": {
+            "p50_us": 28037.3505,
+            "p95_us": 36124.435,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 56,
+          "parameters": 191039,
+          "budget_matched": true,
+          "relative_to_budget": 0.955195,
+          "host_fp32": {
+            "p50_us": 20406.95,
+            "p95_us": 23429.250549999997,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 68,
+          "parameters": 197871,
+          "budget_matched": true,
+          "relative_to_budget": 0.989355,
+          "host_fp32": {
+            "p50_us": 10144.2,
+            "p95_us": 13112.470449999997,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 60,
+          "parameters": 186735,
+          "budget_matched": true,
+          "relative_to_budget": 0.933675,
+          "host_fp32": {
+            "p50_us": 17792.8,
+            "p95_us": 20427.319999999996,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "DLinear": {
+          "width": null,
+          "parameters": 18624,
+          "budget_matched": false,
+          "relative_to_budget": null,
+          "host_fp32": {
+            "p50_us": 55.2,
+            "p95_us": 55.9,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "PatchTST": {
+          "width": null,
+          "parameters": 547296,
+          "budget_matched": false,
+          "relative_to_budget": null,
+          "host_fp32": {
+            "p50_us": 15783.55,
+            "p95_us": 22923.76,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "Weather-H192": {
+      "target": 200000,
+      "matched_max_min_ratio": 1.073778226649732,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 68,
+          "parameters": 210511,
+          "budget_matched": true,
+          "relative_to_budget": 1.052555,
+          "host_fp32": {
+            "p50_us": 27951.601,
+            "p95_us": 32198.914999999997,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 56,
+          "parameters": 200351,
+          "budget_matched": true,
+          "relative_to_budget": 1.001755,
+          "host_fp32": {
+            "p50_us": 20839.55,
+            "p95_us": 23727.28545,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 68,
+          "parameters": 207183,
+          "budget_matched": true,
+          "relative_to_budget": 1.035915,
+          "host_fp32": {
+            "p50_us": 11329.6505,
+            "p95_us": 14336.66,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 60,
+          "parameters": 196047,
+          "budget_matched": true,
+          "relative_to_budget": 0.980235,
+          "host_fp32": {
+            "p50_us": 18725.7,
+            "p95_us": 21901.405,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "DLinear": {
+          "width": null,
+          "parameters": 37248,
+          "budget_matched": false,
+          "relative_to_budget": null,
+          "host_fp32": {
+            "p50_us": 52.5,
+            "p95_us": 54.904999999999994,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "PatchTST": {
+          "width": null,
+          "parameters": 694848,
+          "budget_matched": false,
+          "relative_to_budget": null,
+          "host_fp32": {
+            "p50_us": 17807.45,
+            "p95_us": 20994.735549999998,
+            "samples": 30,
+            "length": 96,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "RepeatPrevious": {
+      "target": 65000,
+      "matched_max_min_ratio": 1.0655706756863053,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 56,
+          "parameters": 64941,
+          "budget_matched": true,
+          "relative_to_budget": 0.9990923076923077,
+          "host_fp32": {
+            "p50_us": 395.35,
+            "p95_us": 991.7149999999993,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 48,
+          "parameters": 67733,
+          "budget_matched": true,
+          "relative_to_budget": 1.0420461538461538,
+          "host_fp32": {
+            "p50_us": 433.45,
+            "p95_us": 850.2149999999997,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 56,
+          "parameters": 63565,
+          "budget_matched": true,
+          "relative_to_budget": 0.9779230769230769,
+          "host_fp32": {
+            "p50_us": 282.9,
+            "p95_us": 665.7149999999993,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 52,
+          "parameters": 66305,
+          "budget_matched": true,
+          "relative_to_budget": 1.020076923076923,
+          "host_fp32": {
+            "p50_us": 248.3,
+            "p95_us": 551.7049999999998,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "RepeatFirst": {
+      "target": 65000,
+      "matched_max_min_ratio": 1.0655706756863053,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 56,
+          "parameters": 64941,
+          "budget_matched": true,
+          "relative_to_budget": 0.9990923076923077,
+          "host_fp32": {
+            "p50_us": 391.75,
+            "p95_us": 523.0649999999997,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 48,
+          "parameters": 67733,
+          "budget_matched": true,
+          "relative_to_budget": 1.0420461538461538,
+          "host_fp32": {
+            "p50_us": 434.65,
+            "p95_us": 952.5149999999999,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 56,
+          "parameters": 63565,
+          "budget_matched": true,
+          "relative_to_budget": 0.9779230769230769,
+          "host_fp32": {
+            "p50_us": 276.29999999999995,
+            "p95_us": 299.325,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 52,
+          "parameters": 66305,
+          "budget_matched": true,
+          "relative_to_budget": 1.020076923076923,
+          "host_fp32": {
+            "p50_us": 237.1,
+            "p95_us": 1120.4899999999989,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "Autoencode": {
+      "target": 65000,
+      "matched_max_min_ratio": 1.0652040768252273,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 56,
+          "parameters": 65053,
+          "budget_matched": true,
+          "relative_to_budget": 1.0008153846153847,
+          "host_fp32": {
+            "p50_us": 401.55,
+            "p95_us": 532.8849999999995,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 48,
+          "parameters": 67829,
+          "budget_matched": true,
+          "relative_to_budget": 1.043523076923077,
+          "host_fp32": {
+            "p50_us": 412.25,
+            "p95_us": 995.5749999999997,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 56,
+          "parameters": 63677,
+          "budget_matched": true,
+          "relative_to_budget": 0.9796461538461538,
+          "host_fp32": {
+            "p50_us": 292.95,
+            "p95_us": 392.43499999999995,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 52,
+          "parameters": 66409,
+          "budget_matched": true,
+          "relative_to_budget": 1.0216769230769231,
+          "host_fp32": {
+            "p50_us": 241.8,
+            "p95_us": 276.47999999999996,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "PositionOnlyCartPole": {
+      "target": 65000,
+      "matched_max_min_ratio": 1.066309856486525,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 56,
+          "parameters": 64715,
+          "budget_matched": true,
+          "relative_to_budget": 0.9956153846153846,
+          "host_fp32": {
+            "p50_us": 386.75,
+            "p95_us": 414.34499999999997,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 48,
+          "parameters": 67539,
+          "budget_matched": true,
+          "relative_to_budget": 1.0390615384615385,
+          "host_fp32": {
+            "p50_us": 450.04999999999995,
+            "p95_us": 1205.7849999999987,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 56,
+          "parameters": 63339,
+          "budget_matched": true,
+          "relative_to_budget": 0.9744461538461539,
+          "host_fp32": {
+            "p50_us": 274.75,
+            "p95_us": 298.155,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 52,
+          "parameters": 66095,
+          "budget_matched": true,
+          "relative_to_budget": 1.016846153846154,
+          "host_fp32": {
+            "p50_us": 234.55,
+            "p95_us": 256.855,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "HalfCheetah-v5": {
+      "target": 80000,
+      "matched_max_min_ratio": 1.0780350344790213,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 60,
+          "parameters": 75285,
+          "budget_matched": true,
+          "relative_to_budget": 0.9410625,
+          "host_fp32": {
+            "p50_us": 422.8,
+            "p95_us": 898.6249999999995,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 52,
+          "parameters": 79573,
+          "budget_matched": true,
+          "relative_to_budget": 0.9946625,
+          "host_fp32": {
+            "p50_us": 422.6,
+            "p95_us": 486.28,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 60,
+          "parameters": 73813,
+          "budget_matched": true,
+          "relative_to_budget": 0.9226625,
+          "host_fp32": {
+            "p50_us": 278.45,
+            "p95_us": 304.30499999999995,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 56,
+          "parameters": 77629,
+          "budget_matched": true,
+          "relative_to_budget": 0.9703625,
+          "host_fp32": {
+            "p50_us": 242.15,
+            "p95_us": 315.86999999999983,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "Hopper-v5": {
+      "target": 80000,
+      "matched_max_min_ratio": 1.0795992738886537,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 60,
+          "parameters": 74739,
+          "budget_matched": true,
+          "relative_to_budget": 0.9342375,
+          "host_fp32": {
+            "p50_us": 407.35,
+            "p95_us": 711.8199999999997,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 52,
+          "parameters": 79099,
+          "budget_matched": true,
+          "relative_to_budget": 0.9887375,
+          "host_fp32": {
+            "p50_us": 459.5,
+            "p95_us": 933.6999999999996,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 60,
+          "parameters": 73267,
+          "budget_matched": true,
+          "relative_to_budget": 0.9158375,
+          "host_fp32": {
+            "p50_us": 300.25,
+            "p95_us": 555.4499999999997,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 56,
+          "parameters": 77119,
+          "budget_matched": true,
+          "relative_to_budget": 0.9639875,
+          "host_fp32": {
+            "p50_us": 253.35000000000002,
+            "p95_us": 413.2799999999995,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    },
+    "Walker2d-v5": {
+      "target": 80000,
+      "matched_max_min_ratio": 1.0780350344790213,
+      "passed": true,
+      "families": {
+        "AxiomNet": {
+          "width": 60,
+          "parameters": 75285,
+          "budget_matched": true,
+          "relative_to_budget": 0.9410625,
+          "host_fp32": {
+            "p50_us": 418.1,
+            "p95_us": 883.8549999999999,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "MambaSSM": {
+          "width": 52,
+          "parameters": 79573,
+          "budget_matched": true,
+          "relative_to_budget": 0.9946625,
+          "host_fp32": {
+            "p50_us": 437.85,
+            "p95_us": 749.0549999999998,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "CausalTransformer": {
+          "width": 60,
+          "parameters": 73813,
+          "budget_matched": true,
+          "relative_to_budget": 0.9226625,
+          "host_fp32": {
+            "p50_us": 317.70000000000005,
+            "p95_us": 2063.1249999999995,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        },
+        "GRU": {
+          "width": 56,
+          "parameters": 77629,
+          "budget_matched": true,
+          "relative_to_budget": 0.9703625,
+          "host_fp32": {
+            "p50_us": 243.3,
+            "p95_us": 300.225,
+            "samples": 30,
+            "length": 1,
+            "batch": 1,
+            "torch_threads": 1
+          }
+        }
+      }
+    }
+  }
+}

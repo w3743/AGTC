@@ -9,11 +9,11 @@ AGTC（Advanced General-purpose Tracked Chassis）面向户外应用，围绕履
 
 | 模块 | 入口 | 内容 |
 |---|---|---|
-| 算法 | [算法入口](算法/README.md) | 仿真、视觉、定位与 RK3588 |
-| 电力 | [电力工程](电力/README.md) | 电池、电驱、供电与控制 |
-| 固件 | [固件入口](固件/README.md) | FOC 与稳压模块的 STM32G431 固件（v1.0） |
+| 算法 | [算法入口](算法/README.md) | Gazebo 防翻车仿真、脑区网络研究、视觉、定位与 RK3588 |
+| 电力 | [电力工程](电力/README.md) | 电池、电驱、稳压、水泵与第 6 块充电 MPPT 板 |
+| 固件 | [固件入口](固件/README.md) | FOC 与稳压模块的 STM32G431 固件（v1.1） |
 | 器件库 | [元件封装库](电力/元件封装库/README.md) | 全项目器件与封装资料 |
-| 机械 | [参数基线](机械/参数基线.json) · [车体装配](机械/车.SLDASM) | 机械参数与整车 CAD |
+| 机械 | [机械说明](机械/README.md) · [参数基线](机械/参数基线.json) · [车体装配](机械/车.SLDASM) | 机械说明、参数基线与整车 CAD |
 | 通信 | [通信入口](通信/README.md) | 测距、双向数据和板端通信材料 |
 
 ## 整车设计目标与验收顺序
@@ -65,6 +65,7 @@ AGTC（Advanced General-purpose Tracked Chassis）面向户外应用，围绕履
 | 文件 | 用途 |
 | --- | --- |
 | `README.md` | 工程入口、目录导航和获取方法。 |
+| [`AGENTS.md`](AGENTS.md) | 项目级车载软件语言与性能硬约束。 |
 | [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) | 社区行为守则（Contributor Covenant v2.1）。 |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 仓库克隆、分支 PR 流程、自检命令与工程贡献规范。 |
 | [`LICENSE`](LICENSE) | 仓库开源协议文本（GNU GPL v3.0）。 |
