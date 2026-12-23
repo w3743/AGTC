@@ -35,6 +35,15 @@ regexes = [
 ]
 
 [[allowlists]]
+description = "NeuroGraph v5 第一阶段证据文件中的 sha256 摘要字段（tokens_* 指纹），非凭据；限定该文件且仅 64 位十六进制摘要。"
+condition = "AND"
+paths = ['^算法/脑区网络研究/runs/neurograph_v5/v5_stage1_summary\.json$']
+regexTarget = "secret"
+regexes = [
+  '^[0-9a-f]{64}$',
+]
+
+[[allowlists]]
 description = "审查归档中的元件型号、实例或库标识，仅匹配该文件中的精确值。"
 condition = "AND"
 paths = ['^归档/审查分支差异/电力/元件封装库/索引/项目器件主档\.json$']
